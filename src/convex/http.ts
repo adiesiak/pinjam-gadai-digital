@@ -48,6 +48,48 @@ function balas(status: number, isi: unknown): Response {
 }
 
 /**
+ * Ubah galat Convex menjadi pesan yang layak dibaca nasabah di WhatsApp.
+ *
+ * Convex membungkus galat dari fungsi dengan awalan teknis seperti
+ * `Uncaught Error: ` atau `[CONVEX M(loans:...)] `. Teks itu tidak berguna bagi
+ * nasabah, dan lebih buruk: terlihat seperti aplikasi rusak padahal pesannya
+ * justru sedang menjelaskan kenapa pengajuan ditolak.
+ *
+ * Yang dibuang hanya pembungkusnya; isi pesannya dipertahankan apa adanya
+ * supaya bot bisa menyampaikannya bulat-bulat.
+ */
+function pesanUntukNasabah(err: unknown, cadangan: string): string {
+  const mentah = err instanceof Error ? err.message : "";
+  if (mentah.trim() === "") return cadangan;
+
+  // Galat validasi Convex membocorkan nama validator, path, dan daftar field
+  // internal. Itu tidak boleh sampai ke nasabah: isinya panjang, tidak
+  // terbaca, dan menunjukkan struktur internal. Ganti dengan pesan yang bisa
+  // ditindaklanjuti.
+  if (
+    /ArgumentValidationError|ValidatorError/i.test(mentah) ||
+    /missing the required field/i.test(mentah) ||
+    /^Validator:/m.test(mentah)
+  ) {
+    const field = /required field `([^`]+)`/i.exec(mentah)?.[1];
+    return field !== undefined
+      ? `Data yang dikirim belum lengkap: \`${field}\` wajib diisi.`
+      : "Data yang dikirim belum lengkap atau formatnya tidak sesuai. Periksa kembali isian wajib.";
+  }
+
+  return (
+    mentah
+      // `Uncaught Error: ` di awal.
+      .replace(/^Uncaught\s+(Error|ConvexError):\s*/i, "")
+      // `[CONVEX M(loans:createLoanApplication)] ` dan sejenisnya.
+      .replace(/^\[CONVEX [^\]]*\]\s*/i, "")
+      // `[Request ID: ...] ` kadang ikut menempel.
+      .replace(/^\[Request ID:[^\]]*\]\s*/i, "")
+      .trim() || cadangan
+  );
+}
+
+/**
  * Header CORS untuk endpoint BACA (pengaturan aplikasi). Aman `*` karena
  * endpointnya publik dan tidak menerima kredensial apa pun.
  */
@@ -591,7 +633,7 @@ http.route({
     } catch (err) {
       return balas(400, {
         ok: false,
-        error: err instanceof Error ? err.message : "Pendaftaran gagal.",
+        error: pesanUntukNasabah(err, "Pendaftaran gagal."),
       });
     }
   }),
@@ -610,7 +652,7 @@ http.route({
     } catch (err) {
       return balas(500, {
         ok: false,
-        error: err instanceof Error ? err.message : "Gagal membuat URL unggah.",
+        error: pesanUntukNasabah(err, "Gagal membuat URL unggah."),
       });
     }
   }),
@@ -676,7 +718,7 @@ http.route({
     } catch (err) {
       return balas(400, {
         ok: false,
-        error: err instanceof Error ? err.message : "Pengajuan ditolak.",
+        error: pesanUntukNasabah(err, "Pengajuan ditolak."),
       });
     }
   }),
@@ -729,7 +771,7 @@ http.route({
     } catch (err) {
       return balas(400, {
         ok: false,
-        error: err instanceof Error ? err.message : "Pencairan ditolak.",
+        error: pesanUntukNasabah(err, "Pencairan ditolak."),
       });
     }
   }),
@@ -790,7 +832,7 @@ http.route({
     } catch (err) {
       return balas(400, {
         ok: false,
-        error: err instanceof Error ? err.message : "Pembayaran ditolak.",
+        error: pesanUntukNasabah(err, "Pembayaran ditolak."),
       });
     }
   }),
@@ -846,6 +888,39 @@ http.route({
     }
 
     try {
+      // Pemilik berkas harus diketahui SEBELUM penanda ditulis: penanda mencatat
+      // siapa pemilik sah storage itu.
+      const pemilik = await ctx.runQuery(internal.botApi._cariUserByNomor, {
+        nomor: teks("nomor"),
+      });
+      if (pemilik === null) {
+        return balas(404, {
+          ok: false,
+          error:
+            "Nomor WhatsApp belum terdaftar. Daftarkan dulu lewat /bot/daftar.",
+        });
+      }
+
+      // Periksa isi ketiga berkas lebih dulu.
+      //
+      // WAJIB: `pastikanBerkasTerverifikasi` di kyc.ts menolak storageId yang
+      // tidak punya baris di `berkasTerverifikasi`, dan baris itu hanya ditulis
+      // oleh pemeriksaan isi. Tanpa langkah ini `/bot/kyc` gagal untuk siapa pun
+      // dengan pesan "belum diperiksa server" - jalur WhatsApp berhenti tepat di
+      // titik yang endpoint ini dimaksudkan untuk membuka.
+      const berkas: Array<[string, string]> = [
+        [teks("ktpId"), "Foto KTP"],
+        [teks("selfieKtpId"), "Selfie dengan KTP"],
+        [teks("buktiPenghasilanId"), "Bukti penghasilan"],
+      ];
+      for (const [id, label] of berkas) {
+        await ctx.runAction(internal.berkasIdentitas._periksaBerkasBot, {
+          id: id as never,
+          label,
+          userId: pemilik.userId,
+        });
+      }
+
       const hasil = await ctx.runMutation(internal.botKyc._simpanKycDariBot, {
         nomor: teks("nomor"),
         namaLengkap: teks("namaLengkap"),
@@ -874,7 +949,7 @@ http.route({
     } catch (err) {
       return balas(400, {
         ok: false,
-        error: err instanceof Error ? err.message : "KYC ditolak.",
+        error: pesanUntukNasabah(err, "KYC ditolak."),
       });
     }
   }),

@@ -2,7 +2,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 
 import { internal } from "./_generated/api";
-import { action, type MutationCtx } from "./_generated/server";
+import { action, internalAction, type ActionCtx, type MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import {
   dimensiGambar,
@@ -108,43 +108,90 @@ async function pastikanDokumenMasihBerlaku(
  * mutation yang menautkan dokumen KYC (`convex/kyc.ts`) menolak storage id yang
  * belum punya penanda. Tanpa penanda, "sudah diperiksa" hanya klaim klien.
  */
+/**
+ * Inti pemeriksaan isi berkas identitas: baca byte-nya, pastikan benar-benar
+ * gambar yang terbaca dan ukurannya wajar, lalu tulis penanda
+ * `berkasTerverifikasi`.
+ *
+ * DIPISAH dari action-nya supaya DUA jalur memakai pemeriksaan yang sama:
+ *  1. Formulir KYC di website (`periksaIsiBerkasKyc`) - `userId` dari sesi.
+ *  2. Bot WhatsApp (`_periksaBerkasBot`) - `userId` dari pemetaan nomor.
+ *
+ * Sebelum dipisah, satu-satunya penulis penanda adalah action yang WAJIB LOGIN.
+ * Akibatnya jalur bot mustahil memenuhi gerbang `pastikanBerkasTerverifikasi` -
+ * endpoint `/bot/kyc` gagal untuk siapa pun, apa pun fotonya.
+ *
+ * `olehUserId` tetap dicatat sebagai pemilik sah berkas. Penandanya tetap jujur:
+ * "server membaca byte-nya", bukan "klien mengaku sudah memeriksa".
+ */
+async function periksaDanTandaiBerkas(
+  ctx: ActionCtx,
+  id: Id<"_storage">,
+  label: string,
+  userId: Id<"users">,
+): Promise<string> {
+  const nama = label.trim().slice(0, 40) || "Berkas";
+  const blob = await ctx.storage.get(id);
+  if (blob === null) {
+    throw new Error(`${nama} tidak ditemukan di penyimpanan. Unggah ulang berkasnya.`);
+  }
+  // Batas ukuran ditegakkan di sini juga: fungsi inilah yang menandai berkas
+  // "terverifikasi", jadi berkas yang dikirim langsung ke URL unggah (tanpa
+  // melewati mutation) tetap tidak bisa lolos.
+  if (blob.size > MAX_FILE_BYTES) {
+    throw new Error(`${nama} maksimal ${Math.round(MAX_FILE_BYTES / (1024 * 1024))} MB.`);
+  }
+  const head = new Uint8Array(await blob.slice(0, PREFIKS_BACA).arrayBuffer());
+  // 1) Isinya benar-benar gambar menurut magic bytes.
+  const pesanIsi = periksaIsiGambar(nama, head.slice(0, 16));
+  if (pesanIsi !== null) throw new Error(pesanIsi);
+  // 2) Gambarnya terbaca, cukup besar, dan rasionya wajar (bukan strip
+  //    terpotong). Ini pemeriksaan keterbacaan — bukan penilaian keaslian.
+  const dimensi = dimensiGambar(head);
+  const pesanUkuran = periksaUkuranGambar(nama, dimensi);
+  if (pesanUkuran !== null) throw new Error(pesanUkuran);
+  const jenis = jenisGambarDariByte(head) ?? "gambar";
+  // Penanda ditulis setelah isi berkas terbukti gambar yang terbaca —
+  // satu-satunya bukti bahwa pemeriksaan ini benar-benar berjalan.
+  await ctx.runMutation(internal.kyc.catatBerkasTerverifikasi, {
+    storageId: id,
+    label: nama,
+    jenis,
+    lebar: dimensi?.lebar,
+    tinggi: dimensi?.tinggi,
+    olehUserId: userId,
+  });
+  return jenis;
+}
+
 export const periksaIsiBerkasKyc = action({
   args: { id: v.id("_storage"), label: v.string() },
   returns: v.object({ ok: v.literal(true), jenis: v.string() }),
   handler: async (ctx, { id, label }) => {
     const userId = await getAuthUserId(ctx);
     if (userId === null) throw new Error("Harus masuk terlebih dahulu.");
-    const nama = label.trim().slice(0, 40) || "Berkas";
-    const blob = await ctx.storage.get(id);
-    if (blob === null) {
-      throw new Error(`${nama} tidak ditemukan di penyimpanan. Unggah ulang berkasnya.`);
-    }
-    // Batas ukuran ditegakkan di sini juga: action inilah yang menandai berkas
-    // "terverifikasi", jadi berkas yang dikirim langsung ke URL unggah (tanpa
-    // melewati mutation) tetap tidak bisa lolos.
-    if (blob.size > MAX_FILE_BYTES) {
-      throw new Error(`${nama} maksimal ${Math.round(MAX_FILE_BYTES / (1024 * 1024))} MB.`);
-    }
-    const head = new Uint8Array(await blob.slice(0, PREFIKS_BACA).arrayBuffer());
-    // 1) Isinya benar-benar gambar menurut magic bytes.
-    const pesanIsi = periksaIsiGambar(nama, head.slice(0, 16));
-    if (pesanIsi !== null) throw new Error(pesanIsi);
-    // 2) Gambarnya terbaca, cukup besar, dan rasionya wajar (bukan strip
-    //    terpotong). Ini pemeriksaan keterbacaan — bukan penilaian keaslian.
-    const dimensi = dimensiGambar(head);
-    const pesanUkuran = periksaUkuranGambar(nama, dimensi);
-    if (pesanUkuran !== null) throw new Error(pesanUkuran);
-    const jenis = jenisGambarDariByte(head) ?? "gambar";
-    // Penanda ditulis setelah isi berkas terbukti gambar yang terbaca —
-    // satu-satunya bukti bahwa pemeriksaan ini benar-benar berjalan.
-    await ctx.runMutation(internal.kyc.catatBerkasTerverifikasi, {
-      storageId: id,
-      label: nama,
-      jenis,
-      lebar: dimensi?.lebar,
-      tinggi: dimensi?.tinggi,
-      olehUserId: userId,
-    });
+    const jenis = await periksaDanTandaiBerkas(ctx, id, label, userId);
+    return { ok: true as const, jenis };
+  },
+});
+
+/**
+ * Jalur bot WhatsApp: periksa dan tandai berkas atas nama pemiliknya.
+ *
+ * INTERNAL — hanya dipanggil dari HTTP action yang sudah memverifikasi API key
+ * bot. Tidak diekspor sebagai action publik: kalau publik, siapa pun bisa
+ * menandai berkas sembarang sebagai "sudah diperiksa server", dan gerbang KYC
+ * kehilangan artinya.
+ */
+export const _periksaBerkasBot = internalAction({
+  args: {
+    id: v.id("_storage"),
+    label: v.string(),
+    userId: v.id("users"),
+  },
+  returns: v.object({ ok: v.literal(true), jenis: v.string() }),
+  handler: async (ctx, { id, label, userId }) => {
+    const jenis = await periksaDanTandaiBerkas(ctx, id, label, userId);
     return { ok: true as const, jenis };
   },
 });
