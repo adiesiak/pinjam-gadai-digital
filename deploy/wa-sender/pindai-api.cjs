@@ -177,13 +177,20 @@ function buatKlien({ apiKey, base = BASE_BAWAAN, timeoutMs = 30_000 } = {}) {
     },
 
     /**
-     * Ajukan pinjaman atas nama pemilik nomor.
+     * Ajukan pinjaman.
      *
-     * @param {string} nomor
-     * @param {object} data  Lihat docs/api-bot-whatsapp.md bagian "Field wajib".
-     * @returns {Promise<{nomorReferensi: string, appId: string}>}
-     */
-    async ajukan(nomor, data) {
+     * FIELD WAJIB (server menolak bila kurang) - lihat docs/api-bot-whatsapp.md:
+     *   pokokPinjaman, tenorHari, tujuan, namaLengkap, nik, nomorWhatsApp,
+     *   penghasilanBulanan, sumberPenghasilan, namaBank, nomorRekening,
+     *   persetujuanSyarat: true,
+     *   dokKtpId, dokSelfieKtpId, dokSlipGajiId   <- storageId hasil unggah
+     *
+     * Untuk tenor bulanan pakai tenorBulan (bukan tenorHari). Untuk tenor 3/6
+     * bulan atau pokok >= Rp 3.000.000, server juga mewajibkan
+     * dokKartuKeluargaId dan dokBuktiDomisiliId.
+     *
+     * `nomor` adalah nomor WhatsApp; server memetakan ke user sendiri.
+     */    async ajukan(nomor, data) {
       const h = await minta("/bot/pengajuan", {
         metode: "POST",
         isi: { nomor, data },
