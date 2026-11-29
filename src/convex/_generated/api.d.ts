@@ -41,6 +41,7 @@ import type * as bi from "../bi.js";
 import type * as botApi from "../botApi.js";
 import type * as botBayar from "../botBayar.js";
 import type * as botKyc from "../botKyc.js";
+import type * as botKycSetujui from "../botKycSetujui.js";
 import type * as cicilanKredit from "../cicilanKredit.js";
 import type * as contohKreditHp from "../contohKreditHp.js";
 import type * as contohPendana from "../contohPendana.js";
@@ -159,6 +160,7 @@ declare const fullApi: ApiFromModules<{
   botApi: typeof botApi;
   botBayar: typeof botBayar;
   botKyc: typeof botKyc;
+  botKycSetujui: typeof botKycSetujui;
   cicilanKredit: typeof cicilanKredit;
   contohKreditHp: typeof contohKreditHp;
   contohPendana: typeof contohPendana;

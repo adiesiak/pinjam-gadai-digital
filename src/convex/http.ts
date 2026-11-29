@@ -85,6 +85,11 @@ function pesanUntukNasabah(err: unknown, cadangan: string): string {
       .replace(/^\[CONVEX [^\]]*\]\s*/i, "")
       // `[Request ID: ...] ` kadang ikut menempel.
       .replace(/^\[Request ID:[^\]]*\]\s*/i, "")
+      // Baris stack trace (`    at handler (../src/convex/x.ts:47:8)`) ikut
+      // terbawa di sebagian galat Convex. Isinya membocorkan path file dan
+      // nomor baris internal - tidak berguna bagi nasabah, dan tidak boleh
+      // terlihat. Buang setiap baris yang dimulai dengan `at `.
+      .replace(/\n\s+at\s+[^\n]*/g, "")
       .trim() || cadangan
   );
 }
@@ -1106,6 +1111,52 @@ http.route({
       return balas(400, {
         ok: false,
         error: pesanUntukNasabah(err, "Lokasi ditolak."),
+      });
+    }
+  }),
+});
+
+/**
+ * Putuskan KYC dari bot - HANYA untuk nomor uji.
+ *
+ * Keputusan KYC di produksi tetap harus dari admin di situs. Endpoint ini ada
+ * supaya alur pengajuan bisa diuji ujung-ke-ujung tanpa menunggu admin, dan ia
+ * menolak setiap nomor yang tidak terdaftar di `BOT_NOMOR_UJI`. Variabel kosong
+ * berarti endpoint menolak semua - perilaku bawaan aman, bukan terbuka.
+ */
+http.route({
+  path: "/bot/kyc-setujui",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const ditolak = tolakKunci(kunciSah(request));
+    if (ditolak !== null) return ditolak;
+
+    const body = await bodyJson(request);
+    if (body instanceof Response) return body;
+
+    const nomor = typeof body.nomor === "string" ? body.nomor.trim() : "";
+    if (nomor === "") {
+      return balas(400, { ok: false, error: "`nomor` wajib diisi." });
+    }
+    const keputusan = body.keputusan;
+    if (keputusan !== "VERIFIED" && keputusan !== "REJECTED") {
+      return balas(400, {
+        ok: false,
+        error: "`keputusan` wajib \"VERIFIED\" atau \"REJECTED\".",
+      });
+    }
+
+    try {
+      const hasil = await ctx.runMutation(internal.botKycSetujui._putuskanKycDariBot, {
+        nomor,
+        keputusan,
+        ...(typeof body.catatan === "string" ? { catatan: body.catatan } : {}),
+      });
+      return balas(200, hasil);
+    } catch (err) {
+      return balas(403, {
+        ok: false,
+        error: pesanUntukNasabah(err, "Putusan KYC ditolak."),
       });
     }
   }),
