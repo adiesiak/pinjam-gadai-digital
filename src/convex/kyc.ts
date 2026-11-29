@@ -2145,8 +2145,8 @@ export const detailKycAdmin = query({
  * - VERIFIED hanya bila isian lengkap & ketiga berkas sudah diperiksa server,
  * - setiap keputusan meninggalkan riwayat + entri audit.
  */
-export const tinjauKyc = mutation({
-  args: {
+/** Argumen tinjauan KYC - satu definisi untuk kedua jalur. */
+export const argsTinjauKyc = {
     userId: v.id("users"),
     keputusan: v.union(
       v.literal("VERIFIED"),
@@ -2155,15 +2155,37 @@ export const tinjauKyc = mutation({
       v.literal("REVERIFICATION_REQUIRED"),
     ),
     catatan: v.optional(v.string()),
-  },
-  handler: async (ctx, { userId, keputusan, catatan }) => {
+};
+
+export const tinjauKyc = mutation({
+  args: argsTinjauKyc,
+  handler: async (ctx, args) => {
     const { userId: adminId, user: admin } = await requireAdminSession(ctx);
+    const olehLabel = admin.email ?? admin.name ?? "admin";
+    return tinjauKycInti(ctx, args, adminId, olehLabel);
+  },
+});
+
+/**
+ * Inti tinjauan KYC - dipakai panel admin dan jalur sistem.
+ *
+ * Menerima `adminId`/`adminLabel` sebagai parameter, bukan mengambil sesi.
+ * Validasi kelengkapan, pemeriksaan berkas, dan transisi status TIDAK
+ * disalin: KYC adalah data identitas, dan dua aturan berbeda untuk data yang
+ * sama berarti salah satunya tidak diuji.
+ */
+export async function tinjauKycInti(
+  ctx: MutationCtx,
+  args: ObjectType<typeof argsTinjauKyc>,
+  adminId: Id<"users">,
+  olehLabel: string,
+) {
+  const { userId, keputusan, catatan } = args;
     const row = await ctx.db
       .query("kycProfil")
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .first();
     if (row === null) throw new Error("Baris KYC nasabah tidak ditemukan.");
-    const olehLabel = admin.email ?? admin.name ?? "admin";
     const bersih = (catatan ?? "").trim();
     if (bersih.length > 300) throw new Error("Catatan keputusan maksimal 300 karakter.");
     const sekarang = Date.now();
@@ -2220,8 +2242,38 @@ export const tinjauKyc = mutation({
       });
     }
     return { ok: true as const, status: keputusan as StatusKyc };
+}
+
+/**
+ * Jalur sistem: verifikasi KYC yang masuk lewat bot tanpa sesi admin.
+ *
+ * INTERNAL - hanya dipanggil dari action/mutation yang sudah memverifikasi
+ * otoritasnya. Aktor audit adalah admin pertama yang ditemukan, dan labelnya
+ * menyebut `sistem-otomatis` supaya jejaknya tidak menyamar sebagai klik panel.
+ */
+export const _tinjauKycDariSistem = internalMutation({
+  args: argsTinjauKyc,
+  handler: async (ctx, args) => {
+    const admin = await ctx.db
+      .query("users")
+      .filter((q) => q.eq(q.field("role"), "admin"))
+      .first();
+    if (admin === null) {
+      throw new Error("Tidak ada akun admin untuk mencatat keputusan KYC ini.");
+    }
+    await tinjauKycInti(ctx, args, admin._id, "sistem-otomatis");
+    await audit(
+      ctx,
+      String(admin._id),
+      "sistem-otomatis",
+      "kyc_ditinjau_sistem",
+      `kycProfil/${args.userId}`,
+      `Keputusan ${args.keputusan} dicatat lewat jalur sistem (bukan panel).`,
+    );
+    return { ok: true as const, keputusan: args.keputusan };
   },
 });
+
 
 /**
  * CATAT KYC MANUAL — petugas mengisi identitas dan memverifikasinya langsung.
