@@ -649,6 +649,18 @@ export async function ajukanPinjamanInti(
   args: ObjectType<typeof argsPengajuanPinjaman>,
   userId: Id<"users">,
   user: Doc<"users">,
+  opsi?: {
+    /**
+     * Hanya diisi oleh jalur bot (`_ajukanDariBot`).
+     *
+     * Tanda tangan digital diambil dari master KYC dan dibubuhkan SEKALI di
+     * modul KYC. Jalur WhatsApp tidak punya cara membubuhkannya, dan pemilik
+     * memutuskan tanda tangan tidak diwajibkan untuk kanal bot. Dipisah sebagai
+     * opsi internal — bukan argumen yang bisa dikirim klien — supaya
+     * mutation publik tetap menuntutnya.
+     */
+    lewatiTandaTangan?: boolean;
+  },
 ) {
     // Gerbang KYC wajib: pengajuan finansial hanya dilayani bila modul KYC
     // nasabah sudah VERIFIED (diperiksa server, bukan dari klien).
@@ -1015,16 +1027,24 @@ export async function ajukanPinjamanInti(
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .first();
     const tandaTangan = kycRow?.tandaTangan ?? args.tandaTangan;
-    if (tandaTangan === undefined || tandaTangan === "") {
-      throw new Error(
-        "Tanda tangan belum tercatat di KYC. Buka halaman Verifikasi KYC, bubuhkan tanda tangan sekali, lalu kirim pengajuan ini lagi.",
-      );
+    // Jalur bot dikecualikan atas keputusan pemilik: WhatsApp tidak punya cara
+    // membubuhkan tanda tangan, dan menuntutnya berarti seluruh pengajuan dari
+    // WhatsApp mustahil. Kalau tanda tangannya ADA, tetap divalidasi - hanya
+    // kewajibannya yang dilonggarkan, bukan bentuknya.
+    if (opsi?.lewatiTandaTangan !== true) {
+      if (tandaTangan === undefined || tandaTangan === "") {
+        throw new Error(
+          "Tanda tangan belum tercatat di KYC. Buka halaman Verifikasi KYC, bubuhkan tanda tangan sekali, lalu kirim pengajuan ini lagi.",
+        );
+      }
     }
-    if (!tandaTangan.startsWith("data:image/png;base64,")) {
-      throw new Error("Tanda tangan wajib: format gambar tanda tangan tidak valid.");
-    }
-    if (tandaTangan.length > 200_000) {
-      throw new Error("Data tanda tangan terlalu besar.");
+    if (tandaTangan !== undefined && tandaTangan !== "") {
+      if (!tandaTangan.startsWith("data:image/png;base64,")) {
+        throw new Error("Tanda tangan wajib: format gambar tanda tangan tidak valid.");
+      }
+      if (tandaTangan.length > 200_000) {
+        throw new Error("Data tanda tangan terlalu besar.");
+      }
     }
 
     if (user.role === undefined || user.role === ROLES.DANA) {
@@ -1183,7 +1203,13 @@ export const _ajukanDariBot = internalMutation({
   handler: async (ctx, args) => {
     const user = await ctx.db.get(args.userId);
     if (user === null) throw new Error("Pengguna tidak ditemukan.");
-    return ajukanPinjamanInti(ctx, args.data, args.userId, user);
+    // Jalur bot: tanda tangan tidak dituntut (keputusan pemilik - WhatsApp tidak
+    // punya cara membubuhkannya). Mutation publik `createLoanApplication` di
+    // atas TETAP menuntutnya; hanya jalur internal yang sudah diverifikasi API
+    // key ini yang dikecualikan.
+    return ajukanPinjamanInti(ctx, args.data, args.userId, user, {
+      lewatiTandaTangan: true,
+    });
   },
 });
 
