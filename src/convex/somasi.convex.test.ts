@@ -171,9 +171,10 @@ describe("surat somasi", () => {
       hasil.surat.rincian.find((r) => r.label.startsWith(awalan))?.nilai;
     expect(rincian("Pokok pinjaman")).toBe(formatRupiah(500_000));
     expect(rincian("Bunga dan biaya tercatat")).toBe(formatRupiah(150_000));
-    expect(rincian("Denda keterlambatan")).toBe(formatRupiah(100_000));
+    // Denda bertingkat: 7 hari x 2% + 3 hari x 3% = 23% x 500.000 = 115.000.
+      expect(rincian("Denda keterlambatan")).toBe(formatRupiah(115_000));
     expect(hasil.surat.rincian[hasil.surat.rincian.length - 1]?.nilai).toBe(
-      formatRupiah(750_000),
+      formatRupiah(765_000),
     );
     expect(hasil.terbit).toBeNull();
     expect(hasil.bolehKirim).toBe(true);

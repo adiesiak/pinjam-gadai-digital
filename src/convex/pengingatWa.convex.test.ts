@@ -396,7 +396,7 @@ describe("pengingat WhatsApp otomatis", () => {
         nomorWhatsApp: NOMOR_PEMINJAM,
         didanaiPada: now - 40 * DAY,
         // Periode berjalan: sisa pokok 600.000, bunga 85.000, jatuh tempo
-        // 8 hari lalu. Tagihan = 685.000 + denda 96.000 = 781.000.
+        // 8 hari lalu. Denda bertingkat 17% = 102.000, tagihan 787.000.
         remainingPrincipal: 600_000,
         currentTierRate: 20,
         nextDueDate: now - 8 * DAY,
@@ -410,15 +410,15 @@ describe("pengingat WhatsApp otomatis", () => {
       expect(hasil.alasan).toBe("jalan");
       expect(gateway.keluar).toHaveLength(1);
       // Tanpa state perpanjangan, pesan jatuh ke tenor awal dan kehilangan denda.
-      expect(gateway.keluar[0].message).toContain("Rp 781.000");
-      expect(gateway.keluar[0].message).toContain("denda Rp 96.000");
+      expect(gateway.keluar[0].message).toContain("Rp 787.000");
+      expect(gateway.keluar[0].message).toContain("denda Rp 102.000");
 
       // Klaim yang dibuat sebelum kirim harus selesai dengan isi sebenarnya,
       // bukan tertinggal sebagai "sedang dikirim" di riwayat admin.
       const logs = await t.run((ctx) => ctx.db.query("waLogs").collect());
       expect(logs).toHaveLength(1);
       expect(logs[0].status).toBe("terkirim");
-      expect(logs[0].isiPesan).toContain("Rp 781.000");
+      expect(logs[0].isiPesan).toContain("Rp 787.000");
     } finally {
       gateway.pulihkan();
       vi.useRealTimers();

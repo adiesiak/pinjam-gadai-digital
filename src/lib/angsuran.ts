@@ -14,7 +14,7 @@
  */
 
 import { hitungSimulasiBulanan, type TarifBulanan } from "./bulanan";
-import { LATE_FEE_POLICY, quotePinjaman } from "./loan";
+import { LATE_FEE_POLICY, persenDendaHari, quotePinjaman } from "./loan";
 import { percentOf, type Rupiah } from "./money";
 import { selisihHariWIB } from "./waktu";
 
@@ -127,7 +127,7 @@ export function dendaAngsuran(
 ): Rupiah {
   const hari = hariTerlambatAngsuran(jatuhTempoPada, sekarang);
   if (hari <= 0 || !Number.isFinite(tarifPerHari) || tarifPerHari <= 0) return 0;
-  const persen = Math.min(LATE_FEE_POLICY.maxPercent, hari * tarifPerHari);
+  const persen = persenDendaHari(hari, tarifPerHari);
   return percentOf(pokok, persen) as Rupiah;
 }
 
