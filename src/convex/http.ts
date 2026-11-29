@@ -955,4 +955,107 @@ http.route({
   }),
 });
 
+/**
+ * Penerima kiriman migrasi dari dashboard bot.
+ *
+ * Token SENGAJA terpisah dari BOT_API_KEY: kiriman migrasi bisa membuat
+ * pinjaman dan pengguna, sedangkan bot WhatsApp sehari-hari tidak boleh punya
+ * kemampuan itu. Satu kunci yang bocor seharusnya tidak memberi keduanya.
+ *
+ * Migrasi 13 pinjaman sudah dijalankan dari sisi situs pada 29 Nov 2026, jadi
+ * endpoint ini idempoten: pinjaman yang sudah ada dilaporkan `ada` dan tidak
+ * disentuh. Mode `kering` tidak menulis apa pun.
+ */
+http.route({
+  path: "/migrasi-bot",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const diharapkan = process.env.MIGRASI_TOKEN;
+    if (diharapkan === undefined || diharapkan.trim() === "") {
+      return balas(503, {
+        ok: false,
+        error: "Endpoint migrasi belum dikonfigurasi (MIGRASI_TOKEN kosong).",
+      });
+    }
+    const header = request.headers.get("Authorization") ?? "";
+    const cocok = /^Bearer\s+(.+)$/i.exec(header.trim());
+    if (cocok === null || !samaAman(cocok[1]!.trim(), diharapkan)) {
+      return balas(401, { ok: false, error: "Token migrasi tidak sah." });
+    }
+
+    const body = await bodyJson(request);
+    if (body instanceof Response) return body;
+
+    const mode = body.mode === "tulis" ? "tulis" : "kering";
+    if (!Array.isArray(body.pinjaman)) {
+      return balas(400, {
+        ok: false,
+        error: "`pinjaman` wajib berupa array.",
+      });
+    }
+    if (body.pinjaman.length === 0) {
+      return balas(400, { ok: false, error: "`pinjaman` kosong." });
+    }
+    if (body.pinjaman.length > 500) {
+      return balas(400, {
+        ok: false,
+        error: "Terlalu banyak baris dalam satu kiriman (maksimal 500).",
+      });
+    }
+
+    // Validasi bentuk tiap baris sebelum menyentuh database. Baris yang cacat
+    // ditolak seluruh kiriman: lebih baik gagal utuh daripada setengah masuk.
+    const bersih: Array<{
+      ref: string;
+      nomor: string;
+      nama: string;
+      pokok: number;
+      kewajiban: number;
+      cair: string;
+      jatuhTempo: string;
+      status: "aktif" | "lunas";
+    }> = [];
+    for (let i = 0; i < body.pinjaman.length; i += 1) {
+      const b = body.pinjaman[i] as Record<string, unknown>;
+      const teks = (k: string) => (typeof b[k] === "string" ? (b[k] as string) : "");
+      if (teks("ref") === "" || teks("nomor") === "" || teks("cair") === "") {
+        return balas(400, {
+          ok: false,
+          error: `Baris ke-${i + 1}: \`ref\`, \`nomor\`, dan \`cair\` wajib ada.`,
+        });
+      }
+      if (typeof b.pokok !== "number" || typeof b.kewajiban !== "number") {
+        return balas(400, {
+          ok: false,
+          error: `Baris ke-${i + 1}: \`pokok\` dan \`kewajiban\` wajib angka.`,
+        });
+      }
+      const status = b.status === "lunas" ? "lunas" : "aktif";
+      bersih.push({
+        ref: teks("ref"),
+        nomor: teks("nomor"),
+        nama: teks("nama") || teks("nomor"),
+        pokok: b.pokok,
+        kewajiban: b.kewajiban,
+        cair: teks("cair"),
+        jatuhTempo: teks("jatuhTempo") || teks("cair"),
+        status,
+      });
+    }
+
+    try {
+      const hasil =
+        mode === "tulis"
+          ? await ctx.runMutation(internal.migrasiTerima._terimaKiriman, { pinjaman: bersih })
+          : await ctx.runMutation(internal.migrasiTerima._periksaKiriman, { pinjaman: bersih });
+      return balas(200, hasil);
+    } catch (err) {
+      return balas(400, {
+        ok: false,
+        error: pesanUntukNasabah(err, "Kiriman migrasi ditolak."),
+      });
+    }
+  }),
+});
+
 export default http;
