@@ -1058,4 +1058,57 @@ http.route({
   }),
 });
 
+/**
+ * Simpan titik lokasi dari share location WhatsApp.
+ *
+ * Bot membaca `degreesLatitude`/`degreesLongitude` dari pesan lokasi, lalu
+ * mengirimnya ke sini. Setelah ini bot punya 10 menit untuk mengirim
+ * `/bot/pengajuan` dengan `lokasiAjukan` yang sama.
+ *
+ * Ini memenuhi gerbang lokasi dengan koordinat NYATA dari perangkat nasabah,
+ * bukan dengan mengecualikan kanal bot.
+ */
+http.route({
+  path: "/bot/lokasi",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const ditolak = tolakKunci(kunciSah(request));
+    if (ditolak !== null) return ditolak;
+
+    const body = await bodyJson(request);
+    if (body instanceof Response) return body;
+
+    const nomor = typeof body.nomor === "string" ? body.nomor.trim() : "";
+    if (nomor === "") {
+      return balas(400, { ok: false, error: "`nomor` wajib diisi." });
+    }
+    if (typeof body.lat !== "number" || typeof body.lng !== "number") {
+      return balas(400, {
+        ok: false,
+        error:
+          "`lat` dan `lng` wajib angka. Ambil dari `degreesLatitude`/`degreesLongitude` pada message.locationMessage atau liveLocationMessage.",
+      });
+    }
+
+    try {
+      const hasil = await ctx.runMutation(internal.lokasiBot._simpanLokasiDariBot, {
+        nomor,
+        lat: body.lat,
+        lng: body.lng,
+        ...(typeof body.akurasi === "number" ? { akurasi: body.akurasi } : {}),
+        ...(typeof body.jenis === "string" ? { jenis: body.jenis } : {}),
+        ...(typeof body.detikBerlaku === "number"
+          ? { detikBerlaku: body.detikBerlaku }
+          : {}),
+      });
+      return balas(200, hasil);
+    } catch (err) {
+      return balas(400, {
+        ok: false,
+        error: pesanUntukNasabah(err, "Lokasi ditolak."),
+      });
+    }
+  }),
+});
+
 export default http;

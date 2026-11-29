@@ -72,6 +72,7 @@ import type * as laporanRisiko from "../laporanRisiko.js";
 import type * as ledger from "../ledger.js";
 import type * as loans from "../loans.js";
 import type * as lokasi from "../lokasi.js";
+import type * as lokasiBot from "../lokasiBot.js";
 import type * as matchingQueue from "../matchingQueue.js";
 import type * as migrasiNasabah from "../migrasiNasabah.js";
 import type * as migrasiTerima from "../migrasiTerima.js";
@@ -189,6 +190,7 @@ declare const fullApi: ApiFromModules<{
   ledger: typeof ledger;
   loans: typeof loans;
   lokasi: typeof lokasi;
+  lokasiBot: typeof lokasiBot;
   matchingQueue: typeof matchingQueue;
   migrasiNasabah: typeof migrasiNasabah;
   migrasiTerima: typeof migrasiTerima;
