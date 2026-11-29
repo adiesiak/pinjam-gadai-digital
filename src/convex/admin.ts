@@ -768,6 +768,14 @@ export const adminOverview = query({
             _id: l._id,
             _creationTime: l._creationTime,
             nomorReferensi: l.nomorReferensi,
+            /**
+             * Kanal asal pengajuan. Admin perlu ini karena pengajuan dari bot
+             * WhatsApp TIDAK membawa tanda tangan dan lokasinya dari share
+             * location — cara memeriksanya berbeda dari pengajuan web.
+             * Null pada data lama berarti "web".
+             */
+            kanalPengajuan:
+              (l as { kanalPengajuan?: "web" | "bot" }).kanalPengajuan ?? null,
             pokokPinjaman: l.pokokPinjaman,
             pokokDiajukan: l.pokokDiajukan ?? l.pokokPinjaman,
             persenBunga: l.persenBunga ?? null,
