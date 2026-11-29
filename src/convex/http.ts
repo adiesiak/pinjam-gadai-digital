@@ -634,7 +634,7 @@ http.route({
         nomor,
         nama,
       });
-      return balas(200, { ok: true, ...hasil });
+      return balas(200, hasil);
     } catch (err) {
       return balas(400, {
         ok: false,
@@ -719,7 +719,7 @@ http.route({
         // dan tipe yang salah sebelum inti pengajuan dijalankan.
         data: data as never,
       });
-      return balas(200, { ok: true, ...hasil });
+      return balas(200, hasil);
     } catch (err) {
       return balas(400, {
         ok: false,
@@ -1157,6 +1157,55 @@ http.route({
       return balas(403, {
         ok: false,
         error: pesanUntukNasabah(err, "Putusan KYC ditolak."),
+      });
+    }
+  }),
+});
+
+/**
+ * Ubah status pinjaman dari bot - HANYA untuk pinjaman akun uji.
+ *
+ * Mutation publik (approveLoan, markLoanInReview, rejectLoan) tetap menuntut
+ * admin login. Endpoint ini memberi aktor sistem supaya alur chat bisa diuji
+ * ujung-ke-ujung tanpa admin di panel, dan menolak setiap pinjaman yang bukan
+ * milik nomor di `BOT_NOMOR_UJI`. Variabel kosong berarti menolak semua.
+ *
+ * Seluruh validasi transisi tetap berjalan - yang diganti hanya aktornya.
+ */
+http.route({
+  path: "/bot/persetujuan",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const ditolak = tolakKunci(kunciSah(request));
+    if (ditolak !== null) return ditolak;
+
+    const body = await bodyJson(request);
+    if (body instanceof Response) return body;
+
+    const nomorReferensi =
+      typeof body.nomorReferensi === "string" ? body.nomorReferensi.trim() : "";
+    if (nomorReferensi === "") {
+      return balas(400, { ok: false, error: "`nomorReferensi` wajib diisi." });
+    }
+    if (typeof body.status !== "string" || body.status === "") {
+      return balas(400, {
+        ok: false,
+        error:
+          "`status` wajib diisi (mis. \"sedang_direview\", \"disetujui\", \"ditolak\").",
+      });
+    }
+
+    try {
+      const hasil = await ctx.runMutation(internal.loans._setStatusDariBot, {
+        nomorReferensi,
+        status: body.status as never,
+        ...(typeof body.catatan === "string" ? { catatan: body.catatan } : {}),
+      });
+      return balas(200, hasil);
+    } catch (err) {
+      return balas(403, {
+        ok: false,
+        error: pesanUntukNasabah(err, "Perubahan status ditolak."),
       });
     }
   }),

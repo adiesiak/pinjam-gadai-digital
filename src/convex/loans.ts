@@ -10,6 +10,10 @@ import { ObjectType, v } from "convex/values";
 import { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { periksaBerkasIdentitasStorage } from "./berkasIdentitas";
+// `normalisasiNomor` dipakai `_setStatusDariBot` untuk membandingkan nomor
+// pemilik pinjaman dengan daftar akun uji. botApi tidak mengimpor loans, jadi
+// tidak ada siklus.
+import { normalisasiNomor } from "./botApi";
 import { catatDenyut } from "./monitoring";
 import {
   ROLES,
@@ -1217,6 +1221,70 @@ export const _ajukanDariBot = internalMutation({
   },
 });
 
+/**
+ * Ubah status pinjaman dari jalur SISTEM (bot WhatsApp).
+ *
+ * KENAPA DIBATASI: mutation publik seperti `approveLoan` memanggil
+ * `requireAdmin(ctx)`, dan itu benar untuk manusia. Jalur ini memberi aktor
+ * pengganti supaya bot bisa menyelesaikan alur uji tanpa admin duduk di panel.
+ *
+ * Supaya tidak menjadi jalan pintas bagi nasabah nyata, ia menolak semua nomor
+ * kecuali yang terdaftar di `BOT_NOMOR_UJI`. Variabel kosong berarti menolak
+ * semua - perilaku bawaan aman.
+ *
+ * Yang TIDAK dilewati: seluruh validasi transisi di `setLoanStatus` tetap
+ * berjalan (aturan status kanonik, larangan mundur setelah alokasi aktif,
+ * pencatatan audit, penjadwalan kabar WhatsApp).
+ */
+export const _setStatusDariBot = internalMutation({
+  args: {
+    nomorReferensi: v.string(),
+    status: loanStatusValidator,
+    catatan: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const izin = (process.env.BOT_NOMOR_UJI ?? "")
+      .split(",")
+      .map((n) => normalisasiNomor(n))
+      .filter((n) => n !== "");
+    if (izin.length === 0) {
+      throw new Error(
+        "Perubahan status lewat bot belum diaktifkan. Persetujuan pinjaman harus dari admin di situs.",
+      );
+    }
+
+    const loan = await ctx.db
+      .query("loans")
+      .filter((q) => q.eq(q.field("nomorReferensi"), args.nomorReferensi))
+      .first();
+    if (loan === null) throw new Error("Pinjaman tidak ditemukan.");
+
+    const nomorPinjaman = normalisasiNomor(loan.nomorWhatsApp ?? "");
+    let nomorPemilik = "";
+    if (loan.userId !== undefined) {
+      const u = await ctx.db.get(loan.userId);
+      nomorPemilik =
+        u?.nomorWhatsApp !== undefined ? normalisasiNomor(u.nomorWhatsApp) : "";
+    }
+    if (!izin.includes(nomorPinjaman) && !izin.includes(nomorPemilik)) {
+      throw new Error(
+        "Pinjaman ini bukan milik akun uji. Persetujuan pinjaman untuk nasabah nyata hanya boleh dari admin di situs.",
+      );
+    }
+
+    const admin = await ctx.db
+      .query("users")
+      .filter((q) => q.eq(q.field("role"), "admin"))
+      .first();
+    if (admin === null) throw new Error("Tidak ada admin untuk dicatat sebagai aktor.");
+
+    return await setLoanStatus(ctx, loan._id, args.status, args.catatan, undefined, {
+      id: admin._id,
+      label: "bot-whatsapp",
+    });
+  },
+});
+
 
 /**
  * Turunan pelunasan live untuk satu pinjaman didanai: jatuh tempo, sisa hari,
@@ -1937,6 +2005,13 @@ async function setLoanStatus(
   status: LoanStatusValue,
   catatan?: string,
   nominalDisetujuiUsulan?: number,
+  /**
+   * Aktor pengganti untuk jalur SISTEM (bot WhatsApp). Hanya boleh diisi oleh
+   * internalMutation yang sudah diverifikasi kunci API, dan hanya untuk nomor
+   * uji. Semua mutation publik di atas tetap memanggil tanpa argumen ini,
+   * sehingga `requireAdmin(ctx)` tetap berlaku untuk manusia.
+   */
+  aktor?: { id: Id<"users">; label: string },
 ): Promise<{
   ok: true;
   status: LoanStatusValue;
@@ -1949,7 +2024,7 @@ async function setLoanStatus(
   namaLengkap: string;
   nomorReferensi: string;
 }> {
-  const adminId = await requireAdmin(ctx);
+  const adminId = aktor?.id ?? (await requireAdmin(ctx));
   const loan = await ctx.db.get(loanId);
   if (loan === null) throw new Error("Aplikasi tidak ditemukan.");
 
@@ -2072,7 +2147,7 @@ async function setLoanStatus(
   await audit(
     ctx,
     adminId,
-    admin?.email ?? admin?.name ?? "admin",
+    aktor?.label ?? admin?.email ?? admin?.name ?? "admin",
     `loan_${status}`,
     loan.nomorReferensi,
     `${loan.namaLengkap} — ${statusLama} → ${status}` +
