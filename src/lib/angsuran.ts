@@ -169,7 +169,21 @@ export type RingkasanAngsuran = {
   jumlah: number;
   lunas: number;
   menunggu: number;
+  /**
+   * JUMLAH ANGSURAN yang berstatus terlambat — bukan jumlah hari.
+   *
+   * Namanya mudah disalahartikan sebagai hari keterlambatan; `hariTerlambat`
+   * di bawah ini yang berisi hari. Jangan diubah namanya di sini (dipakai
+   * banyak pemanggil), tapi untuk pesan ke nasabah pakai `hariTerlambat`.
+   */
   terlambat: number;
+  /**
+   * Hari keterlambatan TERBESAR di antara angsuran yang belum lunas.
+   *
+   * 0 bila tidak ada yang lewat jatuh tempo. Ini yang dipakai untuk memberi
+   * tahu nasabah "sudah N hari terlambat" — bukan `terlambat` di atas.
+   */
+  hariTerlambat: number;
   jatuhTempoHariIni: number;
   totalKewajiban: number;
   totalDibayar: number;
@@ -206,6 +220,10 @@ export function ringkasAngsuran(
     lunas: lunas.length,
     menunggu: terurut.filter((r) => r.status === "menunggu_verifikasi").length,
     terlambat: belum.filter((r) => r.tampilan === "terlambat").length,
+    hariTerlambat: belum.reduce(
+      (acc, r) => (r.hariTerlambat > acc ? r.hariTerlambat : acc),
+      0,
+    ),
     jatuhTempoHariIni: belum.filter((r) => r.tampilan === "hari_ini").length,
     totalKewajiban,
     totalDibayar,

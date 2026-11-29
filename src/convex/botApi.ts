@@ -254,6 +254,9 @@ export const _tagihanBot = internalQuery({
           lunas: ringkas.lunas,
           menungguVerifikasi: ringkas.menunggu,
           terlambat: ringkas.terlambat,
+          // `terlambat` di atas adalah JUMLAH ANGSURAN yang telat, bukan hari.
+          // Bot memberi tahu nasabah "sudah N hari terlambat" dari field ini.
+          hariTerlambat: ringkas.hariTerlambat,
           jatuhTempoHariIni: ringkas.jatuhTempoHariIni,
           totalKewajiban: ringkas.totalKewajiban,
           totalDibayar: ringkas.totalDibayar,
