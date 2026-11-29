@@ -238,6 +238,15 @@ const schema = defineSchema(
       /** Pemilik aplikasi (Peminjam). */
       userId: v.id("users"),
       /**
+       * Kanal asal pengajuan. Penting untuk admin: pengajuan dari bot WhatsApp
+       * TIDAK membawa tanda tangan (keputusan pemilik - WhatsApp tidak punya
+       * cara membubuhkannya), sehingga admin perlu tahu mana yang harus
+       * diperiksa dengan cara berbeda. Kosong pada data lama = "web".
+       */
+      kanalPengajuan: v.optional(
+        v.union(v.literal("web"), v.literal("bot")),
+      ),
+      /**
        * Pokok Pinjaman yang DISETUJUI admin — rupiah bulat. Inilah satu-satunya
        * angka yang dipakai seluruh perhitungan (bunga, kewajiban, pencairan,
        * jurnal, kontrak), sehingga admin dapat menyetujui lebih kecil daripada

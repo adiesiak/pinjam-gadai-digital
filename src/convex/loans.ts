@@ -1057,8 +1057,12 @@ export async function ajukanPinjamanInti(
     // satu tempat di kycProfil, tidak dibaca ulang dari setiap pengajuan.
     const now = Date.now();
     const nomorReferensi = referenceNumber(now);
+    // Kanal dicatat supaya admin tahu pengajuan mana yang datang dari WhatsApp
+    // (tanpa tanda tangan) dan mana dari website.
+    const kanalPengajuan = opsi?.lewatiTandaTangan === true ? "bot" : "web";
     const loanId = await ctx.db.insert("loans", {
       userId,
+      kanalPengajuan,
       // Relasi eksplisit LoanApplication → Borrower/Nasabah.
       nasabahUserId: userId,
       kycProfilId: kycRow?._id,
