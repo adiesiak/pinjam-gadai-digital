@@ -1,7 +1,7 @@
 {
-  "versionCode": 86,
-  "versionName": "3.52.0",
+  "versionCode": 87,
+  "versionName": "3.53.0",
   "apkUrl": "/pindai.apk",
   "minVersionCode": 68,
-  "catatan": "Verifikasi wajah interaktif: aligning, putar kepala 48 segmen, denyut, kilatan RGB, timeout 20 detik."
+  "catatan": "Mask liveness tidak bocor, toleransi gerakan lebih mudah, hasil verifikasi direkam jadi video MP4."
 }
