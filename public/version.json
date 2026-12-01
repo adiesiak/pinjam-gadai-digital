@@ -1,7 +1,7 @@
 {
-  "versionCode": 87,
-  "versionName": "3.53.0",
+  "versionCode": 88,
+  "versionName": "3.54.0",
   "apkUrl": "/pindai.apk",
   "minVersionCode": 68,
-  "catatan": "Mask liveness tidak bocor, toleransi gerakan lebih mudah, hasil verifikasi direkam jadi video MP4."
+  "catatan": "Data pinjaman & pendanaan dari Convex, pemindai QRIS (desain + kamera), ikon layanan baru."
 }
