@@ -1,7 +1,7 @@
 {
-  "versionCode": 94,
-  "versionName": "3.60.0",
+  "versionCode": 96,
+  "versionName": "3.62.0",
   "apkUrl": "/pindai.apk",
   "minVersionCode": 68,
-  "catatan": "Navigasi sederhana, pulau status jaringan/GPS, ikon Pendana sendiri, kamera QRIS didesain ulang, hero zamrud."
+  "catatan": "Dynamic Island status: e-KYC, pencairan, VA countdown, lacak gadai, jatuh tempo."
 }
