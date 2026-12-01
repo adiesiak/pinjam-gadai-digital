@@ -1,7 +1,7 @@
 {
-  "versionCode": 79,
-  "versionName": "3.45.0",
+  "versionCode": 81,
+  "versionName": "3.47.0",
   "apkUrl": "/pindai.apk",
   "minVersionCode": 68,
-  "catatan": "Jarak menu Pendana/Tagihan ke tombol QRIS diperlebar (spacer 2.4, QRIS 58dp)."
+  "catatan": "KYC: ketentuan PDP harus digulir, pilihan bank/e-wallet, verifikasi gerakan wajah nyata setelah ajukan."
 }
