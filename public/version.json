@@ -1,7 +1,7 @@
 {
-  "versionCode": 85,
-  "versionName": "3.51.0",
+  "versionCode": 86,
+  "versionName": "3.52.0",
   "apkUrl": "/pindai.apk",
   "minVersionCode": 68,
-  "catatan": "QRIS kembali 58dp, jarak menu rata, verifikasi wajah pakai deteksi sudut kepala ML Kit."
+  "catatan": "Verifikasi wajah interaktif: aligning, putar kepala 48 segmen, denyut, kilatan RGB, timeout 20 detik."
 }
