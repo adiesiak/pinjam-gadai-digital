@@ -1,7 +1,7 @@
 {
-  "versionCode": 93,
-  "versionName": "3.59.0",
+  "versionCode": 94,
+  "versionName": "3.60.0",
   "apkUrl": "/pindai.apk",
   "minVersionCode": 68,
-  "catatan": "Ikon berwarna, KYC owner terverifikasi, gerbang lokasi + verifikasi wajah tiap pengajuan, chat WA, nav dynamic island."
+  "catatan": "Navigasi sederhana, pulau status jaringan/GPS, ikon Pendana sendiri, kamera QRIS didesain ulang, hero zamrud."
 }
