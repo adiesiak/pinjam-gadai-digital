@@ -1,7 +1,7 @@
 {
-  "versionCode": 83,
-  "versionName": "3.49.0",
+  "versionCode": 85,
+  "versionName": "3.51.0",
   "apkUrl": "/pindai.apk",
   "minVersionCode": 68,
-  "catatan": "KYC lebih rapi, verifikasi wajah interaktif, tombol QRIS lebih besar, ikon & splash tidak terpotong."
+  "catatan": "QRIS kembali 58dp, jarak menu rata, verifikasi wajah pakai deteksi sudut kepala ML Kit."
 }
