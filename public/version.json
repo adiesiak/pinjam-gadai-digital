@@ -1,7 +1,7 @@
 {
-  "versionCode": 88,
-  "versionName": "3.54.0",
+  "versionCode": 89,
+  "versionName": "3.55.0",
   "apkUrl": "/pindai.apk",
   "minVersionCode": 68,
-  "catatan": "Data pinjaman & pendanaan dari Convex, pemindai QRIS (desain + kamera), ikon layanan baru."
+  "catatan": "Ikon layanan hidup, alur KYC 3 langkah dengan satu tombol ajukan, simpan otomatis, data server rapi."
 }
