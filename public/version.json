@@ -1,7 +1,7 @@
 {
-  "versionCode": 77,
-  "versionName": "3.43.0",
+  "versionCode": 79,
+  "versionName": "3.45.0",
   "apkUrl": "/pindai.apk",
   "minVersionCode": 68,
-  "catatan": "Tombol Google membuka halaman jembatan /auth/aplikasi dan aplikasi menerima pindai://masuk."
+  "catatan": "Jarak menu Pendana/Tagihan ke tombol QRIS diperlebar (spacer 2.4, QRIS 58dp)."
 }
