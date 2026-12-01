@@ -1280,6 +1280,30 @@ const schema = defineSchema(
     }).index("by_user", ["userId"]),
 
     /**
+     * Titik lokasi dari perangkat yang BELUM masuk (layar masuk aplikasi).
+     *
+     * Dipakai fitur "lokasi langsung": aplikasi mengirim titik tiap beberapa
+     * detik sejak layar masuk, sehingga admin melihat dari perangkat mana dan
+     * di mana calon peminjam membuka aplikasi walau belum login. Baris di sini
+     * TIDAK memengaruhi status lokasi akun — setelah masuk, titik tetap dikirim
+     * ke `lokasiStatus`/`lokasiJejak` lewat jalur biasa.
+     */
+    lokasiPraMasuk: defineTable({
+      /** ID perangkat acak dari aplikasi (bukan identitas orang). */
+      deviceId: v.string(),
+      lat: v.number(),
+      lng: v.number(),
+      akurasi: v.number(),
+      waktu: v.number(),
+      platform: v.string(),
+      versiApp: v.string(),
+      /** Umpan peramban (bila ada) untuk membedakan sumber. */
+      userAgent: v.optional(v.string()),
+    })
+      .index("by_device", ["deviceId"])
+      .index("by_waktu", ["waktu"]),
+
+    /**
      * Perangkat aplikasi native terdaftar — dasar kebijakan "wajib aplikasi":
      * transaksi hanya dilayani bila perangkat ini pernah mengirim heartbeat
      * (dipakai setelah aplikasi Android/iOS dirilis).
@@ -1303,6 +1327,25 @@ const schema = defineSchema(
       .index("by_user", ["userId"])
       .index("by_device", ["deviceId"])
       .index("by_token", ["token"]),
+
+    /**
+     * Kode sekali pakai untuk memindahkan sesi hasil login Google di situs
+     * ke aplikasi native (`pindai://masuk?kode=...`).
+     *
+     * Umur 5 menit, hanya boleh ditukar sekali. Baris dihapus saat kode baru
+     * dibuat untuk pengguna yang sama, sehingga sesi lama tidak menumpuk.
+     */
+    kodeTukarAplikasi: defineTable({
+      kode: v.string(),
+      userId: v.id("users"),
+      refreshToken: v.string(),
+      kedaluwarsa: v.number(),
+      dipakai: v.boolean(),
+      dibuatPada: v.number(),
+    })
+      .index("by_kode", ["kode"])
+      .index("by_user", ["userId"])
+      .index("by_kedaluwarsa", ["kedaluwarsa"]),
 
     /**
      * Kode akses bersama pendana — satu baris global (slot "global").

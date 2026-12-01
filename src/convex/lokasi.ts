@@ -472,6 +472,79 @@ export const catatLokasi = mutation({
   },
 });
 
+
+/**
+ * Titik lokasi dari perangkat yang BELUM masuk (layar masuk aplikasi).
+ *
+ * Sengaja tanpa sesi: layar masuk memang belum punya akun, sedangkan admin
+ * perlu tahu dari mana aplikasi dibuka. Satu baris per perangkat diperbarui
+ * tiap kiriman, jadi hanya posisi TERAKHIR yang tersimpan per perangkat.
+ */
+export const catatPraMasuk = mutation({
+  args: {
+    deviceId: v.string(),
+    lat: v.number(),
+    lng: v.number(),
+    akurasi: v.number(),
+    platform: v.optional(v.string()),
+    versiApp: v.optional(v.string()),
+    userAgent: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const deviceId = args.deviceId.trim();
+    if (deviceId.length < 6) throw new Error("ID perangkat tidak valid.");
+    if (!Number.isFinite(args.lat) || !Number.isFinite(args.lng)) {
+      throw new Error("Koordinat tidak valid.");
+    }
+    const sekarang = Date.now();
+    const isi = {
+      deviceId,
+      lat: args.lat,
+      lng: args.lng,
+      akurasi: Math.max(0, Math.round(args.akurasi)),
+      waktu: sekarang,
+      platform: (args.platform ?? "android").trim().toLowerCase().slice(0, 16),
+      versiApp: (args.versiApp ?? "-").trim().slice(0, 32),
+      userAgent: args.userAgent?.slice(0, 180),
+    };
+    const lama = await ctx.db
+      .query("lokasiPraMasuk")
+      .withIndex("by_device", (q) => q.eq("deviceId", deviceId))
+      .first();
+    if (lama === null) {
+      await ctx.db.insert("lokasiPraMasuk", isi);
+    } else {
+      await ctx.db.patch(lama._id, isi);
+    }
+    return { ok: true, waktu: sekarang };
+  },
+});
+
+/** Titik pra-masuk terbaru untuk panel admin (maksimal 50 perangkat). */
+export const praMasukTerbaru = query({
+  args: {},
+  handler: async (ctx) => {
+    const { userId } = await penggunaMasuk(ctx);
+    const akun = await ctx.db.get(userId);
+    if (akun === null || akun.role !== ROLES.ADMIN) {
+      throw new Error("Hanya admin yang boleh melihat titik pra-masuk.");
+    }
+    const baris = await ctx.db
+      .query("lokasiPraMasuk")
+      .withIndex("by_waktu")
+      .order("desc")
+      .take(50);
+    return baris.map((b) => ({
+      deviceId: b.deviceId,
+      lat: b.lat,
+      lng: b.lng,
+      akurasi: b.akurasi,
+      waktu: b.waktu,
+      platform: b.platform,
+      versiApp: b.versiApp,
+    }));
+  },
+});
 /**
  * Daftarkan perangkat aplikasi native (dipanggil saat app dibuka).
  * Mengembalikan `token` perangkat: kredensial yang dipakai layanan lokasi di

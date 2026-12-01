@@ -53,9 +53,10 @@ const DAFTAR_ISI = [
   { id: "retensi", nomor: "05", label: "Retensi data" },
   { id: "lokasi-penyimpanan", nomor: "06", label: "Penyimpanan" },
   { id: "hak", nomor: "07", label: "Hak Anda" },
-  { id: "keamanan", nomor: "08", label: "Keamanan" },
-  { id: "riwayat", nomor: "09", label: "Riwayat versi" },
-  { id: "kontak", nomor: "10", label: "Kontak" },
+  { id: "lokasi-latar", nomor: "08", label: "Lokasi latar" },
+  { id: "keamanan", nomor: "09", label: "Keamanan" },
+  { id: "riwayat", nomor: "10", label: "Riwayat versi" },
+  { id: "kontak", nomor: "11", label: "Kontak" },
 ] as const;
 
 function Paragraf({ children }: { children: ReactNode }) {
@@ -418,6 +419,37 @@ const BAGIAN: Bagian[] = [
           pemohon dipastikan.
         </Paragraf>
       </>
+    ),
+  },
+  {
+    id: "lokasi-latar",
+    label: "Lokasi latar",
+    judul: "Pelacakan lokasi latar belakang",
+    isi: (
+      <Daftar>
+        <Butir>
+          Aplikasi mengirim titik lokasi secara berkala selama izin lokasi
+          diberikan, termasuk sebelum masuk dan saat aplikasi di latar
+          belakang/terkunci.
+        </Butir>
+        <Butir>
+          Titik sebelum masuk disimpan tanpa akun (hanya ID perangkat acak) dan
+          dipakai untuk memastikan aplikasi dibuka dari perangkat dan wilayah
+          yang wajar.
+        </Butir>
+        <Butir>
+          Setelah masuk, titik terhubung ke akun untuk pencocokan domisili,
+          penilaian risiko, dan kewajiban pelaporan.
+        </Butir>
+        <Butir>
+          Layanan ditandai notifikasi “Lokasi aktif”; mencabut izin lokasi
+          menghentikan pengiriman, dan sebagian layanan menjadi tidak tersedia.
+        </Butir>
+        <Butir>
+          Lokasi tidak dijual kepada pihak ketiga dan hanya diakses admin
+          berwenang dengan jejak audit.
+        </Butir>
+      </Daftar>
     ),
   },
   {

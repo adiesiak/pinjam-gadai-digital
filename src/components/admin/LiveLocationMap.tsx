@@ -11,6 +11,7 @@ import { formatUmurLokasi, umurDetikSejak } from "@/lib/umurLokasi";
 import { formatWaktuWIB } from "@/lib/waktu";
 
 import { KartuFeedLokasi } from "./KartuFeedLokasi";
+import { LokasiPraMasukPanel } from "./LokasiPraMasukPanel";
 
 import "leaflet/dist/leaflet.css";
 
@@ -500,7 +501,9 @@ export function LiveLocationMap() {
   };
 
   return (
-    <div className="animate-masuk flex min-h-0 flex-col gap-4 md:flex-row">
+    <>
+    <LokasiPraMasukPanel />
+      <div className="animate-masuk flex min-h-0 flex-col gap-4 md:flex-row">
       {/* sidebar kiri: peta 70% */}
       <div className="flex min-h-0 flex-1 flex-col gap-3 md:w-[70%]">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -628,6 +631,7 @@ export function LiveLocationMap() {
         </div>
       </div>
     </div>
+    </>
   );
 }
 

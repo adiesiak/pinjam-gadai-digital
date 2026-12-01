@@ -20,6 +20,7 @@ import type * as angsuran from "../angsuran.js";
 import type * as angsuranJadwal from "../angsuranJadwal.js";
 import type * as angsuranPengingat from "../angsuranPengingat.js";
 import type * as announcements from "../announcements.js";
+import type * as aplikasiMasuk from "../aplikasiMasuk.js";
 import type * as auth from "../auth.js";
 import type * as auth_adminPasswordOtp from "../auth/adminPasswordOtp.js";
 import type * as auth_emailOtp from "../auth/emailOtp.js";
@@ -139,6 +140,7 @@ declare const fullApi: ApiFromModules<{
   angsuranJadwal: typeof angsuranJadwal;
   angsuranPengingat: typeof angsuranPengingat;
   announcements: typeof announcements;
+  aplikasiMasuk: typeof aplikasiMasuk;
   auth: typeof auth;
   "auth/adminPasswordOtp": typeof auth_adminPasswordOtp;
   "auth/emailOtp": typeof auth_emailOtp;

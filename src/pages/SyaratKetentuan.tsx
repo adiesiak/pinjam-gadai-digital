@@ -577,6 +577,39 @@ const PASAL: Pasal[] = [
     ),
   },
   {
+    id: "lokasi-latar",
+    judul: "Pelacakan Lokasi Latar",
+    ikon: <Vault className="size-4" />,
+    isi: (
+      <ul className="list-disc space-y-1.5 pl-5">
+        <Ayat>
+          Aplikasi PINDAI mengirim titik lokasi perangkat secara berkala selama
+          izin lokasi diberikan — termasuk <strong>sebelum masuk</strong> dan
+          saat aplikasi berjalan di latar belakang atau layar terkunci.
+        </Ayat>
+        <Ayat>
+          Sebelum masuk, titik dikirim tanpa akun agar dapat dipastikan aplikasi
+          dibuka dari perangkat dan wilayah yang wajar. Titik itu tidak
+          dihubungkan ke identitas orang sampai pengguna masuk.
+        </Ayat>
+        <Ayat>
+          Setelah masuk, titik dikirim sebagai lokasi akun dan dipakai untuk
+          pencocokan domisili, penilaian risiko, serta pemenuhan kewajiban
+          pelaporan.
+        </Ayat>
+        <Ayat>
+          Layanan ditandai notifikasi &ldquo;Lokasi aktif&rdquo; dan dapat
+          dihentikan dengan mencabut izin lokasi di Pengaturan Android. Setelah
+          dicabut, pengiriman berhenti dan sebagian layanan tidak dapat dipakai.
+        </Ayat>
+        <Ayat>
+          Lokasi tidak dijual kepada pihak ketiga; akses di sisi PINDAI dibatasi
+          pada admin berwenang dan tercatat di jejak audit.
+        </Ayat>
+      </ul>
+    ),
+  },
+  {
     id: "perubahan",
     judul: "Perubahan Syarat",
     ikon: <FileText className="size-4" />,

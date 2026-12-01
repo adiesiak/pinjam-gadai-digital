@@ -100,9 +100,9 @@ async function requireNasabah(ctx: QueryCtx): Promise<{ userId: Id<"users">; lab
   if (userId === null) throw new Error("Harus masuk terlebih dahulu.");
   const user = await ctx.db.get(userId);
   if (user === null) throw new Error("Akun tidak ditemukan.");
-  if (user.role === ROLES.ADMIN) {
-    throw new Error("Modul KYC hanya untuk nasabah, bukan Super Admin.");
-  }
+  // Super Admin boleh memakai modul KYC untuk menguji alur nasabah dari ujung
+  // ke ujung (permintaan pemilik produk). Data KYC tetap dicatat atas akun ini
+  // sendiri, bukan atas nama nasabah lain.
   if (user.isAnonymous === true) {
     throw new Error(
       "Akun tamu hanya dapat melihat informasi. Masuk dengan akun terverifikasi untuk memakai modul KYC.",

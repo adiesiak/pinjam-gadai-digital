@@ -25,6 +25,8 @@ import {
   useLocation,
 } from "react-router";
 import "./index.css";
+// Daftarkan plugin native (lokasi latar) sekali di awal. Di peramban biasa
+// tidak berefek; di shell Capacitor ia mengaktifkan watcher lokasi.
 import { useSessionGuard } from "@/hooks/use-session-guard";
 import { ADMIN_ROUTE, QC_ROUTE } from "@/lib/routes";
 import { THEME_PRESETS } from "@/lib/system-config";
@@ -114,6 +116,7 @@ const UnduhAplikasi = lazy(
   denganPercobaan(() => import("./pages/UnduhAplikasi.tsx")),
 );
 const AuthPage = lazy(denganPercobaan(() => import("./pages/Auth.tsx")));
+const AplikasiMasuk = lazy(denganPercobaan(() => import("./pages/AplikasiMasuk.tsx")));
 const Dashboard = lazy(denganPercobaan(() => import("./pages/Dashboard.tsx")));
 const Admin = lazy(denganPercobaan(() => import("./pages/Admin.tsx")));
 const PenyediaDana = lazy(
@@ -473,6 +476,7 @@ createRoot(document.getElementById("root")!).render(
                     </RequireAuth>
                   }
                 />
+                <Route path="/auth/aplikasi" element={<AplikasiMasuk />} />
                 <Route
                   path={ADMIN_ROUTE}
                   element={
