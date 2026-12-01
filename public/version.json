@@ -1,7 +1,7 @@
 {
-  "versionCode": 82,
-  "versionName": "3.48.0",
+  "versionCode": 83,
+  "versionName": "3.49.0",
   "apkUrl": "/pindai.apk",
   "minVersionCode": 68,
-  "catatan": "Menu Pendana tampil lagi di samping Beranda."
+  "catatan": "KYC lebih rapi, verifikasi wajah interaktif, tombol QRIS lebih besar, ikon & splash tidak terpotong."
 }
