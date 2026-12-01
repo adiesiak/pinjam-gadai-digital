@@ -1991,6 +1991,17 @@ const schema = defineSchema(
       ),
       dibayarPada: v.optional(v.number()),
       dendaDibayar: v.optional(v.number()),
+      /**
+       * Nominal yang sudah dibayar sebagian terhadap angsuran ini.
+       *
+       * Dipakai jalur pembayaran sebagian (`catatPembayaranSebagian`): angsuran
+       * tetap berstatus `belum_dibayar` sampai sisanya lunas, tetapi
+       * `sisaTagihan` dan denda berjalan dihitung dari sisa ini - bukan dari
+       * total penuh. Sebelum field ini ada, satu-satunya cara mencatat uang
+       * masuk adalah pelunasan penuh, sehingga cicilan nasabah tidak bisa
+       * dicatat dan tagihannya tetap tampil penuh.
+       */
+      dibayarSebagian: v.optional(v.number()),
       buktiPembayaranId: v.optional(v.id("_storage")),
       receiptId: v.optional(v.id("manualPaymentReceipts")),
     })

@@ -86,6 +86,7 @@ import type * as notifikasiNasabah from "../notifikasiNasabah.js";
 import type * as otpWhatsapp from "../otpWhatsapp.js";
 import type * as paymentGuard from "../paymentGuard.js";
 import type * as pembaruanAplikasi from "../pembaruanAplikasi.js";
+import type * as pembayaranSebagian from "../pembayaranSebagian.js";
 import type * as peminjamCode from "../peminjamCode.js";
 import type * as penagihan from "../penagihan.js";
 import type * as pendanaKepemilikan from "../pendanaKepemilikan.js";
@@ -206,6 +207,7 @@ declare const fullApi: ApiFromModules<{
   otpWhatsapp: typeof otpWhatsapp;
   paymentGuard: typeof paymentGuard;
   pembaruanAplikasi: typeof pembaruanAplikasi;
+  pembayaranSebagian: typeof pembayaranSebagian;
   peminjamCode: typeof peminjamCode;
   penagihan: typeof penagihan;
   pendanaKepemilikan: typeof pendanaKepemilikan;

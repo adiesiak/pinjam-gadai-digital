@@ -46,10 +46,18 @@ export async function barisTampil(
   sekarang: number,
   tarif: number,
 ): Promise<AngsuranTampil> {
+  const sudahDibayar = row.dibayarSebagian ?? 0;
+  // Denda dihitung dari pokok yang BELUM tertutup. Pembayaran sebagian tidak
+  // memotong baris pokok/bunga (pinjaman harian hanya punya satu baris), jadi
+  // porsi pokok tersisa dihitung proporsional terhadap total. Tanpa ini,
+  // nasabah yang sudah menyetor separuh tetap didenda seolah belum membayar.
+  const porsiSisa =
+    row.total > 0 ? Math.max(0, 1 - sudahDibayar / row.total) : 1;
+  const pokokDasarDenda = Math.round(row.pokok * porsiSisa);
   const dendaBerjalan =
     row.status === "lunas"
       ? 0
-      : dendaAngsuran(row.pokok, row.jatuhTempoPada, sekarang, tarif);
+      : dendaAngsuran(pokokDasarDenda, row.jatuhTempoPada, sekarang, tarif);
   const buktiUrl =
     row.buktiPembayaranId === undefined
       ? null
@@ -65,9 +73,12 @@ export async function barisTampil(
     status: row.status,
     dibayarPada: row.dibayarPada ?? null,
     dendaDibayar: row.dendaDibayar ?? null,
+    dibayarSebagian: sudahDibayar,
     dendaBerjalan,
     totalDibayar:
-      row.status === "lunas" ? row.total + (row.dendaDibayar ?? 0) : 0,
+      row.status === "lunas"
+        ? row.total + (row.dendaDibayar ?? 0)
+        : sudahDibayar,
     buktiUrl,
     tampilan: tampilanAngsuran(row, sekarang),
     hariTerlambat: hariTerlambatAngsuran(row.jatuhTempoPada, sekarang),

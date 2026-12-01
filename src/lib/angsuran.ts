@@ -156,6 +156,14 @@ export type AngsuranTampil = {
   status: StatusAngsuran;
   dibayarPada: number | null;
   dendaDibayar: number | null;
+  /**
+   * Nominal yang sudah dibayar sebagian terhadap angsuran ini.
+   *
+   * Opsional supaya pemanggil lama (dan test) tidak perlu diisi; pembaca wajib
+   * memakai `?? 0`. Angsuran yang punya nilai ini tetap `belum_dibayar`, tapi
+   * `sisaTagihan`-nya adalah `total - dibayarSebagian`.
+   */
+  dibayarSebagian?: number;
   dendaBerjalan: number;
   totalDibayar: number;
   /** Tautan bukti transfer yang tersimpan; null bila belum ada. */
@@ -207,7 +215,11 @@ export function ringkasAngsuran(
   const dendaBerjalan = belum.reduce((acc, r) => acc + r.dendaBerjalan, 0);
   const totalKewajiban = terurut.reduce((acc, r) => acc + r.total, 0);
   const totalDibayar = terurut.reduce(
-    (acc, r) => acc + (r.status === "lunas" ? r.total + (r.dendaDibayar ?? 0) : 0),
+    (acc, r) =>
+      acc +
+      (r.status === "lunas"
+        ? r.total + (r.dendaDibayar ?? 0)
+        : (r.dibayarSebagian ?? 0)),
     0,
   );
   const berikutnya =
@@ -229,7 +241,11 @@ export function ringkasAngsuran(
     totalDibayar,
     sisaTagihan:
       terurut.reduce(
-        (acc, r) => acc + (r.status === "lunas" ? 0 : r.total),
+        (acc, r) =>
+          acc +
+          (r.status === "lunas"
+            ? 0
+            : Math.max(0, r.total - (r.dibayarSebagian ?? 0))),
         0,
       ) + dendaBerjalan,
     dendaBerjalan,
