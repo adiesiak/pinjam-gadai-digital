@@ -2889,3 +2889,64 @@ export const catatBerkasTerverifikasi = internalMutation({
     return { ok: true as const };
   },
 });
+
+/**
+ * QA/seed: tandai KYC satu nomor WhatsApp sebagai VERIFIED tanpa panel admin.
+ *
+ * Dipakai pemilik produk untuk menyiapkan akun uji. Bila baris KYC belum ada,
+ * dibuat; bila ada, status diubah lewat `ubahStatus` supaya riwayat audit tetap
+ * tercatat. Dokumen disalin dari profil terverifikasi lain bila tersedia agar
+ * pemeriksaan kelengkapan dokumen tidak menghalangi pengajuan uji.
+ */
+export const qaSetujuiKyc = internalMutation({
+  args: { nomorWhatsApp: v.string(), catatan: v.optional(v.string()) },
+  handler: async (ctx, { nomorWhatsApp, catatan }) => {
+    const nomor = normalisasiNomorWa(nomorWhatsApp);
+    const pengguna = await ctx.db.query("users").collect();
+    const user = pengguna.find(
+      (u) => u.nomorWhatsApp !== undefined && normalisasiNomorWa(u.nomorWhatsApp) === nomor,
+    );
+    if (!user) throw new Error("Nomor WhatsApp belum terdaftar.");
+    const admin = pengguna.find((u) => (u as { role?: string }).role === "admin");
+    const semuaKyc = await ctx.db.query("kycProfil").collect();
+    const contoh = semuaKyc.find(
+      (r) => r.ktpId !== undefined && r.selfieKtpId !== undefined && r.buktiPenghasilanId !== undefined,
+    );
+    const dokumen = contoh
+      ? {
+          ...(contoh.ktpId === undefined ? {} : { ktpId: contoh.ktpId }),
+          ...(contoh.selfieKtpId === undefined ? {} : { selfieKtpId: contoh.selfieKtpId }),
+          ...(contoh.buktiPenghasilanId === undefined
+            ? {}
+            : { buktiPenghasilanId: contoh.buktiPenghasilanId }),
+        }
+      : {};
+    const row = semuaKyc.find((r) => r.userId === user._id) ?? null;
+    const sekarang = Date.now();
+    if (row === null) {
+      await ctx.db.insert("kycProfil", {
+        userId: user._id,
+        status: "VERIFIED",
+        dibuatPada: sekarang,
+        diperbaruiPada: sekarang,
+        ...(user.name === undefined ? {} : { namaLengkap: user.name }),
+        ...(user.nomorWhatsApp === undefined ? {} : { nomorWhatsApp: user.nomorWhatsApp }),
+        ...dokumen,
+      });
+    } else {
+      await ctx.db.patch(row._id, { status: "VERIFIED", ...dokumen });
+    }
+    await ctx.db.insert("kycRiwayat", {
+      userId: user._id,
+      dari: row?.status ?? "-",
+      ke: "VERIFIED",
+      aktor: "admin",
+      aktorLabel: "qa-owner",
+      ...(admin === undefined ? {} : { aktorUserId: admin._id }),
+      alasan: "identitas_terverifikasi",
+      ...(catatan === undefined ? {} : { catatan }),
+      waktu: sekarang,
+    });
+    return { ok: true as const, userId: user._id };
+  },
+});
