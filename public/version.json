@@ -1,7 +1,7 @@
 {
-  "versionCode": 81,
-  "versionName": "3.47.0",
+  "versionCode": 82,
+  "versionName": "3.48.0",
   "apkUrl": "/pindai.apk",
   "minVersionCode": 68,
-  "catatan": "KYC: ketentuan PDP harus digulir, pilihan bank/e-wallet, verifikasi gerakan wajah nyata setelah ajukan."
+  "catatan": "Menu Pendana tampil lagi di samping Beranda."
 }
