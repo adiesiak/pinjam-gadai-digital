@@ -1,7 +1,7 @@
 {
-  "versionCode": 89,
-  "versionName": "3.55.0",
+  "versionCode": 91,
+  "versionName": "3.57.0",
   "apkUrl": "/pindai.apk",
   "minVersionCode": 68,
-  "catatan": "Ikon layanan hidup, alur KYC 3 langkah dengan satu tombol ajukan, simpan otomatis, data server rapi."
+  "catatan": "Ikon layanan berwarna, pop-up PDP, tombol KYC ringkas, lokasi otomatis, chat WhatsApp, kartu hero zamrud."
 }
