@@ -1,7 +1,7 @@
 {
-  "versionCode": 101,
-  "versionName": "3.67.0",
+  "versionCode": 102,
+  "versionName": "3.68.0",
   "apkUrl": "/pindai.apk",
   "minVersionCode": 68,
-  "catatan": "Hero lebih transparan, island transparan lebih tinggi, QRIS lebih ringkas, tombol kembali layar QRIS."
+  "catatan": "Halaman Referral & Apps Premium native."
 }
