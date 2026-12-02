@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "deploy": "node scripts/deploy-convex.mjs",
     "build": "tsc -b && tsc -p tsconfig.convex.json && vite build",
     "lint": "eslint .",
     "typecheck": "tsc -b && tsc -p tsconfig.convex.json",

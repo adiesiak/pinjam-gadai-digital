@@ -10,3 +10,7 @@ dist
 # Perantara build APK Android (lihat android/README.md).
 android/build
 /freebuff-sites-build/
+
+# Salinan/backup konfigurasi agen lokal - jangan ikut repo.
+.claude/
+.claude*/

@@ -1,0 +1,109 @@
+#!/usr/bin/env node
+/**
+ * Deploy Convex yang menolak jalan dari repo basi.
+ *
+ * KENAPA ADA: pada 2 Desember 2026 repo lokal tertinggal 16 commit dari
+ * `origin/main`. Deploy dari repo basi menghapus indeks tabel yang hanya ada di
+ * production (`lokasiPraMasuk`, `kodeTukarAplikasi`) dan berpotensi menimpa
+ * fitur yang sudah dipush mesin lain. Gejalanya tidak kelihatan saat deploy -
+ * Convex hanya mencetak "Deleted table indexes" di tengah output.
+ *
+ * Skrip ini menghentikan deploy kalau:
+ *   1. `origin/main` punya commit yang belum ada di lokal
+ *   2. working tree punya perubahan belum di-commit
+ *   3. remote tidak bisa dijangkau (tidak bisa memastikan sinkron)
+ *
+ * Pemakaian:
+ *   node scripts/deploy-convex.mjs
+ *   node scripts/deploy-convex.mjs --allow-dirty   (hanya untuk darurat)
+ */
+import { execFileSync } from "node:child_process";
+import process from "node:process";
+
+const allowDirty = process.argv.includes("--allow-dirty");
+
+function git(args) {
+  return execFileSync("git", args, { encoding: "utf8" }).trim();
+}
+
+function gagal(pesan, saran) {
+  console.error(`\n✖ Deploy dibatalkan: ${pesan}`);
+  if (saran) console.error(`  ${saran}`);
+  process.exit(1);
+}
+
+// 0. Pastikan kita di root repo.
+try {
+  git(["rev-parse", "--show-toplevel"]);
+} catch {
+  gagal("bukan direktori git.", "Jalankan dari root repo.");
+}
+
+// 1. Ambil keadaan remote terbaru.
+try {
+  git(["fetch", "origin"]);
+} catch {
+  gagal(
+    "tidak bisa `git fetch origin`.",
+    "Tanpa fetch, sinkron tidak bisa dipastikan. Periksa koneksi lalu ulangi.",
+  );
+}
+
+// 2. Tolak kalau remote lebih baru.
+const ketinggalan = Number(git(["rev-list", "--count", "HEAD..origin/main"]));
+if (ketinggalan > 0) {
+  const daftar = git(["log", "--oneline", "HEAD..origin/main"]);
+  console.error(
+    `\n✖ Deploy dibatalkan: lokal tertinggal ${ketinggalan} commit dari origin/main.`,
+  );
+  console.error("\n  Commit yang belum ada di lokal:");
+  for (const baris of daftar.split("\n").slice(0, 20)) {
+    console.error(`    ${baris}`);
+  }
+  console.error(
+    "\n  Deploy dari repo basi MENGHAPUS indeks tabel yang hanya ada di production.\n" +
+      "  Jalankan dulu:\n" +
+      "    git rebase origin/main\n" +
+      "  lalu ulangi deploy.\n",
+  );
+  process.exit(1);
+}
+
+// 3. Tolak working tree kotor: deploy akan mengirim kode yang belum tercatat.
+const kotor = git(["status", "--porcelain"]).split("\n").filter((b) => b !== "");
+if (kotor.length > 0 && !allowDirty) {
+  console.error("\n✖ Deploy dibatalkan: ada perubahan belum di-commit:");
+  for (const baris of kotor.slice(0, 20)) console.error(`    ${baris}`);
+  console.error(
+    "\n  Commit dulu, atau pakai --allow-dirty kalau ini memang darurat.\n",
+  );
+  process.exit(1);
+}
+
+// 4. Deploy. Semua argumen tambahan diteruskan (mis. --prod).
+const tambahan = process.argv.slice(2).filter((a) => a !== "--allow-dirty");
+const args = [
+  "convex@1.49.0",
+  "deploy",
+  "--yes",
+  "--typecheck",
+  "disable",
+  "--codegen",
+  "disable",
+  ...tambahan,
+];
+console.log(`\n▶ Deploy: npx --yes ${args.join(" ")}\n`);
+try {
+  execFileSync("npx", ["--yes", ...args], { stdio: "inherit" });
+} catch {
+  console.error("\n✖ Deploy gagal. Lihat output di atas.\n");
+  process.exit(1);
+}
+
+// 5. Peringatkan kalau deploy menghapus indeks: itu tanda schema masih beda
+//    dari production, dan hampir selalu berarti repo belum sinkron.
+console.log(
+  "\n✔ Deploy selesai. Periksa output di atas: kalau ada baris " +
+    '"Deleted table indexes", schema lokal masih berbeda dari production — ' +
+    "jangan anggap deploy ini aman.\n",
+);
