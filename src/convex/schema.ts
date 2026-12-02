@@ -422,6 +422,16 @@ const schema = defineSchema(
        */
       dendaDibebaskan: v.optional(v.number()),
       /**
+       * Tanggal (epoch ms) mulai berlakunya perhitungan denda yang BARU.
+       *
+       * Dipakai saat admin menyetujui skema ulang: denda lama dibebaskan dan
+       * denda harian dihitung ulang dari tanggal ini atas sisa kewajiban
+       * (pokok+bunga), bukan dari pokok awal. Tanpa field ini, membebaskan
+       * denda otomatis mematikan denda selamanya karena denda dihitung dari
+       * jatuh tempo lama.
+       */
+      dendaMulaiPada: v.optional(v.number()),
+      /**
        * Ada angsuran yang dibayar melewati jatuh tempo. Dipakai penilai plafon:
        * pinjaman yang lunas di akhir tenor TIDAK dihitung tepat waktu bila salah
        * satu angsurannya pernah telat. Kosong pada data lama.
@@ -2020,6 +2030,8 @@ const schema = defineSchema(
        * dilihat nasabah sama dengan angka yang dipakai saat pelunasan.
        */
       dendaDibebaskan: v.optional(v.number()),
+      /** Cerminan `loans.dendaMulaiPada` pada baris tagihan. */
+      dendaMulaiPada: v.optional(v.number()),
       buktiPembayaranId: v.optional(v.id("_storage")),
       receiptId: v.optional(v.id("manualPaymentReceipts")),
     })

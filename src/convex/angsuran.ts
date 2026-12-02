@@ -54,10 +54,17 @@ export async function barisTampil(
   const porsiSisa =
     row.total > 0 ? Math.max(0, 1 - sudahDibayar / row.total) : 1;
   const pokokDasarDenda = Math.round(row.pokok * porsiSisa);
+  // Skema ulang: denda dihitung dari tanggal baru atas sisa kewajiban, bukan
+  // dari pokok awal dan jatuh tempo lama.
+  const dasarDenda =
+    row.dendaMulaiPada === undefined
+      ? pokokDasarDenda
+      : Math.max(0, row.total - sudahDibayar);
+  const mulaiDenda = row.dendaMulaiPada ?? row.jatuhTempoPada;
   const dendaKotor =
     row.status === "lunas"
       ? 0
-      : dendaAngsuran(pokokDasarDenda, row.jatuhTempoPada, sekarang, tarif);
+      : dendaAngsuran(dasarDenda, mulaiDenda, sekarang, tarif);
   // Keringanan admin dikurangkan di sini juga, bukan hanya di perencanaan
   // pelunasan: kalau tidak, angka yang dilihat nasabah (tagihan) berbeda
   // dengan angka yang diminta saat melunasi.

@@ -48,6 +48,8 @@ export type PinjamanPerpanjangan = {
   persenBunga?: number;
   /** Denda yang dibebaskan admin untuk pinjaman ini (lihat schema loans). */
   dendaDibebaskan?: number;
+  /** Tanggal mulai perhitungan denda baru (lihat schema loans). */
+  dendaMulaiPada?: number;
 };
 
 export type OpsiTenorPerpanjangan = {
@@ -182,9 +184,20 @@ export function hitungRencanaPembayaran({
   const principalSebelum = sisaPokokPinjaman(loan);
   const interestDue = bungaPeriodeBerjalan(loan);
   const jatuhTempoSebelum = jatuhTempoBerjalan(loan);
-  const { hariTerlambat, denda } = dendaPeriodeBerjalan(
+  // Hari terlambat selalu diukur dari jatuh tempo asli - itu riwayat yang
+  // sebenarnya dan dipakai laporan aging. Denda dihitung terpisah supaya
+  // skema ulang (`dendaMulaiPada`) bisa memulai akumulasi baru tanpa
+  // memalsukan riwayat keterlambatan.
+  const { hariTerlambat } = dendaPeriodeBerjalan(
     principalSebelum,
     jatuhTempoSebelum,
+    waktuTransaksi,
+    tarifDendaPerHari,
+  );
+  const dendaMulai = loan.dendaMulaiPada;
+  const { denda } = dendaPeriodeBerjalan(
+    dendaMulai === undefined ? principalSebelum : principalSebelum + interestDue,
+    dendaMulai === undefined ? jatuhTempoSebelum : dendaMulai,
     waktuTransaksi,
     tarifDendaPerHari,
   );

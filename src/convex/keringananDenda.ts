@@ -157,3 +157,83 @@ export const _bebaskanDendaSistem = internalMutation({
     };
   },
 });
+
+/**
+ * Skema ulang denda: tetapkan tanggal mulai perhitungan denda yang baru.
+ *
+ * Dipakai ketika admin memutuskan: denda lama dibebaskan, tagihan tetap pada
+ * pokok+bunga, dan denda harian mulai berjalan lagi dari tanggal ini atas
+ * sisa kewajiban. Tanpa `dendaMulaiPada`, membebaskan denda akan mematikan
+ * denda selamanya karena perhitungannya masih memakai jatuh tempo lama.
+ */
+export const _aturDendaMulaiPada = internalMutation({
+  args: {
+    nomorReferensi: v.string(),
+    /** Epoch ms; denda dihitung sejak tanggal ini. */
+    mulaiPada: v.number(),
+    /** True: nolkan pembebasan lama supaya denda baru benar-benar berjalan. */
+    kosongkanPembebasan: v.optional(v.boolean()),
+    alasan: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const nomorReferensi = args.nomorReferensi.trim();
+    if (nomorReferensi === "") throw new Error("Nomor referensi wajib diisi.");
+    if (!Number.isSafeInteger(args.mulaiPada) || args.mulaiPada <= 0) {
+      throw new Error("Tanggal mulai denda tidak valid.");
+    }
+    const alasan = args.alasan.trim();
+    if (alasan.length < 10) {
+      throw new Error("Alasan wajib diisi minimal 10 karakter.");
+    }
+
+    const loan = await ctx.db
+      .query("loans")
+      .filter((q) => q.eq(q.field("nomorReferensi"), nomorReferensi))
+      .first();
+    if (loan === null) throw new Error("Pinjaman tidak ditemukan.");
+    if (loan.status !== "didanai") {
+      throw new Error(
+        `Pinjaman berstatus ${loan.status}; hanya untuk pinjaman berjalan.`,
+      );
+    }
+
+    const kosongkan = args.kosongkanPembebasan === true;
+    await ctx.db.patch(loan._id, {
+      dendaMulaiPada: args.mulaiPada,
+      ...(kosongkan ? { dendaDibebaskan: 0 } : {}),
+    });
+
+    const baris = await ctx.db
+      .query("angsuran")
+      .withIndex("by_loan", (q) => q.eq("loanId", loan._id))
+      .collect();
+    const belum = baris.filter((r) => r.status !== "lunas");
+    for (const r of belum) {
+      await ctx.db.patch(r._id, {
+        dendaMulaiPada: args.mulaiPada,
+        ...(kosongkan ? { dendaDibebaskan: 0 } : {}),
+      });
+    }
+
+    const admin = await ctx.db
+      .query("users")
+      .filter((q) => q.eq(q.field("role"), "admin"))
+      .first();
+    await audit(
+      ctx,
+      admin === null ? undefined : admin._id,
+      "sistem",
+      "denda_mulai_ulang_ditetapkan",
+      loan.nomorReferensi,
+      `Denda dihitung ulang sejak ${new Date(args.mulaiPada).toISOString()}` +
+        `${kosongkan ? "; pembebasan lama dinolkan" : ""}. Alasan: ${alasan}.`,
+    );
+
+    return {
+      ok: true as const,
+      nomorReferensi: loan.nomorReferensi,
+      dendaMulaiPada: args.mulaiPada,
+      barisTerdampak: belum.length,
+    };
+  },
+});
