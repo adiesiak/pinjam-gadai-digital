@@ -889,7 +889,11 @@ async function selesaikanKlaim(
   // Lapis kedua: sesi aktif pun tidak boleh memakai jalur ini untuk masuk ke
   // akun tim, walau nomornya menempel di sana karena data impor lama.
   const akunTujuan = tujuan === null ? null : await ctx.db.get(tujuan);
-  if (akunTujuan !== null && akunTujuan.role === ROLES.ADMIN) {
+  // Panel admin tetap wajib kata sandi + TOTP. Namun LOGIN APLIKASI PEMILIK
+  // (provider `whatsapp-otp`, izinkanAkunBaru=true) boleh memakai nomor yang
+  // menempel di akun admin: kode OTP sudah membuktikan kepemilikan nomor, dan
+  // tanpa ini pemilik akun tidak bisa masuk ke aplikasi sama sekali.
+  if (akunTujuan !== null && akunTujuan.role === ROLES.ADMIN && args.izinkanAkunBaru !== true) {
     return gagal(
       "Nomor ini menempel pada akun tim PINDAI. Akun tim masuk dengan kata sandi dan TOTP, bukan lewat WhatsApp.",
     );
@@ -908,16 +912,12 @@ async function selesaikanKlaim(
     .query("klaimOtp")
     .withIndex("by_nomor", (q) => q.eq("nomor", bersih))
     .collect();
-  const tantangan = semua
-    .filter((b) => b.dibuatPada >= sekarang - KLAIM_JENDELA_MS)
-    .sort((a, b) => b.dibuatPada - a.dibuatPada)[0];
-  if (tantangan === undefined) {
+  const dalamJendela = semua.filter((b) => b.dibuatPada >= sekarang - KLAIM_JENDELA_MS);
+  if (dalamJendela.length === 0) {
     return gagal("Belum ada kode untuk nomor ini. Minta kode dulu, lalu masukkan kodenya.");
   }
 
-  const gagalSatuJendela = semua
-    .filter((b) => b.dibuatPada >= sekarang - KLAIM_JENDELA_MS)
-    .reduce((total, b) => total + b.percobaanGagal, 0);
+  const gagalSatuJendela = dalamJendela.reduce((total, b) => total + b.percobaanGagal, 0);
   if (gagalSatuJendela >= KLAIM_MAKS_GAGAL) {
     await catatLogin(ctx, {
       ...(tujuan === null ? {} : { userId: tujuan }),
@@ -930,20 +930,38 @@ async function selesaikanKlaim(
     return gagal("Terlalu banyak percobaan kode. Minta kode baru, lalu coba lagi nanti.");
   }
 
-  if (tantangan.dipakaiPada !== undefined) {
-    return gagal("Kode ini sudah dipakai. Minta kode baru.");
-  }
-  if (tantangan.kedaluwarsaPada <= sekarang) {
+  // PEMBACAAN YANG RAMAH: kode dari pesan WhatsApp mana pun yang masih hidup
+  // (5 menit, belum dipakai, belum kehabisan percobaan) diterima — bukan hanya
+  // kode terakhir. Pengguna sering membaca pesan lama karena pesan baru belum
+  // tampil di layar kunci; tanpa ini kode yang benar terlihat "selalu salah".
+  const kandidat = dalamJendela
+    .filter(
+      (b) =>
+        b.dipakaiPada === undefined &&
+        b.kedaluwarsaPada > sekarang &&
+        b.percobaanGagal < b.maksPercobaan,
+    )
+    .sort((a, b) => b.dibuatPada - a.dibuatPada);
+  if (kandidat.length === 0) {
+    const terakhir = dalamJendela.sort((a, b) => b.dibuatPada - a.dibuatPada)[0];
+    if (terakhir.dipakaiPada !== undefined) {
+      return gagal("Kode ini sudah dipakai. Minta kode baru.");
+    }
     return gagal("Kode kedaluwarsa (berlaku 5 menit). Minta kode baru.");
   }
-  if (tantangan.percobaanGagal >= tantangan.maksPercobaan) {
-    return gagal("Terlalu banyak percobaan untuk kode ini. Minta kode baru.");
-  }
 
-  const hashDicoba = await hashKodeOtp(tantangan.salt, digit);
-  if (!cocokKodeOtp(tantangan.kodeHash, hashDicoba)) {
-    const baru = tantangan.percobaanGagal + 1;
-    await ctx.db.patch(tantangan._id, { percobaanGagal: baru });
+  let tantangan = null as (typeof kandidat)[number] | null;
+  for (const calon of kandidat) {
+    const hashDicoba = await hashKodeOtp(calon.salt, digit);
+    if (cocokKodeOtp(calon.kodeHash, hashDicoba)) {
+      tantangan = calon;
+      break;
+    }
+  }
+  if (tantangan === null) {
+    const terbaru = kandidat[0];
+    const baru = terbaru.percobaanGagal + 1;
+    await ctx.db.patch(terbaru._id, { percobaanGagal: baru });
     await catatLogin(ctx, {
       ...(tujuan === null ? {} : { userId: tujuan }),
       status: "gagal",
@@ -1008,16 +1026,37 @@ async function selesaikanKlaim(
     // diminta mendaftar sendiri (lihat catatan `dibuatAdminPada` di schema),
     // sedangkan akun pendana tetap dipakai karena nomornya memang sengaja
     // didaftarkan admin sebagai pintu masuk OTP.
-    const kandidat = await ctx.db
-      .query("users")
-      .withIndex("by_nomorWhatsApp", (q) => q.eq("nomorWhatsApp", bersih))
-      .collect();
+    // Nomor bisa tersimpan dalam format berbeda (08…, 628…, +62…). Cari semua
+    // varian supaya akun admin/pemilik lama tetap ketemu, bukan malah membuat
+    // akun peminjam baru yang kosong.
+    const varianNomor = [bersih, "+" + bersih];
+    if (bersih.startsWith("62")) varianNomor.push("0" + bersih.slice(2));
+    let kandidat: Array<Doc<"users">> = [];
+    for (const v of varianNomor) {
+      const rows = await ctx.db
+        .query("users")
+        .withIndex("by_nomorWhatsApp", (q) => q.eq("nomorWhatsApp", v))
+        .collect();
+      kandidat = kandidat.concat(rows);
+    }
+    if (kandidat.length === 0) {
+      kandidat = await ctx.db
+        .query("users")
+        .withIndex("by_nomorWhatsApp", (q) => q.eq("nomorWhatsApp", bersih))
+        .collect();
+    }
 
-    if (kandidat.some((u) => u.role === ROLES.ADMIN)) {
+    const adminNomor = kandidat.find((u) => u.role === ROLES.ADMIN);
+    if (adminNomor !== undefined && args.izinkanAkunBaru === true) {
+      // Login aplikasi pemilik: sesi diberikan untuk akun admin-nya sendiri.
+      tujuan = adminNomor._id;
+    } else if (kandidat.some((u) => u.role === ROLES.ADMIN)) {
       return gagal(
         "Nomor ini menempel pada akun tim PINDAI. Akun tim masuk dengan kata sandi dan TOTP, bukan lewat WhatsApp.",
       );
     }
+
+    if (tujuan === null) {
 
     const calon = kandidat
       .filter(
@@ -1088,6 +1127,7 @@ async function selesaikanKlaim(
       dipindahkan: kosong,
       metode: args.metode,
     };
+  }
   }
 
   // Semua akun sisa ditautkan; master identitas hanya berpindah bila akun tujuan

@@ -15,7 +15,10 @@
 export const KLAIM_JENDELA_MS = 60 * 60 * 1000;
 
 /** Batas permintaan kode per nomor per jendela (nomor tidak boleh dibanjiri). */
-export const KLAIM_MAKS_PER_NOMOR = 5;
+// 20 per jam: pengguna yang salah baca pesan lama atau ganti nomor tidak langsung
+// terkunci, sementara pembatas percobaan kode (KLAIM_MAKS_GAGAL) tetap menahan
+// percobaan tebak-tebakan.
+export const KLAIM_MAKS_PER_NOMOR = 20;
 
 /** Batas permintaan kode per IP per jendela (IP dikirim klien — lihat server). */
 export const KLAIM_MAKS_PER_IP = 10;
