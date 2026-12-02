@@ -54,10 +54,14 @@ export async function barisTampil(
   const porsiSisa =
     row.total > 0 ? Math.max(0, 1 - sudahDibayar / row.total) : 1;
   const pokokDasarDenda = Math.round(row.pokok * porsiSisa);
-  const dendaBerjalan =
+  const dendaKotor =
     row.status === "lunas"
       ? 0
       : dendaAngsuran(pokokDasarDenda, row.jatuhTempoPada, sekarang, tarif);
+  // Keringanan admin dikurangkan di sini juga, bukan hanya di perencanaan
+  // pelunasan: kalau tidak, angka yang dilihat nasabah (tagihan) berbeda
+  // dengan angka yang diminta saat melunasi.
+  const dendaBerjalan = Math.max(0, dendaKotor - (row.dendaDibebaskan ?? 0));
   const buktiUrl =
     row.buktiPembayaranId === undefined
       ? null

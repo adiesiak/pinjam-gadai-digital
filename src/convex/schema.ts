@@ -412,6 +412,16 @@ const schema = defineSchema(
       /** Denda keterlambatan rupiah bulat yang dibayar saat pelunasan. */
       dendaTerlambat: v.optional(v.number()),
       /**
+       * Denda yang DIBEBASKAN admin untuk pinjaman ini (rupiah, bukan negatif).
+       *
+       * Denda dihitung dinamis dari jatuh tempo, sehingga tanpa field ini tidak
+       * ada cara menagih pokok+bunga saja ketika admin memutuskan memberi
+       * keringanan. Nilai ini dikurangkan dari denda berjalan (dan dari total
+       * pelunasan), tidak pernah membuat denda negatif. Dicatat lewat mutasi
+       * `bebaskanDenda` beserta alasannya di audit log.
+       */
+      dendaDibebaskan: v.optional(v.number()),
+      /**
        * Ada angsuran yang dibayar melewati jatuh tempo. Dipakai penilai plafon:
        * pinjaman yang lunas di akhir tenor TIDAK dihitung tepat waktu bila salah
        * satu angsurannya pernah telat. Kosong pada data lama.
@@ -2002,6 +2012,14 @@ const schema = defineSchema(
        * dicatat dan tagihannya tetap tampil penuh.
        */
       dibayarSebagian: v.optional(v.number()),
+      /**
+       * Denda yang dibebaskan admin untuk baris angsuran ini.
+       *
+       * Cerminan `loans.dendaDibebaskan` pada level tagihan: denda berjalan per
+       * baris dikurangi nilai ini (tidak pernah negatif), supaya angka yang
+       * dilihat nasabah sama dengan angka yang dipakai saat pelunasan.
+       */
+      dendaDibebaskan: v.optional(v.number()),
       buktiPembayaranId: v.optional(v.id("_storage")),
       receiptId: v.optional(v.id("manualPaymentReceipts")),
     })

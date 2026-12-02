@@ -46,6 +46,8 @@ export type PinjamanPerpanjangan = {
   tenorHari?: number;
   tenorBulan?: number;
   persenBunga?: number;
+  /** Denda yang dibebaskan admin untuk pinjaman ini (lihat schema loans). */
+  dendaDibebaskan?: number;
 };
 
 export type OpsiTenorPerpanjangan = {
@@ -186,16 +188,22 @@ export function hitungRencanaPembayaran({
     waktuTransaksi,
     tarifDendaPerHari,
   );
+  // Keringanan admin: denda dihitung dinamis, jadi pembebasan disimpan di
+  // pinjaman (dan dicerminkan di baris angsuran) lalu dikurangkan di sini.
+  // Tanpa ini tidak ada cara menagih pokok+bunga saja; memajukan jatuh tempo
+  // bukan pilihan karena menghapus riwayat keterlambatan yang sebenarnya.
+  const dendaTerbebas = Math.max(0, Math.trunc(loan.dendaDibebaskan ?? 0));
+  const dendaSetelahBebas = Math.max(0, denda - dendaTerbebas);
 
   if (mode === "pelunasan_total") {
     return {
       mode,
       principalSebelum,
       interestDue,
-      lateFee: denda,
+      lateFee: dendaSetelahBebas,
       rolloverFee: 0 as Rupiah,
       principalPaid: principalSebelum,
-      totalDue: principalSebelum + interestDue + denda,
+      totalDue: principalSebelum + interestDue + dendaSetelahBebas,
       principalSesudah: 0,
       tierRate: loan.persenBunga ?? 0,
       nextInterestAmount: 0,
@@ -252,10 +260,10 @@ export function hitungRencanaPembayaran({
     mode,
     principalSebelum,
     interestDue,
-    lateFee: denda,
+    lateFee: dendaSetelahBebas,
     rolloverFee,
     principalPaid: principalPaidFinal,
-    totalDue: interestDue + principalPaidFinal + denda + rolloverFee,
+    totalDue: interestDue + principalPaidFinal + dendaSetelahBebas + rolloverFee,
     principalSesudah,
     tierRate,
     nextInterestAmount,

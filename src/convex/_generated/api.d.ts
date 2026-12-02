@@ -63,6 +63,7 @@ import type * as integrasiLedger from "../integrasiLedger.js";
 import type * as jagaGatewayWa from "../jagaGatewayWa.js";
 import type * as kalenderKas from "../kalenderKas.js";
 import type * as katalog from "../katalog.js";
+import type * as keringananDenda from "../keringananDenda.js";
 import type * as kesehatan from "../kesehatan.js";
 import type * as klaimPeminjam from "../klaimPeminjam.js";
 import type * as kontrakDigital from "../kontrakDigital.js";
@@ -184,6 +185,7 @@ declare const fullApi: ApiFromModules<{
   jagaGatewayWa: typeof jagaGatewayWa;
   kalenderKas: typeof kalenderKas;
   katalog: typeof katalog;
+  keringananDenda: typeof keringananDenda;
   kesehatan: typeof kesehatan;
   klaimPeminjam: typeof klaimPeminjam;
   kontrakDigital: typeof kontrakDigital;
