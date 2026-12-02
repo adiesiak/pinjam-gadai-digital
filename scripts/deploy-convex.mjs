@@ -116,11 +116,11 @@ if (!env.CONVEX_DEPLOYMENT) {
 }
 
 try {
-  // Windows: `npx` adalah npx.cmd, sehingga execFileSync tanpa shell gagal ENOENT.
-  // Di Linux/macOS shell tidak perlu dan justru menambah lapisan quoting.
-  execFileSync("npx", ["--yes", ...args], {
+  // Windows: `npx` di PATH adalah `npx.cmd`. Memanggilnya langsung lebih aman
+  // daripada `shell: true`, yang menggabungkan argumen tanpa escaping.
+  const npx = process.platform === "win32" ? "npx.cmd" : "npx";
+  execFileSync(npx, ["--yes", ...args], {
     stdio: "inherit",
-    shell: process.platform === "win32",
     env,
   });
 } catch (err) {
