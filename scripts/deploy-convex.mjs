@@ -18,7 +18,7 @@
  *   node scripts/deploy-convex.mjs --allow-dirty   (hanya untuk darurat)
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import process from "node:process";
 
 const allowDirty = process.argv.includes("--allow-dirty");
@@ -28,7 +28,7 @@ function git(args) {
 }
 
 function gagal(pesan, saran) {
-  console.error(`\n✖ Deploy dibatalkan: ${pesan}`);
+  console.error(`\nâœ– Deploy dibatalkan: ${pesan}`);
   if (saran) console.error(`  ${saran}`);
   process.exit(1);
 }
@@ -55,7 +55,7 @@ const ketinggalan = Number(git(["rev-list", "--count", "HEAD..origin/main"]));
 if (ketinggalan > 0) {
   const daftar = git(["log", "--oneline", "HEAD..origin/main"]);
   console.error(
-    `\n✖ Deploy dibatalkan: lokal tertinggal ${ketinggalan} commit dari origin/main.`,
+    `\nâœ– Deploy dibatalkan: lokal tertinggal ${ketinggalan} commit dari origin/main.`,
   );
   console.error("\n  Commit yang belum ada di lokal:");
   for (const baris of daftar.split("\n").slice(0, 20)) {
@@ -73,7 +73,7 @@ if (ketinggalan > 0) {
 // 3. Tolak working tree kotor: deploy akan mengirim kode yang belum tercatat.
 const kotor = git(["status", "--porcelain"]).split("\n").filter((b) => b !== "");
 if (kotor.length > 0 && !allowDirty) {
-  console.error("\n✖ Deploy dibatalkan: ada perubahan belum di-commit:");
+  console.error("\nâœ– Deploy dibatalkan: ada perubahan belum di-commit:");
   for (const baris of kotor.slice(0, 20)) console.error(`    ${baris}`);
   console.error(
     "\n  Commit dulu, atau pakai --allow-dirty kalau ini memang darurat.\n",
@@ -93,7 +93,7 @@ const args = [
   "disable",
   ...tambahan,
 ];
-console.log(`\n▶ Deploy: npx --yes ${args.join(" ")}\n`);
+console.log(`\nâ–¶ Deploy: npx --yes ${args.join(" ")}\n`);
 
 // Convex CLI butuh CONVEX_DEPLOYMENT. Ambil dari environment, atau dari
 // .env.local (gitignored) supaya skrip ini bisa dipakai tanpa mengekspor env
@@ -116,18 +116,30 @@ if (!env.CONVEX_DEPLOYMENT) {
 }
 
 try {
-  // Windows: `npx` di PATH adalah `npx.cmd`. Memanggilnya langsung lebih aman
-  // daripada `shell: true`, yang menggabungkan argumen tanpa escaping.
-  const npx = process.platform === "win32" ? "npx.cmd" : "npx";
-  execFileSync(npx, ["--yes", ...args], {
+  // Paling andal: jalankan CLI Convex lokal lewat Node yang sama. Menghindari
+  // `npx` (di Windows `npx.cmd` tidak bisa di-spawn tanpa shell) sekaligus
+  // menghindari `shell: true` yang menggabungkan argumen tanpa escaping.
+  const cliLokal = "node_modules/convex/bin/main.js";
+  let perintah;
+  let argv;
+  if (existsSync(cliLokal)) {
+    perintah = process.execPath;
+    argv = [cliLokal, ...perintahDeploy];
+  } else {
+    // Cadangan: npx lewat shell (mis. build tidak punya node_modules).
+    perintah = "npx";
+    argv = ["--yes", "convex@1.49.0", ...perintahDeploy];
+  }
+  execFileSync(perintah, argv, {
     stdio: "inherit",
     env,
+    ...(existsSync(cliLokal) ? {} : { shell: true }),
   });
 } catch (err) {
   const pesan = err instanceof Error ? err.message : String(err);
   // Saat stdio: "inherit", galat anak tidak ikut tertangkap; tampilkan pesan
   // spawn-nya supaya kegagalan seperti ENOENT tidak tampak "gagal tanpa sebab".
-  console.error(`\n✖ Deploy gagal: ${pesan.split("\n")[0]}`);
+  console.error(`\nâœ– Deploy gagal: ${pesan.split("\n")[0]}`);
   if (err !== null && typeof err === "object" && "status" in err) {
     console.error(`  exit code anak: ${String(err.status)}`);
   }
@@ -137,7 +149,7 @@ try {
 // 5. Peringatkan kalau deploy menghapus indeks: itu tanda schema masih beda
 //    dari production, dan hampir selalu berarti repo belum sinkron.
 console.log(
-  "\n✔ Deploy selesai. Periksa output di atas: kalau ada baris " +
-    '"Deleted table indexes", schema lokal masih berbeda dari production — ' +
+  "\nâœ” Deploy selesai. Periksa output di atas: kalau ada baris " +
+    '"Deleted table indexes", schema lokal masih berbeda dari production â€” ' +
     "jangan anggap deploy ini aman.\n",
 );
