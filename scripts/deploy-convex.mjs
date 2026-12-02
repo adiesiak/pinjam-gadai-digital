@@ -83,8 +83,7 @@ if (kotor.length > 0 && !allowDirty) {
 
 // 4. Deploy. Semua argumen tambahan diteruskan (mis. --prod).
 const tambahan = process.argv.slice(2).filter((a) => a !== "--allow-dirty");
-const args = [
-  "convex@1.49.0",
+const perintahDeploy = [
   "deploy",
   "--yes",
   "--typecheck",
@@ -93,7 +92,7 @@ const args = [
   "disable",
   ...tambahan,
 ];
-console.log(`\nâ–¶ Deploy: npx --yes ${args.join(" ")}\n`);
+console.log(`\n▶ Deploy: convex ${perintahDeploy.join(" ")}\n`);
 
 // Convex CLI butuh CONVEX_DEPLOYMENT. Ambil dari environment, atau dari
 // .env.local (gitignored) supaya skrip ini bisa dipakai tanpa mengekspor env
