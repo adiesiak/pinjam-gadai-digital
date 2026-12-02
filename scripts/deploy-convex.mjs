@@ -12,10 +12,14 @@
  *   1. `origin/main` punya commit yang belum ada di lokal
  *   2. working tree punya perubahan belum di-commit
  *   3. remote tidak bisa dijangkau (tidak bisa memastikan sinkron)
+ *   4. CONVEX_DEPLOYMENT tidak diketahui
  *
  * Pemakaian:
  *   node scripts/deploy-convex.mjs
  *   node scripts/deploy-convex.mjs --allow-dirty   (hanya untuk darurat)
+ *
+ * Keluaran sengaja ASCII saja: konsol Windows (cp1252) merusak karakter
+ * non-ASCII dan bisa menimbulkan mojibake di log.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -28,7 +32,7 @@ function git(args) {
 }
 
 function gagal(pesan, saran) {
-  console.error(`\nâœ– Deploy dibatalkan: ${pesan}`);
+  console.error(`\nGAGAL: ${pesan}`);
   if (saran) console.error(`  ${saran}`);
   process.exit(1);
 }
@@ -55,7 +59,7 @@ const ketinggalan = Number(git(["rev-list", "--count", "HEAD..origin/main"]));
 if (ketinggalan > 0) {
   const daftar = git(["log", "--oneline", "HEAD..origin/main"]);
   console.error(
-    `\nâœ– Deploy dibatalkan: lokal tertinggal ${ketinggalan} commit dari origin/main.`,
+    `\nGAGAL: lokal tertinggal ${ketinggalan} commit dari origin/main.`,
   );
   console.error("\n  Commit yang belum ada di lokal:");
   for (const baris of daftar.split("\n").slice(0, 20)) {
@@ -65,18 +69,20 @@ if (ketinggalan > 0) {
     "\n  Deploy dari repo basi MENGHAPUS indeks tabel yang hanya ada di production.\n" +
       "  Jalankan dulu:\n" +
       "    git rebase origin/main\n" +
-      "  lalu ulangi deploy.\n",
+      "  lalu ulangi deploy.",
   );
   process.exit(1);
 }
 
 // 3. Tolak working tree kotor: deploy akan mengirim kode yang belum tercatat.
-const kotor = git(["status", "--porcelain"]).split("\n").filter((b) => b !== "");
+const kotor = git(["status", "--porcelain"])
+  .split("\n")
+  .filter((b) => b !== "");
 if (kotor.length > 0 && !allowDirty) {
-  console.error("\nâœ– Deploy dibatalkan: ada perubahan belum di-commit:");
+  console.error("\nGAGAL: ada perubahan belum di-commit:");
   for (const baris of kotor.slice(0, 20)) console.error(`    ${baris}`);
   console.error(
-    "\n  Commit dulu, atau pakai --allow-dirty kalau ini memang darurat.\n",
+    "\n  Commit dulu, atau pakai --allow-dirty kalau ini memang darurat.",
   );
   process.exit(1);
 }
@@ -121,6 +127,7 @@ try {
   const cliLokal = "node_modules/convex/bin/main.js";
   let perintah;
   let argv;
+  let pakaiShell = false;
   if (existsSync(cliLokal)) {
     perintah = process.execPath;
     argv = [cliLokal, ...perintahDeploy];
@@ -128,17 +135,18 @@ try {
     // Cadangan: npx lewat shell (mis. build tidak punya node_modules).
     perintah = "npx";
     argv = ["--yes", "convex@1.49.0", ...perintahDeploy];
+    pakaiShell = true;
   }
   execFileSync(perintah, argv, {
     stdio: "inherit",
     env,
-    ...(existsSync(cliLokal) ? {} : { shell: true }),
+    ...(pakaiShell ? { shell: true } : {}),
   });
 } catch (err) {
   const pesan = err instanceof Error ? err.message : String(err);
-  // Saat stdio: "inherit", galat anak tidak ikut tertangkap; tampilkan pesan
+  // Saat stdio "inherit", galat anak tidak ikut tertangkap; tampilkan pesan
   // spawn-nya supaya kegagalan seperti ENOENT tidak tampak "gagal tanpa sebab".
-  console.error(`\nâœ– Deploy gagal: ${pesan.split("\n")[0]}`);
+  console.error(`\nGAGAL: deploy: ${pesan.split("\n")[0]}`);
   if (err !== null && typeof err === "object" && "status" in err) {
     console.error(`  exit code anak: ${String(err.status)}`);
   }
@@ -148,7 +156,7 @@ try {
 // 5. Peringatkan kalau deploy menghapus indeks: itu tanda schema masih beda
 //    dari production, dan hampir selalu berarti repo belum sinkron.
 console.log(
-  "\nâœ" Deploy selesai. Periksa output di atas: kalau ada baris " +
-    '"Deleted table indexes", schema lokal masih berbeda dari production â€" ' +
-    "jangan anggap deploy ini aman.\n",
+  "\nOK: deploy selesai. Periksa output di atas: kalau ada baris " +
+    '"Deleted table indexes", schema lokal masih berbeda dari production - ' +
+    "jangan anggap deploy ini aman.",
 );
