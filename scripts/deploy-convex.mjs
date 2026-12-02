@@ -92,7 +92,7 @@ const perintahDeploy = [
   "disable",
   ...tambahan,
 ];
-console.log(`\n▶ Deploy: convex ${perintahDeploy.join(" ")}\n`);
+console.log(`\n> Deploy: convex ${perintahDeploy.join(" ")}\n`);
 
 // Convex CLI butuh CONVEX_DEPLOYMENT. Ambil dari environment, atau dari
 // .env.local (gitignored) supaya skrip ini bisa dipakai tanpa mengekspor env
@@ -148,7 +148,7 @@ try {
 // 5. Peringatkan kalau deploy menghapus indeks: itu tanda schema masih beda
 //    dari production, dan hampir selalu berarti repo belum sinkron.
 console.log(
-  "\nâœ” Deploy selesai. Periksa output di atas: kalau ada baris " +
-    '"Deleted table indexes", schema lokal masih berbeda dari production â€” ' +
+  "\nâœ" Deploy selesai. Periksa output di atas: kalau ada baris " +
+    '"Deleted table indexes", schema lokal masih berbeda dari production â€" ' +
     "jangan anggap deploy ini aman.\n",
 );
