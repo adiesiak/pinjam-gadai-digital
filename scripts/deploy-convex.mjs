@@ -18,6 +18,7 @@
  *   node scripts/deploy-convex.mjs --allow-dirty   (hanya untuk darurat)
  */
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import process from "node:process";
 
 const allowDirty = process.argv.includes("--allow-dirty");
@@ -93,10 +94,43 @@ const args = [
   ...tambahan,
 ];
 console.log(`\n▶ Deploy: npx --yes ${args.join(" ")}\n`);
+
+// Convex CLI butuh CONVEX_DEPLOYMENT. Ambil dari environment, atau dari
+// .env.local (gitignored) supaya skrip ini bisa dipakai tanpa mengekspor env
+// lebih dulu. Nama deployment bukan rahasia; kunci API tidak disimpan di sini.
+const env = { ...process.env };
+if (!env.CONVEX_DEPLOYMENT) {
+  try {
+    const isi = readFileSync(".env.local", "utf8");
+    const cocok = /^CONVEX_DEPLOYMENT=(.+)$/m.exec(isi);
+    if (cocok !== null) env.CONVEX_DEPLOYMENT = cocok[1].trim();
+  } catch {
+    // .env.local belum ada - ditangani di bawah.
+  }
+}
+if (!env.CONVEX_DEPLOYMENT) {
+  gagal(
+    "CONVEX_DEPLOYMENT belum diset.",
+    "Tambahkan ke .env.local: CONVEX_DEPLOYMENT=prod:<nama-deployment>",
+  );
+}
+
 try {
-  execFileSync("npx", ["--yes", ...args], { stdio: "inherit" });
-} catch {
-  console.error("\n✖ Deploy gagal. Lihat output di atas.\n");
+  // Windows: `npx` adalah npx.cmd, sehingga execFileSync tanpa shell gagal ENOENT.
+  // Di Linux/macOS shell tidak perlu dan justru menambah lapisan quoting.
+  execFileSync("npx", ["--yes", ...args], {
+    stdio: "inherit",
+    shell: process.platform === "win32",
+    env,
+  });
+} catch (err) {
+  const pesan = err instanceof Error ? err.message : String(err);
+  // Saat stdio: "inherit", galat anak tidak ikut tertangkap; tampilkan pesan
+  // spawn-nya supaya kegagalan seperti ENOENT tidak tampak "gagal tanpa sebab".
+  console.error(`\n✖ Deploy gagal: ${pesan.split("\n")[0]}`);
+  if (err !== null && typeof err === "object" && "status" in err) {
+    console.error(`  exit code anak: ${String(err.status)}`);
+  }
   process.exit(1);
 }
 
