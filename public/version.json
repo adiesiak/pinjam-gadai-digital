@@ -1,7 +1,7 @@
 {
-  "versionCode": 100,
-  "versionName": "3.66.0",
+  "versionCode": 101,
+  "versionName": "3.67.0",
   "apkUrl": "/pindai.apk",
   "minVersionCode": 68,
-  "catatan": "Island zamrud glass ala PINDAI, PPOB ikon warna, form gadai/kredit pakai data KYC, hero glassmorph."
+  "catatan": "Hero lebih transparan, island transparan lebih tinggi, QRIS lebih ringkas, tombol kembali layar QRIS."
 }
