@@ -1,7 +1,9 @@
 {
-  "versionCode": 126,
-  "versionName": "3.92.0",
+  "versionCode": 132,
+  "versionName": "3.98.0",
   "apkUrl": "/pindai.apk",
   "minVersionCode": 68,
-  "catatan": "Kuitansi resmi ber-QR, QR asli, null-safety, teks lebih besar, Rilis stabil."
+  "catatan": "Persetujuan lebih mudah diakses, banner promo server, tombol coba lagi, kartu tenor syariah.",
+  "sha256": "cbbd0dbbb7a2c09ccc09001b33358bb81614c6076ba23c8181e6381fddde7ed7",
+  "ukuranByte": 52869449
 }
