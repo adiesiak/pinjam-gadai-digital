@@ -47,6 +47,12 @@ export const roleValidator = v.union(
   v.literal(ROLES.DANA),
   v.literal(ROLES.MEMBER),
   v.literal(ROLES.PENGAMAT),
+  /**
+   * Ejaan LAMA peran pendana. Tersisa pada sesi TAMU anonymous buatan
+   * September 2026; diterima agar push schema tidak terblokir, lalu
+   * `perbaikanData.bersihkanPeranPendanaLama` mengosongkannya.
+   */
+  v.literal("pendana"),
 );
 export type Role = Infer<typeof roleValidator>;
 
@@ -270,6 +276,17 @@ const schema = defineSchema(
       namaBank: v.optional(v.string()),
       /** Nomor rekening/akun tujuan dana bersih (98%). */
       nomorRekening: v.string(),
+      /**
+       * Denda khusus yang pernah DIJANJIKAN admin untuk pinjaman ini.
+       *
+       * Ditulis fitur lama yang kini sudah dihapus dari kode, tetapi NILAINYA
+       * TIDAK BOLEH HILANG: masih menempel pada tiga pinjaman berjalan
+       * (Rp5.000 / Rp20.000 / Rp70.000). Dibiarkan opsional agar push schema
+       * tidak menolak dokumen lama; tidak ada kode baru yang menulisnya.
+       */
+      dendaTambahan: v.optional(v.number()),
+      /** Waktu mulai berlakunya `dendaTambahan` (epoch ms); kosong = sejak awal. */
+      dendaMulaiPada: v.optional(v.number()),
       status: loanStatusValidator,
       /** Catatan keputusan reviewer (wajib saat ditolak). */
       catatanReview: v.optional(v.string()),
@@ -534,7 +551,15 @@ const schema = defineSchema(
        */
       nasabahUserId: v.optional(v.id("users")),
       /** Baris KYC master yang dipakai saat pengajuan dikirim (bila ada). */
-      kycProfilId: v.optional(v.id("kycProfil")),
+      /**
+       * Rujukan profil KYC saat pengajuan.
+       *
+       * SENGAJA `v.string()`: 3 dari 53 pinjaman lama menyimpan id tabel lain
+       * di kolom ini (bug lama), dan Convex menolak seluruh push bila satu
+       * dokumen tidak cocok. Data keuangan tidak disentuh; perbaikan dikerjakan
+       * terpisah lewat `perbaikanData`.
+       */
+      kycProfilId: v.optional(v.string()),
       /** Snapshot status KYC saat pengajuan dikirim — untuk audit keputusan. */
       kycStatusSaatPengajuan: v.optional(kycStatusValidator),
       /** Penanda baris lama yang sudah dilekati relasi master oleh migrasi. */
@@ -945,7 +970,16 @@ const schema = defineSchema(
        */
       dikecualikan: v.optional(v.string()),
       /** Baris pratinjau yang menyebabkan titik ini dikecualikan. */
-      pratinjauSesiId: v.optional(v.id("pratinjauSesi")),
+      /**
+     * Id sesi pratinjau yang mengecualikan titik ini.
+     *
+     * SENGAJA `v.string()`, bukan `v.id("pratinjauSesi")`: data lama (39 baris)
+     * menyimpan id dari tabel lain akibat bug lama, dan Convex menolak seluruh
+     * push bila satu dokumen tidak cocok. Setelah `lokasiPerbaikan.
+     * bersihkanPratinjauSesiIdSalah` dijalankan, validator boleh dikembalikan
+     * ke bentuk ketat.
+     */
+    pratinjauSesiId: v.optional(v.string()),
     })
       .index("by_user", ["userId"])
       .index("by_loan", ["loanId"])
@@ -2011,6 +2045,10 @@ const schema = defineSchema(
       ),
       dibayarPada: v.optional(v.number()),
       dendaDibayar: v.optional(v.number()),
+      /** Denda khusus turunan pinjaman (lihat `loans.dendaTambahan`). */
+      dendaTambahan: v.optional(v.number()),
+      /** Waktu mulai berlakunya denda khusus pada tagihan ini. */
+      dendaMulaiPada: v.optional(v.number()),
       /**
        * Nominal yang sudah dibayar sebagian terhadap angsuran ini.
        *
@@ -4596,9 +4634,37 @@ const schema = defineSchema(
       diperbaruiPada: v.number(),
       diperbaruiOleh: v.optional(v.id("users")),
     }).index("by_slot", ["slot"]),
-  },
-  {
-    schemaValidation: false,
+  /**
+   * Kuitansi RESMI pembayaran yang sudah diverifikasi server.
+   *
+   * Kenapa tabel sendiri: kuitansi bukan salinan tabel pembayaran. Ia dokumen
+   * ber-nomor yang diterbitkan sekali, menyimpan sidik jari isinya, dan bisa
+   * diperiksa publik lewat halaman verifikasi (`/kuitansi/<nomor>`).
+   */
+  kuitansi: defineTable({
+    nomor: v.string(),
+    userId: v.id("users"),
+    jenis: v.union(v.literal("angsuran"), v.literal("pelunasan"), v.literal("ppob")),
+    /** Referensi dokumen sumber (loans/angsuran/ppobOrders). */
+    sumberId: v.string(),
+    judul: v.string(),
+    penerima: v.string(),
+    rincian: v.array(
+      v.object({
+        label: v.string(),
+        nilai: v.string(),
+      }),
+    ),
+    jumlah: v.number(),
+    dibayarPada: v.number(),
+    diterbitkanPada: v.number(),
+    /** sha256(nomor|jumlah|dibayarPada|sumberId|RAHASIA) untuk verifikasi publik. */
+    sidikJari: v.string(),
+    versiFormat: v.string(),
+  })
+    .index("by_nomor", ["nomor"])
+    .index("by_user", ["userId", "diterbitkanPada"])
+    .index("by_sumber", ["sumberId"]),
   },
 );
 

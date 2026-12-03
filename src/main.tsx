@@ -138,6 +138,7 @@ const CekStatus = lazy(denganPercobaan(() => import("./pages/CekStatus.tsx")));
 const VerifikasiKontrak = lazy(
   denganPercobaan(() => import("./pages/VerifikasiKontrak.tsx")),
 );
+const VerifikasiKuitansi = lazy(denganPercobaan(() => import("./pages/VerifikasiKuitansi.tsx")));
 const NotFound = lazy(denganPercobaan(() => import("./pages/NotFound.tsx")));
 const Qc = lazy(denganPercobaan(() => import("./pages/Qc.tsx")));
 /**
@@ -502,6 +503,8 @@ createRoot(document.getElementById("root")!).render(
                   path="/verifikasi-kontrak/:kode"
                   element={<VerifikasiKontrak />}
                 />
+                {/* Publik: pemindaian QR pada kuitansi PDF membuka halaman ini. */}
+                <Route path="/kuitansi/:nomor" element={<VerifikasiKuitansi />} />
                 {/* Pintu publik kwitansi digital: dibuka dari tautan WhatsApp
                     yang dikirim admin. Sengaja di luar RequireAuth — peminjam
                     lama belum tentu punya sesi aktif; otorisasinya adalah token

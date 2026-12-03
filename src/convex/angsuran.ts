@@ -719,6 +719,28 @@ export const verifikasiBuktiAngsuran = mutation({
       `Bukti ${receipt.nomorReferensi} dicocokkan ke angsuran ${row.nomor} — ${formatRupiah(seharusnya)} termasuk denda ${formatRupiah(denda)}; mutasi ${referensi}.`,
     );
 
+    // Kuitansi resmi diterbitkan SETELAH angsuran benar-benar lunas; isinya
+    // diambil dari baris database (bukan argumen klien) sehingga angka pada
+    // kuitansi sama dengan yang dicatat server.
+    await ctx.runMutation(internal.kuitansi.terbitkan, {
+      userId: row.userId,
+      jenis: "angsuran" as const,
+      sumberId: `angsuran:${row._id}`,
+      judul: `Angsuran ${row.nomor} — ${loan.nomorReferensi}`,
+      penerima: loan.namaLengkap,
+      rincian: [
+        { label: "Pinjaman", nilai: loan.nomorReferensi },
+        { label: "Angsuran ke", nilai: String(row.nomor) },
+        { label: "Pokok", nilai: formatRupiah(row.pokok) },
+        { label: "Bunga", nilai: formatRupiah(row.bunga) },
+        { label: "Biaya admin", nilai: formatRupiah(row.biayaAdmin) },
+        { label: "Denda", nilai: formatRupiah(denda) },
+        { label: "Referensi mutasi", nilai: referensi },
+      ],
+      jumlah: seharusnya,
+      dibayarPada: receipt.tanggalTransfer,
+    });
+
     const hasil = await selesaikanBilaLunas(
       ctx,
       loan,
