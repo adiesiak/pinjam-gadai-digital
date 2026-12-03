@@ -285,8 +285,6 @@ const schema = defineSchema(
        * tidak menolak dokumen lama; tidak ada kode baru yang menulisnya.
        */
       dendaTambahan: v.optional(v.number()),
-      /** Waktu mulai berlakunya `dendaTambahan` (epoch ms); kosong = sejak awal. */
-      dendaMulaiPada: v.optional(v.number()),
       status: loanStatusValidator,
       /** Catatan keputusan reviewer (wajib saat ditolak). */
       catatanReview: v.optional(v.string()),
@@ -2047,8 +2045,6 @@ const schema = defineSchema(
       dendaDibayar: v.optional(v.number()),
       /** Denda khusus turunan pinjaman (lihat `loans.dendaTambahan`). */
       dendaTambahan: v.optional(v.number()),
-      /** Waktu mulai berlakunya denda khusus pada tagihan ini. */
-      dendaMulaiPada: v.optional(v.number()),
       /**
        * Nominal yang sudah dibayar sebagian terhadap angsuran ini.
        *
