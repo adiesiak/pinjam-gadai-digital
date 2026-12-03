@@ -1,9 +1,9 @@
 {
-  "versionCode": 132,
-  "versionName": "3.98.0",
+  "versionCode": 134,
+  "versionName": "3.99.0",
   "apkUrl": "/pindai.apk",
   "minVersionCode": 68,
-  "catatan": "Persetujuan lebih mudah diakses, banner promo server, tombol coba lagi, kartu tenor syariah.",
-  "sha256": "cbbd0dbbb7a2c09ccc09001b33358bb81614c6076ba23c8181e6381fddde7ed7",
-  "ukuranByte": 52869449
+  "catatan": "Uji alur pembaruan: unduhan diverifikasi SHA-256 sebelum dipasang.",
+  "sha256": "2358079325e1dfd2ac78b5c7b25a0b25a794716662c1d7421799a4243aa7c73e",
+  "ukuranByte": 52869445
 }
