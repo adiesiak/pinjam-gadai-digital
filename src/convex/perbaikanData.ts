@@ -53,3 +53,20 @@ export const bersihkanPratinjauSesiIdSalah = internalMutation({
     return { diperiksa: kandidat.length, dikosongkan };
   },
 });
+/**
+ * Hapus kuitansi UJI (sumberId berawalan "uji:").
+ *
+ * Kuitansi uji dibuat saat menguji jalur penerbitan; ia tidak terkait pembayaran
+ * nyata sehingga tidak boleh muncul di daftar kuitansi nasabah.
+ */
+export const hapusKuitansiUji = internalMutation({
+  args: { kering: v.optional(v.boolean()) },
+  returns: v.object({ ditemukan: v.number(), dihapus: v.number() }),
+  handler: async (ctx, { kering }) => {
+    const rows = await ctx.db.query("kuitansi").collect();
+    const target = rows.filter((r) => r.sumberId.startsWith("uji:"));
+    if (kering === true) return { ditemukan: target.length, dihapus: 0 };
+    for (const r of target) await ctx.db.delete(r._id);
+    return { ditemukan: target.length, dihapus: target.length };
+  },
+});

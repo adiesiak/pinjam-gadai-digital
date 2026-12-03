@@ -1,7 +1,7 @@
 {
-  "versionCode": 105,
-  "versionName": "3.71.0",
+  "versionCode": 126,
+  "versionName": "3.92.0",
   "apkUrl": "/pindai.apk",
   "minVersionCode": 68,
-  "catatan": "Logo OJK & AFPI di Beranda, island satu lapisan, Bantuan popup, Apps Premium katalog."
+  "catatan": "Kuitansi resmi ber-QR, QR asli, null-safety, teks lebih besar, Rilis stabil."
 }
