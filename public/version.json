@@ -1,9 +1,9 @@
 {
-  "versionCode": 134,
-  "versionName": "3.99.0",
-  "apkUrl": "/pindai.apk",
-  "minVersionCode": 68,
-  "catatan": "Uji alur pembaruan: unduhan diverifikasi SHA-256 sebelum dipasang.",
-  "sha256": "2358079325e1dfd2ac78b5c7b25a0b25a794716662c1d7421799a4243aa7c73e",
-  "ukuranByte": 52869445
+    "versionCode":  146,
+    "versionName":  "4.12.0",
+    "apkUrl":  "/pindai.apk",
+    "minVersionCode":  68,
+    "catatan":  "R8 aktif (APK 20,8 MB), notifikasi WhatsApp, mode offline, laporan crash otomatis.",
+    "sha256":  "7b4397212497d83d62553ed671980e138df86799ab3e89a1935abf54508855a0",
+    "ukuranByte":  21834633
 }
