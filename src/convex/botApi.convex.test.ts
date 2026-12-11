@@ -138,12 +138,17 @@ describe("pencarian dan status lewat bot", () => {
     });
 
     await t.run(async (ctx) => {
+      // Field `tujuan`/`namaLengkap` wajib di schema; tanpa ini insert ditolak
+      // sebelum test sempat memeriksa isi status.
       await ctx.db.insert("loans", {
         userId: budi.userId,
         nomorReferensi: "PGD-20261128-AAAA",
         status: "diajukan",
         pokokPinjaman: 1_000_000,
         tenorHari: 28,
+        tujuan: "Modal usaha",
+        namaLengkap: "Budi Test",
+        nomorRekening: "1234567890",
       } as never);
       await ctx.db.insert("loans", {
         userId: sari.userId,
@@ -151,6 +156,9 @@ describe("pencarian dan status lewat bot", () => {
         status: "diajukan",
         pokokPinjaman: 2_000_000,
         tenorHari: 28,
+        tujuan: "Biaya sekolah",
+        namaLengkap: "Sari Test",
+        nomorRekening: "9876543210",
       } as never);
     });
 

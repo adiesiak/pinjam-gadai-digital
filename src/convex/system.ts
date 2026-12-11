@@ -31,6 +31,7 @@ import {
   MARGIN_MURABAHAH_MAX_PERSEN,
   MARGIN_MURABAHAH_MIN_PERSEN,
 } from "../lib/syariah/murabahah";
+import { matriksHarianUntukKlien } from "../lib/matriksHarianKlien";
 import { LATE_FEE_POLICY, tarifBiayaDariAngka } from "../lib/loan";
 import { bandingkanConfig, type PerubahanConfig } from "../lib/bandingkanConfig";
 import {
@@ -264,20 +265,46 @@ export const _penerimaanInternal = internalQuery({
   },
 });
 
+/**
+ * URL QRIS yang aman dikirim ke klien.
+ *
+ * `ctx.storage.getUrl` melempar galat bila id menunjuk berkas yang sudah
+ * dihapus. Dulu galat itu menjatuhkan seluruh query instruksi pembayaran,
+ * sehingga peminjam tidak bisa melihat rekening dan tidak bisa membayar sama
+ * sekali. QRIS hanya pelengkap: bila tidak terbaca, kembalikan null.
+ */
+async function urlQrisAman(
+  ctx: QueryCtx,
+  id: Id<"_storage"> | null | undefined,
+): Promise<string | null> {
+  if (!id) return null;
+  try {
+    return await ctx.storage.getUrl(id);
+  } catch {
+    return null;
+  }
+}
+
 /** Instruksi penerimaan manual untuk pengguna terautentikasi; tidak menyertakan rahasia. */
 export const getPaymentInstructions = query({
   args: {},
   handler: async (ctx) => {
     const userId = await getAuthUserId(ctx);
-    if (userId === null) throw new Error("Harus masuk terlebih dahulu.");
-    const row = await ctx.db
-      .query("systemConfig")
-      .withIndex("by_slot", (q) => q.eq("slot", SYSTEM_SLOT))
-      .first();
+    // Tamu TIDAK dilempar. Aplikasi memanggil query ini saat membuka tagihan,
+    // dan galat di sini membuat SELURUH instruksi (termasuk rekening) hilang,
+    // sehingga tombol bayar mati. Yang dibagikan hanya rekening usaha — angka
+    // yang juga tampil di halaman publik — bukan data akun.
+    const row =
+      userId === null
+        ? null
+        : await ctx.db
+            .query("systemConfig")
+            .withIndex("by_slot", (q) => q.eq("slot", SYSTEM_SLOT))
+            .first();
     const namaRekening = row?.rekeningUsahaNama ?? DEFAULT_CONFIG.rekeningUsahaNama;
     const namaBank = row?.rekeningUsahaBank ?? DEFAULT_CONFIG.rekeningUsahaBank;
     const nomorRekening = row?.rekeningUsahaNomor ?? DEFAULT_CONFIG.rekeningUsahaNomor;
-    const qrisUrl = row?.qrisImageId ? await ctx.storage.getUrl(row.qrisImageId) : null;
+    const qrisUrl = await urlQrisAman(ctx, row?.qrisImageId);
     const setoranManualAktif = row?.manualDepositEnabled === true;
     return {
       namaRekening,
@@ -337,6 +364,10 @@ export const getKetentuanBiaya = query({
       // Tarif bulanan yang dipakai mesin untuk pengajuan BARU. Pinjaman yang
       // sudah terbit memakai snapshot miliknya sendiri (loans.tarifBulanan).
       tarifBulanan: tarifBulananDariConfig(cfg),
+      // Matriks tarif HARIAN: satu sumber untuk web dan aplikasi. Klien tidak
+      // lagi menyimpan salinan angka, sehingga pratinjau tidak bisa berbeda dari
+      // kontrak server. Lihat `lib/matriksHarianKlien.ts`.
+      matriksHarian: matriksHarianUntukKlien(),
       // Margin Murabahah yang dipakai pengajuan BARU. Pengajuan dan akad yang
       // sudah ada menyimpan angkanya sendiri.
       persenMarginSyariah: cfg.persenMarginSyariah,

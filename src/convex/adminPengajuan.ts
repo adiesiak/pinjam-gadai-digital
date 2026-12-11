@@ -378,7 +378,13 @@ async function pastikanPeranPeminjam(
   user: Doc<"users">,
 ): Promise<void> {
   if (user.role === undefined || user.role === ROLES.DANA) {
-    await ctx.db.patch(userId, { role: ROLES.PEMINJAM });
+    // Akun penyedia dana yang mengajukan pinjaman tetap PUNYA kemampuan pendana:
+    // peran digeser ke `peminjam`, dan kemampuannya dipindahkan ke penanda
+    // `pendanaAktif` supaya dompet/setoran/alokasinya tidak hilang.
+    await ctx.db.patch(userId, {
+      role: ROLES.PEMINJAM,
+      ...(user.role === ROLES.DANA ? { pendanaAktif: true } : {}),
+    });
   }
 }
 

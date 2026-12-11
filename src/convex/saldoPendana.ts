@@ -1,5 +1,6 @@
 import type { Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
+import { akunTerkunciDeposito } from "./depositoMesin";
 import { danaWalletBalance } from "./ledger";
 import { kewajibanSiklusAktif } from "./siklusPendana";
 
@@ -8,6 +9,14 @@ export type RincianSaldoPendana = {
   saldo: number;
   /** Pokok + imbal siklus berjalan yang belum boleh ditarik. */
   terkunci: number;
+  /**
+   * Pokok yang ditahan DEPOSITO berjalan sampai jatuh tempo.
+   *
+   * Terpisah dari `terkunci` (siklus alokasi) karena sebabnya berbeda: yang ini
+   * janji jangka waktu yang dibuat pendana saat menyetor, bukan siklus pinjaman.
+   * Ikut mengurangi `bisaDitarik` supaya deposito benar-benar mengunci.
+   */
+  terkunciDeposito: number;
   /** Penarikan menunggu proses yang sudah memesan saldo. */
   tertahanPenarikan: number;
   /** Saldo yang boleh dipakai untuk alokasi atau penarikan baru. */
@@ -30,6 +39,9 @@ export async function rincianSaldoPendana(
 ): Promise<RincianSaldoPendana> {
   const saldo = await danaWalletBalance(ctx, danaId);
   const terkunci = await kewajibanSiklusAktif(ctx, danaId);
+  // Pokok deposito yang masih berjalan juga ditahan. Tanpa ini, deposito hanya
+  // label: pendana bisa menyetor 12 bulan lalu menarik pokoknya besok.
+  const terkunciDeposito = await akunTerkunciDeposito(ctx, danaId);
   const rows = await ctx.db
     .query("withdrawals")
     .withIndex("by_dana", (q) => q.eq("danaId", danaId))
@@ -44,7 +56,11 @@ export async function rincianSaldoPendana(
   return {
     saldo,
     terkunci,
+    terkunciDeposito,
     tertahanPenarikan,
-    bisaDitarik: Math.max(0, saldo - terkunci - tertahanPenarikan),
+    bisaDitarik: Math.max(
+      0,
+      saldo - terkunci - terkunciDeposito - tertahanPenarikan,
+    ),
   };
 }

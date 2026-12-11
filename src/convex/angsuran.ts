@@ -6,6 +6,7 @@ import { internal } from "./_generated/api";
 import { tautanBerkas } from "./berkas";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { requireAdminRole, requireAdminSession } from "./adminAuthz";
+import { opsionalAlasan, wajibAlasanPenolakan } from "./alasanPenolakan";
 import { pastikanAngsuran } from "./angsuranJadwal";
 import { bagiMargin } from "../lib/kebijakanPinjaman";
 import {
@@ -636,8 +637,12 @@ export const verifikasiBuktiAngsuran = mutation({
     if (row.status === "menunggu_verifikasi" && row.receiptId !== receipt._id) {
       throw new Error("Angsuran ini sedang menunggu bukti lain.");
     }
-    const catatan = (args.catatan ?? "").trim();
-    if (catatan.length > 500) throw new Error("Catatan maksimal 500 karakter.");
+    // Penolakan bukti bayar WAJIB beralasan: nasabah harus tahu kenapa
+    // buktinya tidak diterima, kalau tidak ia mengirim ulang hal yang sama.
+    const catatan =
+      args.keputusan === "tolak"
+        ? wajibAlasanPenolakan(args.catatan, "Penolakan bukti pembayaran")
+        : opsionalAlasan(args.catatan, "Verifikasi bukti pembayaran") ?? "";
 
     if (args.keputusan === "tolak") {
       await ctx.db.patch(receipt._id, {

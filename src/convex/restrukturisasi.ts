@@ -22,6 +22,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { requireAdminSession, requireBukanPratinjau } from "./adminAuthz";
+import { opsionalAlasan, wajibAlasanPenolakan } from "./alasanPenolakan";
 import { audit, tarifDendaBerlaku } from "./system";
 import {
   LABEL_JENIS_RESTRUKTURISASI,
@@ -498,10 +499,12 @@ export const putuskanRestrukturisasi = mutation({
       : alasanTidakBisaDicicil(loan);
     if (setuju && alasanDasar !== null) throw new Error(alasanDasar);
 
-    const isiCatatan = catatan?.trim() ?? "";
-    if (isiCatatan.length > 500) {
-      throw new Error("Catatan keputusan maksimal 500 karakter.");
-    }
+  // Penolakan WAJIB beralasan agar nasabah tahu sebabnya; persetujuan boleh
+  // tanpa catatan. Aturan ini dulu hanya ada di klien, sehingga panggilan
+  // API langsung masih bisa menolak tanpa alasan.
+  const isiCatatan = setuju
+    ? (opsionalAlasan(catatan, "Persetujuan restrukturisasi") ?? "").slice(0, 500)
+    : wajibAlasanPenolakan(catatan, "Penolakan restrukturisasi");
 
     const label = user.email ?? user.name ?? "admin";
     const now = Date.now();

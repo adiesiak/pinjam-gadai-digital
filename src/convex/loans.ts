@@ -84,6 +84,7 @@ import {
 import { requireGerbangLokasi } from "./lokasi";
 import { adalahAkunUji } from "./akunUjiInternal";
 import { requireAdminSession, requireBukanPratinjau } from "./adminAuthz";
+import { wajibAlasanPenolakan } from "./alasanPenolakan";
 import { ensureKodePeminjam } from "./peminjamCode";
 import { requireKycTerverifikasi } from "./kyc";
 import { eksposurSyariah } from "./syariahPengajuan";
@@ -2244,8 +2245,16 @@ export const approveLoan = mutation({
 });
 
 export const rejectLoan = mutation({
-  args: { loanId: v.id("loans"), /** Catatan opsional. */ reason: v.optional(v.string()) },
-  handler: (ctx, args) => setLoanStatus(ctx, args.loanId, "ditolak", args.reason),
+  /**
+   * Alasan WAJIB: nasabah menerima keputusan ini dan harus tahu sebabnya.
+   * Klien sudah menolak mengirim kosong, tetapi validasi di sini yang mengikat
+   * karena API bisa dipanggil langsung.
+   */
+  args: { loanId: v.id("loans"), reason: v.optional(v.string()) },
+  handler: (ctx, args) => {
+    const alasan = wajibAlasanPenolakan(args.reason, "Penolakan pinjaman");
+    return setLoanStatus(ctx, args.loanId, "ditolak", alasan);
+  },
 });
 
 /**
@@ -2562,9 +2571,12 @@ export const approvePawn = mutation({
 
 // Catatan penolakan opsional: admin tidak boleh tertahan oleh kolom alasan.
 export const rejectPawn = mutation({
+  /** Alasan WAJIB — sama alasannya dengan `rejectLoan`. */
   args: { pawnId: v.id("pawns"), reason: v.optional(v.string()) },
-  handler: (ctx, args) =>
-    setPawnStatus(ctx, args.pawnId, "ditolak", { catatan: args.reason }),
+  handler: (ctx, args) => {
+    const alasan = wajibAlasanPenolakan(args.reason, "Penolakan gadai");
+    return setPawnStatus(ctx, args.pawnId, "ditolak", { catatan: alasan });
+  },
 });
 
 /**

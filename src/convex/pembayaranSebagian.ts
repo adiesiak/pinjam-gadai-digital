@@ -28,6 +28,7 @@ import { ambilHasilIdempoten, simpanHasilIdempoten } from "./idempotensi";
 import { appendJournal } from "./ledger";
 import { audit } from "./system";
 import { formatRupiah } from "../lib/money";
+import { requireAdminRole } from "./adminAuthz";
 
 type HasilSebagian = {
   ok: true;
@@ -196,5 +197,12 @@ export const _catatPembayaranSebagianDariBot = internalMutation({
  */
 export const catatPembayaranSebagian = mutation({
   args: argsSebagian,
-  handler: async (ctx, args) => inti(ctx, args),
+  handler: async (ctx, args) => {
+    // Mencatat pelunasan adalah kewenangan PETUGAS: angka ini langsung
+    // mengurangi kewajiban nasabah dan menulis jurnal. Membiarkannya tanpa
+    // otorisasi berarti siapa pun yang menyebut nomor referensi bisa
+    // menandai tagihan orang lain sebagai dibayar.
+    await requireAdminRole(ctx);
+    return inti(ctx, args);
+  },
 });

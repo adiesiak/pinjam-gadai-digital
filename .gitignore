@@ -14,3 +14,23 @@ android/build
 # Salinan/backup konfigurasi agen lokal - jangan ikut repo.
 .claude/
 .claude*/
+
+.vercel
+.env*
+
+# ===== Ditambahkan 11 Des 2026 =====
+# Build artifact Android (web/android adalah hasil Capacitor, bukan sumber).
+# Yang perlu di-commit hanya konfigurasi sumber, bukan keluaran gradle.
+android/.gradle/
+android/build/
+android/app/build/
+android/capacitor-cordova-android-plugins/
+
+# Berkas backup lokal
+*.bak
+*.bak.*
+
+# Metadata deploy Vercel (berisi ID project; bukan rahasia, tapi tidak perlu)
+.vercel/
+# Salinan build situs yang disuntikkan Capacitor ke android (artefak, bukan sumber).
+android/app/src/main/assets/public/

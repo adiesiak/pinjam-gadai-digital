@@ -561,7 +561,14 @@ export async function requirePengamat(ctx: QueryCtx) {
       "Akun tamu tidak memiliki akses ruang penyedia dana. Masuk dengan akun terverifikasi.",
     );
   }
-  if (user.role !== ROLES.DANA && user.role !== ROLES.ADMIN) {
+  // Akun nasabah yang mengaktifkan kemampuan pendana (`pendanaAktif`) juga
+  // berhak membuka ruang ini. Tanpa ini, pengguna yang mendaftar jadi pendana
+  // melalui aplikasi tidak akan pernah bisa masuk ke ruangnya sendiri.
+  if (
+    user.role !== ROLES.DANA &&
+    user.role !== ROLES.ADMIN &&
+    user.pendanaAktif !== true
+  ) {
     throw new Error(
       "Ruang penyedia dana hanya dapat dibuka oleh akun dengan akses lihat saja dari admin.",
     );

@@ -19,7 +19,7 @@ export type PerubahanConfig = {
 
 /** Label Bahasa Indonesia untuk setiap kunci konfigurasi yang dikenal. */
 export const LABEL_CONFIG: Record<string, string> = {
-  tema: "Tema visual",
+  imbalDeposito: "Tarif imbal hasil deposito (%/bulan)",
   killSwitch: "Kill switch",
   maintenanceMode: "Mode perawatan",
   produkPinjamanAktif: "Produk pinjaman tunai",

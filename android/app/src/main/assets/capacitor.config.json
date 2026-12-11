@@ -1,0 +1,8 @@
+{
+	"appId": "id.pindai.app",
+	"appName": "PINDAI",
+	"webDir": "dist",
+	"android": {
+		"useLegacyBridge": true
+	}
+}

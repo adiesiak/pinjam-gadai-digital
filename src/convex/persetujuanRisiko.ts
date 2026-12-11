@@ -64,7 +64,10 @@ export const statusPersetujuanRisiko = query({
       pernyataan: PERNYATAAN_PERSETUJUAN,
       peran: user.role as string,
       /** Hanya akun pendana yang mencatat persetujuan; admin hanya meninjau. */
-      bolehSetuju: user.role === ROLES.DANA || user.role === ROLES.PENGAMAT,
+      bolehSetuju:
+        user.role === ROLES.DANA ||
+        user.role === ROLES.PENGAMAT ||
+        user.pendanaAktif === true,
     };
   },
 });
@@ -88,7 +91,11 @@ export const catatPersetujuanRisiko = mutation({
   },
   handler: async (ctx, { versiTeks }) => {
     const { userId, user } = await requirePengamat(ctx);
-    if (user.role !== ROLES.DANA && user.role !== ROLES.PENGAMAT) {
+    if (
+      user.role !== ROLES.DANA &&
+      user.role !== ROLES.PENGAMAT &&
+      user.pendanaAktif !== true
+    ) {
       throw new Error(
         "Persetujuan risiko dicatat untuk akun pendana. Akun admin hanya meninjau ruang ini.",
       );
@@ -113,7 +120,10 @@ export const catatPersetujuanRisiko = mutation({
       };
     }
 
-    const peran: "dana" | "pengamat" = user.role;
+    // Akun nasabah yang mengaktifkan kemampuan pendana dicatat sebagai "dana":
+    // yang disetujui adalah risiko PENDANAAN, bukan risiko pinjaman.
+    const peran: "dana" | "pengamat" =
+      user.role === ROLES.PENGAMAT ? "pengamat" : "dana";
     const sekarang = Date.now();
     await ctx.db.insert("persetujuanRisikoPendana", {
       userId,

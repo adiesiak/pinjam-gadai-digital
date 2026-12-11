@@ -2950,3 +2950,84 @@ export const qaSetujuiKyc = internalMutation({
     return { ok: true as const, userId: user._id };
   },
 });
+
+/**
+ * DAFTAR NASABAH YANG BELUM TERVERIFIKASI KYC — laporan untuk admin.
+ *
+ * Kenapa kueri baru: `daftarKycAdmin` hanya memuat nasabah yang SUDAH punya
+ * baris `kycProfil`. Akibatnya nasabah yang belum pernah mulai KYC tidak
+ * muncul di mana pun, sehingga pertanyaan "siapa yang belum KYC" tidak bisa
+ * dijawab dari aplikasi. `cariNasabahUntukKycAdmin` bisa menampilkan
+ * `statusKyc: null`, tetapi dibatasi 200 kandidat dan 30 hasil — bukan laporan.
+ *
+ * Isi laporan:
+ *  - `belumMulai`  : akun peminjam tanpa baris `kycProfil` sama sekali;
+ *  - `belumTerverifikasi`: sudah punya baris tetapi statusnya bukan VERIFIED
+ *    (menunggu tinjauan / perlu perbaikan / ditolak).
+ *
+ * Penjagaan sama dengan layar KYC lain: `requireAdminSession` (admin + TOTP).
+ */
+export const daftarBelumKycAdmin = query({
+  args: {
+    cari: v.optional(v.string()),
+    /** `semua` (default) = belum mulai + belum terverifikasi. */
+    jenis: v.optional(v.union(v.literal("semua"), v.literal("belum_mulai"), v.literal("belum_terverifikasi"))),
+    batas: v.optional(v.number()),
+  },
+  handler: async (ctx, { cari, jenis, batas }) => {
+    await requireAdminSession(ctx);
+    const kycRows = await ctx.db.query("kycProfil").collect();
+    const perUser = new Map(kycRows.map((r) => [r.userId as string, r.status as string]));
+    const users = await ctx.db.query("users").collect();
+    const kata = (cari ?? "").trim().toLowerCase();
+    const angka = kata.replace(/\D/g, "");
+
+    const cocok = (nama: string, email: string | null, kode: string | null, wa: string | null): boolean => {
+      if (kata === "") return true;
+      if (nama.toLowerCase().includes(kata)) return true;
+      if ((email ?? "").toLowerCase().includes(kata)) return true;
+      if ((kode ?? "").toLowerCase().includes(kata)) return true;
+      if (angka !== "" && (wa ?? "").includes(angka)) return true;
+      return false;
+    };
+
+    // Hanya akun nasabah sebenarnya: bukan anonim, dan bukan admin/pendana.
+    const nasabah = users.filter(
+      (u) => u.isAnonymous !== true && (u.role === undefined || u.role === ROLES.PEMINJAM),
+    );
+    const terverifikasi = nasabah.filter((u) => perUser.get(u._id as string) === "VERIFIED").length;
+
+    const pilih = jenis ?? "semua";
+    const baris = nasabah
+      .filter((u) => {
+        const status = perUser.get(u._id as string) ?? null;
+        if (status === "VERIFIED") return false;
+        if (pilih === "belum_mulai" && status !== null) return false;
+        if (pilih === "belum_terverifikasi" && status === null) return false;
+        return cocok(u.name ?? "", u.email ?? null, u.kodePeminjam ?? null, u.nomorWhatsApp ?? null);
+      })
+      .map((u) => ({
+        userId: u._id as string,
+        nama: u.name ?? u.email ?? "Nasabah",
+        email: u.email ?? null,
+        kodePeminjam: u.kodePeminjam ?? null,
+        nomorWhatsApp: u.nomorWhatsApp ?? null,
+        /** null = belum pernah mulai KYC. */
+        statusKyc: perUser.get(u._id as string) ?? null,
+      }))
+      .sort((a, b) => a.nama.localeCompare(b.nama));
+
+    const n = Math.min(Math.max(batas ?? 200, 1), 500);
+    return {
+      ringkasan: {
+        totalPeminjam: nasabah.length,
+        terverifikasi,
+        belumTerverifikasi: nasabah.length - terverifikasi,
+        /** Angka ringkasan DIHITUNG dari seluruh nasabah, tidak terpengaruh filter. */
+        belumMulai: nasabah.filter((u) => perUser.get(u._id as string) === undefined).length,
+      },
+      jumlah: baris.length,
+      baris: baris.slice(0, n),
+    };
+  },
+});

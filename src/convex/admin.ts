@@ -1490,6 +1490,8 @@ export const pendingDepositEvidence = query({
         buktiUrl: await tautanBerkas(deposit.buktiPembayaranId!),
         fileContentType: metadata?.contentType ?? null,
         emailDana: akunDana?.email ?? null,
+        tenorBulan: deposit.tenorBulan ?? 1,
+        jatuhTempo: deposit.jatuhTempo ?? null,
       });
     }
     return result;

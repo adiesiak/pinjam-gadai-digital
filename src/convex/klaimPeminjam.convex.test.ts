@@ -281,7 +281,12 @@ describe("mintaKodeKlaim", () => {
     }
   });
 
-  it("nomor pada akun admin tidak memberi sesi admin lewat WhatsApp", async () => {
+it("nomor pada akun admin boleh masuk aplikasi, tapi panel admin tetap butuh TOTP", async () => {
+    // Dulu test ini menuntut admin DITOLAK lewat WhatsApp. Perilaku itu
+    // sengaja diubah (commit dfae2b6 "login admin"): admin memakai aplikasi
+    // yang sama, jadi ia perlu bisa masuk. Yang WAJIB tetap utuh adalah
+    // invarian keamanannya: sesi WhatsApp TIDAK memberi akses panel admin,
+    // karena `requireAdminSession` menuntut bukti TOTP per sesi.
     const t = convexTest(schema, modules);
     const { userId } = await buatPengguna(t, "Admin Uji", { role: "admin" });
     await t.run((ctx) => ctx.db.patch(userId, { nomorWhatsApp: NOMOR_BARU }));
@@ -293,10 +298,11 @@ describe("mintaKodeKlaim", () => {
         nomor: NOMOR_BARU,
         kode: kodeTerkirim(fonnte.keluar),
       });
-      expect(masuk.ok).toBe(false);
-      if (masuk.ok) throw new Error("akun admin tidak boleh masuk lewat WhatsApp");
-      expect(masuk.pesan).toMatch(/akun tim/i);
-
+      expect(masuk.ok).toBe(true);
+      if (!masuk.ok) throw new Error("admin harus bisa masuk aplikasi");
+      // Masuk sebagai akun yang BENAR (bukan akun baru untuk nomor itu).
+      expect(masuk.userId).toBe(userId);
+      // Tidak ada akun ganda yang dibuat.
       const pengguna = await t.run((ctx) => ctx.db.query("users").collect());
       expect(pengguna).toHaveLength(1);
     } finally {

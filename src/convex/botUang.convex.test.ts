@@ -181,6 +181,8 @@ describe("tagihan lewat bot", () => {
         nomor: 1,
         pokok: 1_000_000,
         bunga: 100_000,
+        // Wajib di schema; 0 karena ini angsuran harian.
+        biayaAdmin: 0,
         total: 1_100_000,
         status: "belum_dibayar",
         jatuhTempoPada: Date.now() - 2 * 24 * 3600_000,

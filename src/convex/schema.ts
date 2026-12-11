@@ -164,6 +164,21 @@ const schema = defineSchema(
       isAnonymous: v.optional(v.boolean()), // is the user anonymous. do not remove
 
       role: v.optional(roleValidator), // role of the user. do not remove
+      /**
+       * Penanda KEMAMPUAN pendana, terpisah dari `role`.
+       *
+       * Kenapa perlu: `role` hanya satu nilai. Dulu satu-satunya cara menjadi
+       * pendana adalah mengganti `role` menjadi `dana` — akibatnya peminjam yang
+       * ingin ikut mendanai KEHILANGAN peran peminjamnya, dan saat ia mengajukan
+       * pinjaman lagi perannya dikembalikan (lihat `pastikanPeranPeminjam`),
+       * sehingga akses dompet pendana hilang-timbul.
+       *
+       * Dengan penanda ini, satu akun bisa menjadi nasabah DAN pendana tanpa
+       * saling menghapus: `role` tetap `peminjam`, sedangkan fitur pendana
+       * (dompet, setoran, alokasi, penarikan) dibuka oleh `pendanaAktif`.
+       * Akun lama ber-role `dana` tetap dihormati (lihat `requireDana`).
+       */
+      pendanaAktif: v.optional(v.boolean()),
       /** Plafon pinjaman tunai khusus pengguna ini (rupiah bulat) — diatur admin. */
       plafonPinjaman: v.optional(v.number()),
       /** Penanda warisan: waktu kenaikan plafon pertama; bukan sumber kelayakan saat ini. */
@@ -393,6 +408,12 @@ const schema = defineSchema(
        * yang belum pernah memakai jalur perpanjangan = `pokokPinjaman`.
        */
       remainingPrincipal: v.optional(v.number()),
+      /**
+       * K5 — konfirmasi peminjam bahwa dana pencairan sudah diterima,
+       * disertai verifikasi wajah (liveness). Bukti untuk sengketa.
+       */
+      konfirmasiDanaDiterimaPada: v.optional(v.number()),
+      konfirmasiWajahPada: v.optional(v.number()),
       /** Tier bunga periode berjalan (persen), ditetapkan saat perpanjangan. */
       currentTierRate: v.optional(v.number()),
       /** Jatuh tempo periode berjalan; mengalahkan didanaiPada + tenor. */
@@ -2010,7 +2031,46 @@ const schema = defineSchema(
       dikreditkanPada: v.optional(v.number()),
       dikreditkanOleh: v.optional(v.id("users")),
       jurnalGroupId: v.optional(v.string()),
+    /**
+     * Batas waktu admin memverifikasi setoran (1x24 jam sejak diajukan).
+     */
+    tenggatVerifikasi: v.optional(v.number()),
       nomorReferensi: v.string(),
+      /**
+       * Tenor deposito dalam bulan: 1, 3, 6, 8, atau 12.
+       *
+       * Dana pendana dititipkan untuk jangka waktu tertentu. Baris lama tanpa
+       * nilai ini dianggap tenor 1 bulan.
+       */
+      tenorBulan: v.optional(
+        v.union(v.literal(1), v.literal(3), v.literal(6), v.literal(8), v.literal(12)),
+      ),
+      /** Jatuh tempo = tanggal transfer + tenor (30 hari per bulan). */
+      jatuhTempo: v.optional(v.number()),
+      /**
+       * Cara pendana mengambil keuntungan: tiap bulan atau sekaligus di akhir.
+       *
+       * Pokok SELALU kembali saat jatuh tempo; yang berbeda hanya waktu
+       * pembayaran keuntungannya. Baris lama dianggap "akhir".
+       */
+      caraCairKeuntungan: v.optional(
+        v.union(v.literal("bulanan"), v.literal("akhir")),
+      ),
+      /**
+       * Keuntungan yang sudah dibayarkan ke dompet pendana (akumulasi).
+       *
+       * Dicatat supaya pembayaran berikutnya tidak pernah melebihi hak: server
+       * menghitung sisa = hak penuh - keuntunganDibayarkan.
+       */
+      keuntunganDibayarkan: v.optional(v.number()),
+      /**
+       * Tarif imbal hasil yang DIJANJIKAN saat setoran, persen per siklus 30 hari.
+       *
+       * Dibekukan bersama setoran supaya perubahan kebijakan tarif tidak
+       * mengubah hak pendana yang sudah menyetor. Baris lama tanpa nilai ini
+       * memakai tarif menurut tenornya saat dihitung.
+       */
+      tarifPersenPerSiklus: v.optional(v.number()),
     })
       .index("by_dana", ["danaId"])
       .index("by_status", ["status"]),
@@ -2116,6 +2176,25 @@ const schema = defineSchema(
        */
       rencana: v.optional(
         v.object({
+      /**
+       * Jalur pembayaran pinjaman yang dipakai saat rencana dihitung
+       * (pelunasan_total / bunga_saja / cicil_pokok).
+       *
+       * Kenapa harus ada di schema: `hitungRencanaPembayaran` mengembalikan
+       * objek yang menyertakan `mode`, lalu kode produksi menyimpan objek itu
+       * apa adanya ke `rencana`. Convex memakai v.object strict, sehingga
+       * field ini ditolak ("Unexpected field `mode`") — artinya setiap
+       * pengiriman bukti bayar tingkat pinjaman GAGAL sebelum perbaikan ini.
+       *
+       * Opsional supaya bukti lama (tanpa mode) tetap valid.
+       */
+        mode: v.optional(
+          v.union(
+            v.literal("pelunasan_total"),
+            v.literal("bunga_saja"),
+            v.literal("cicil_pokok"),
+          ),
+        ),
           principalSebelum: v.number(),
           interestDue: v.number(),
           lateFee: v.number(),
@@ -2261,6 +2340,11 @@ const schema = defineSchema(
       diprosesPada: v.optional(v.number()),
       diprosesOleh: v.optional(v.id("users")),
       jurnalGroupId: v.optional(v.string()),
+      /**
+       * Batas waktu admin memproses (1x24 jam sejak permintaan dibuat).
+       * Diisi server saat membuat permintaan; aplikasi menghitung sisa waktunya.
+       */
+      tenggatProses: v.optional(v.number()),
       nomorReferensi: v.string(),
     })
       .index("by_dana", ["danaId"])
@@ -4637,30 +4721,210 @@ const schema = defineSchema(
    * ber-nomor yang diterbitkan sekali, menyimpan sidik jari isinya, dan bisa
    * diperiksa publik lewat halaman verifikasi (`/kuitansi/<nomor>`).
    */
-  kuitansi: defineTable({
-    nomor: v.string(),
-    userId: v.id("users"),
-    jenis: v.union(v.literal("angsuran"), v.literal("pelunasan"), v.literal("ppob")),
-    /** Referensi dokumen sumber (loans/angsuran/ppobOrders). */
-    sumberId: v.string(),
-    judul: v.string(),
-    penerima: v.string(),
-    rincian: v.array(
-      v.object({
-        label: v.string(),
-        nilai: v.string(),
-      }),
+    kuitansi: defineTable({
+      nomor: v.string(),
+      userId: v.id("users"),
+      jenis: v.union(v.literal("angsuran"), v.literal("pelunasan"), v.literal("ppob")),
+      /** Referensi dokumen sumber (loans/angsuran/ppobOrders). */
+      sumberId: v.string(),
+      judul: v.string(),
+      penerima: v.string(),
+      rincian: v.array(
+        v.object({
+          label: v.string(),
+          nilai: v.string(),
+        }),
+      ),
+      jumlah: v.number(),
+      dibayarPada: v.number(),
+      diterbitkanPada: v.number(),
+      /** sha256(nomor|jumlah|dibayarPada|sumberId|RAHASIA) untuk verifikasi publik. */
+      sidikJari: v.string(),
+      versiFormat: v.string(),
+    })
+      .index("by_nomor", ["nomor"])
+      .index("by_user", ["userId", "diterbitkanPada"])
+      .index("by_sumber", ["sumberId"]),
+
+    /**
+     * Laporan galat aplikasi Android (crash / error tak tertangani).
+     *
+     * Append-only dari aplikasi; admin hanya menandai "sudah ditinjau".
+     * Tidak memuat data pribadi: hanya pesan galat, jejak tumpukan, versi,
+     * dan jenis perangkat.
+     */
+    galatAplikasi: defineTable({
+      versiAplikasi: v.string(),
+      versiAndroid: v.string(),
+      perangkat: v.string(),
+      pesan: v.string(),
+      tumpukan: v.string(),
+      terjadiPada: v.number(),
+      diterimaPada: v.number(),
+      /** Kunci acak per perangkat untuk pembatasan laju. */
+      kunci: v.string(),
+      ditinjauPada: v.optional(v.number()),
+      ditinjauOleh: v.optional(v.id("users")),
+    /** A3 — status penanganan: baru → ditinjau → selesai. */
+    status: v.optional(
+      v.union(v.literal("baru"), v.literal("ditinjau"), v.literal("selesai")),
     ),
-    jumlah: v.number(),
-    dibayarPada: v.number(),
-    diterbitkanPada: v.number(),
-    /** sha256(nomor|jumlah|dibayarPada|sumberId|RAHASIA) untuk verifikasi publik. */
-    sidikJari: v.string(),
-    versiFormat: v.string(),
+    /** Catatan/balasan admin untuk laporan ini. */
+    catatanAdmin: v.optional(v.string()),
+    dibalasPada: v.optional(v.number()),
+    dibalasOleh: v.optional(v.id("users")),
+    })
+      .index("by_diterima", ["diterimaPada"])
+      .index("by_kunci", ["kunci"])
+      .index("by_versi", ["versiAplikasi"]),
+
+  /**
+   * DAFTAR HITAM PINDAI — catatan orang yang pernah berutang dan tidak
+   * menyelesaikannya, dilaporkan oleh PENYEDIA DANA.
+   *
+   * Berbeda dari catatan pribadi: data disimpan LENGKAP (nama, alamat,
+   * identitas, bukti foto) tanpa masking, TANPA masa berlaku, dan tanpa batas
+   * jumlah. Ini dipakai sebagai pemeriksaan pendana sebelum menyalurkan dana.
+   *
+   * Aturan keras: data ini hanya untuk pendana terverifikasi dan TIDAK boleh
+   * dipublikasikan (lihat `ATURAN_KERAHASIAAN` di daftarHitam.ts).
+   */
+  daftarHitam: defineTable({
+    /** Pendana yang melaporkan. */
+    pelaporId: v.id("users"),
+    namaLengkap: v.string(),
+    /** NIK atau nomor identitas lain, apa adanya. */
+    identitas: v.optional(v.string()),
+    /** Sidik jari identitas untuk pencarian cepat. */
+    identitasHash: v.optional(v.string()),
+    alamat: v.optional(v.string()),
+    kontak: v.optional(v.string()),
+    /** #8 — akun media sosial pelaku (opsional). */
+    sosmed: v.optional(v.string()),
+    jenis: v.union(
+      v.literal("arisan"),
+      v.literal("pinjam_pribadi"),
+      v.literal("talangan"),
+      v.literal("rentenir"),
+      v.literal("lainnya"),
+    ),
+    jumlah: v.optional(v.number()),
+    uraian: v.string(),
+    /** Bukti foto/dokumen; minimal satu wajib ada. */
+    buktiIds: v.array(v.id("_storage")),
+    status: v.union(v.literal("tercatat"), v.literal("lunas"), v.literal("banding")),
+    alasanBanding: v.optional(v.string()),
+    /**
+     * VERIFIKASI PINDAI — admin sudah memeriksa laporan & buktinya.
+     * Hanya laporan bercentang yang pantas dipakai sebagai dasar menolak.
+     */
+    terverifikasi: v.boolean(),
+    diverifikasiOleh: v.optional(v.id("users")),
+    diverifikasiPada: v.optional(v.number()),
+    catatanVerifikasi: v.optional(v.string()),
+    /** #40 — pelapor menyatakan laporan benar & bertanggung jawab. */
+    pernyataanTanggungJawab: v.optional(v.boolean()),
+    pernyataanPada: v.optional(v.number()),
+    bandingPada: v.optional(v.number()),
+    dibuatPada: v.number(),
+    diperbaruiPada: v.number(),
   })
-    .index("by_nomor", ["nomor"])
-    .index("by_user", ["userId", "diterbitkanPada"])
-    .index("by_sumber", ["sumberId"]),
+    .index("by_pelapor", ["pelaporId", "dibuatPada"])
+    .index("by_identitas", ["identitasHash"])
+    .index("by_nama", ["namaLengkap"]),
+
+  /**
+   * Jejak AKSES daftar hitam — siapa pendana membuka entri mana.
+   *
+   * Kenapa perlu: data ini dipakai untuk menilai orang. Kalau ada yang
+   * membantah, harus bisa diketahui siapa saja yang sudah melihat catatannya.
+   * Satu baris per (entri, pendana); jumlah & waktu terakhir diperbarui,
+   * bukan menumpuk satu baris per klik.
+   */
+  daftarHitamAkses: defineTable({
+    daftarHitamId: v.id("daftarHitam"),
+    pendanaId: v.id("users"),
+    jumlah: v.number(),
+    pertamaPada: v.number(),
+    terakhirPada: v.number(),
+  })
+    .index("by_entri", ["daftarHitamId", "terakhirPada"])
+    .index("by_pendana", ["pendanaId", "terakhirPada"]),
+
+  /**
+   * UTAS SANGGAHAN daftar hitam.
+   *
+   * Sanggahan bukan sekadar tombol "banding" sekali klik: pihak yang tercatat
+   * bisa menyampaikan jawaban, pelapor membalas, dan admin memutuskan. Utas
+   * inilah bukti bahwa kedua sisi didengar — bukan klaim sepihak.
+   */
+  daftarHitamSanggahan: defineTable({
+    daftarHitamId: v.id("daftarHitam"),
+    /** Siapa yang menulis: `tercatat` (pihak yang dicatat) atau `pelapor`. */
+    peran: v.union(v.literal("tercatat"), v.literal("pelapor"), v.literal("admin")),
+    penulisId: v.id("users"),
+    isi: v.string(),
+    dibuatPada: v.number(),
+  })
+    .index("by_entri", ["daftarHitamId", "dibuatPada"]),
+  /**
+   * PERSETUJUAN AKSES DAFTAR HITAM.
+   *
+   * Peran `dana` bisa dinaikkan SENDIRI lewat `alokasiDana:naikPeranDana`
+   * (dirancang untuk ruang lihat-saja dengan data tersamar). Karena daftar
+   * hitam memuat data pribadi LENGKAP, aksesnya tidak boleh ikut otomatis:
+   * setiap pendana harus DIAJUKAN lalu DISETUJUI admin lebih dulu.
+   *
+   * Satu baris per akun; status berubah, bukan menumpuk.
+   */
+  aksesDaftarHitam: defineTable({
+    userId: v.id("users"),
+    status: v.union(
+      v.literal("menunggu"),
+      v.literal("disetujui"),
+      v.literal("ditolak"),
+      v.literal("dicabut"),
+    ),
+    /** Alasan pendana saat mengajukan. */
+    alasanPengajuan: v.string(),
+    diajukanPada: v.number(),
+    /** Diisi saat admin memutuskan. */
+    diputuskanOleh: v.optional(v.id("users")),
+    diputuskanPada: v.optional(v.number()),
+    catatanAdmin: v.optional(v.string()),
+    /** #44 — pendana sudah menyetujui aturan kerahasiaan. */
+    setujuAturan: v.optional(v.boolean()),
+    setujuAturanPada: v.optional(v.number()),
+  })
+    .index("by_user", ["userId"])
+    .index("by_status", ["status", "diajukanPada"]),
+
+  /**
+   * #55 — KEPUTUSAN PENDANA atas satu entri daftar hitam (reason code).
+   *
+   * Kenapa dicatat: pendana yang menolak calon peminjam karena daftar hitam
+   * perlu alasan baku — melindungi dia bila ditanya "kenapa saya ditolak",
+   * dan memberi PINDAI data untuk mengukur apakah daftar ini berguna.
+   *
+   * Satu baris per (entri, pendana): pendana bisa memperbarui keputusannya.
+   */
+  daftarHitamKeputusan: defineTable({
+    daftarHitamId: v.id("daftarHitam"),
+    pendanaId: v.id("users"),
+    kode: v.union(
+      v.literal("wanprestasi"),
+      v.literal("tidak_bayar_arisan"),
+      v.literal("tidak_bayar_talangan"),
+      v.literal("tidak_kooperatif"),
+      v.literal("identitas_palsu"),
+      v.literal("lainnya"),
+    ),
+    catatan: v.optional(v.string()),
+    dibuatPada: v.number(),
+    diperbaruiPada: v.number(),
+  })
+    .index("by_entri", ["daftarHitamId", "diperbaruiPada"])
+    .index("by_pendana", ["pendanaId", "diperbaruiPada"]),
   },
 );
 

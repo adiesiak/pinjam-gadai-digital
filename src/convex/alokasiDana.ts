@@ -20,6 +20,11 @@ import { formatRupiah, type Rupiah } from "../lib/money";
 import { kodeTanggalWIB } from "../lib/waktu";
 import { hitungBiayaPencairan } from "../lib/withdrawal";
 import {
+  CARA_CAIR,
+  TARIF_PER_SIKLUS,
+  proyeksiSemuaTenor,
+} from "../lib/depositoPendana";
+import {
   JALUR_OTOMATIS_AKTIF,
   PESAN_JALUR_OTOMATIS,
 } from "../lib/jalurPembayaran";
@@ -42,6 +47,7 @@ import { pastikanAngsuran } from "./angsuranJadwal";
 import { beriTiketPendanaan } from "./doorprize";
 import { buatSiklusUntukAlokasi } from "./siklusPendana";
 import { rincianSaldoPendana } from "./saldoPendana";
+import { bolehTerimaSetoranBaru } from "./depositoPengaman";
 import {
   jatuhTempoSiklus,
   potonganPutaran,
@@ -53,6 +59,31 @@ import { RISK_TEXT_VERSION } from "../lib/teksRisikoPendanaan";
 /** Rentang bisnis alokasi pendanaan per transaksi. */
 export const MIN_ALOKASI = 100_000;
 export const MAX_ALOKASI = 500_000_000;
+
+/**
+ * Minimal SETORAN DANA (top up dompet pendana) — berbeda dari minimal alokasi.
+ *
+ * Alasan dipisah: kewajiban imbal hasil deposito adalah 23,5% per siklus. Setoran
+ * kecil membuat biaya pencocokan mutasi oleh admin (yang manual, satu per satu)
+ * lebih besar daripada nilainya, dan proyeksi imbal hasilnya tidak bermakna bagi
+ * pendana. Rp1.000.000 menjaga agar setiap setoran layak dikerjakan.
+ */
+export const MIN_SETORAN = 1_000_000;
+
+
+/** Batas waktu admin memproses setoran & penarikan: 1x24 jam. */
+export const TENGGAT_PROSES_MS = 24 * 60 * 60 * 1000;
+function validateSetoran(amount: Rupiah): void {
+  if (!Number.isSafeInteger(amount) || amount <= 0) {
+    throw new Error("Jumlah setoran harus rupiah bulat positif (tanpa desimal).");
+  }
+  if (amount < MIN_SETORAN) {
+    throw new Error(`Minimal setoran ${formatRupiah(MIN_SETORAN)}.`);
+  }
+  if (amount > MAX_ALOKASI) {
+    throw new Error(`Setoran maksimal ${formatRupiah(MAX_ALOKASI)} per transaksi.`);
+  }
+}
 
 function validateRupiahAmount(amount: Rupiah, label: string): void {
   if (!Number.isSafeInteger(amount) || amount <= 0) {
@@ -78,7 +109,9 @@ async function requireUser(ctx: QueryCtx) {
 
 async function requireDana(ctx: QueryCtx) {
   const { userId, user } = await requireUser(ctx);
-  if (user.role !== ROLES.DANA) {
+  if (user.role !== ROLES.DANA && user.pendanaAktif !== true) {
+    // Dua jalan menjadi pendana: peran lama `dana`, atau penanda kemampuan
+    // `pendanaAktif` bagi akun yang tetap menjadi nasabah. Lihat schema.
     throw new Error("Hanya akun penyedia dana yang dapat melakukan tindakan ini.");
   }
   return { userId, user };
@@ -272,6 +305,48 @@ function referenceNumber(prefix: string): string {
 // =====================================================================
 
 /**
+ * Proyeksi deposito untuk SEMUA tenor dan KEDUA cara cair keuntungan.
+ *
+ * Angkanya mengikuti website (`lib/imbalPendana.ts`): marjin 30% per siklus
+ * 30 hari, dibagi 47 : 13 → pendana menerima 23,5% per siklus. Rp1.000.000
+ * memberi Rp235.000 tiap siklus, sama dengan kalkulator di situs.
+ *
+ * Tenor 3/6/8/12 bulan = pengulangan siklus 30 hari, sesuai aturan siklus
+ * pendana di website yang tidak memanjang mengikuti tenor pinjaman nasabah.
+ *
+ * Hasilnya PROYEKSI, bukan jaminan: hasil akhir bergantung pada pinjaman yang
+ * benar-benar berjalan dan dibayar.
+ */
+export const proyeksiDeposito = query({
+  args: { jumlah: v.number() },
+  handler: async (ctx, args) => {
+    await requireDana(ctx);
+    const nominal = Math.max(0, Math.floor(args.jumlah));
+    const sekarang = Date.now();
+    return {
+      jumlah: nominal,
+      caraCair: [...CARA_CAIR],
+      tarifPersenPerSiklus: TARIF_PER_SIKLUS[1],
+      pilihan: proyeksiSemuaTenor(nominal, sekarang).map((p) => ({
+        ...p,
+        caraCair: CARA_CAIR.map((cara) => ({
+          cara,
+          /**
+           * `bulanan`: keuntungan dibayar tiap siklus, pokok di akhir.
+           * `akhir`  : pokok + seluruh keuntungan dibayar sekali di akhir.
+           * Total yang diterima SAMA; hanya jadwalnya berbeda.
+           */
+          dibayarTiapBulan: cara === "bulanan" ? p.keuntunganPerBulan : 0,
+          dibayarDiAkhir: cara === "bulanan" ? nominal : p.totalDiterima,
+          totalKeuntungan: p.totalKeuntungan,
+          totalDiterima: p.totalDiterima,
+        })),
+      })),
+    };
+  },
+});
+
+/**
  * Naik peran menjadi penyedia dana. Sekali menjadi penyedia dana, peran tidak
  * bisa diubah sendiri.
  *
@@ -286,21 +361,72 @@ export const naikPeranDana = mutation({
     const { userId, user } = await requireUser(ctx);
     if (user.role === ROLES.ADMIN) {
       throw new Error("Akun admin tidak perlu menjadi penyedia dana.");
-    }
-    if (user.role === ROLES.DANA) {
+    }    if (user.role === ROLES.DANA || user.pendanaAktif === true) {
       return { already: true };
     }
-    await ctx.db.patch(userId, { role: ROLES.DANA });
+    // PENTING: `role` TIDAK diubah. Dulu di sini peran diganti menjadi `dana`,
+    // sehingga akun nasabah kehilangan akses fitur peminjam (dan sebaliknya saat
+    // ia mengajukan pinjaman lagi). Sekarang kemampuan pendana ditandai terpisah
+    // supaya satu akun bisa menjadi nasabah SEKALIGUS pendana.
+    await ctx.db.patch(userId, { pendanaAktif: true });
     await ctx.db.insert("auditLog", {
       aktorUserId: userId,
       aktorLabel: user.email ?? user.name ?? userId,
       aksi: "naik_peran_dana_mandiri",
       target: user.email ?? userId,
       detail:
-        "Akun menaikkan perannya sendiri menjadi penyedia dana (ruang lihat-saja).",
+        "Akun mengaktifkan kemampuan penyedia dana sendiri (peran akun tidak diubah; " +
+        "nasabah tetap bisa mengajukan pinjaman).",
       waktu: Date.now(),
     });
     return { already: false };
+  },
+});
+/**
+ * Aktifkan/matikan kemampuan penyedia dana pada SATU akun — oleh admin.
+ *
+ * Kenapa perlu jalur admin terpisah: `naikPeranDana` adalah jalur MANDIRI dan
+ * sengaja menolak akun admin ("akun admin tidak perlu menjadi penyedia dana").
+ * Akibatnya pemilik yang memakai akun admin untuk menguji fitur pendana tidak
+ * punya jalan sama sekali, dan tombol Top up di aplikasinya selalu ditolak
+ * server dengan "bukan penyedia dana".
+ *
+ * Yang diubah HANYA `pendanaAktif`; `role` tidak disentuh, sehingga akun admin
+ * tetap admin. Kemampuan pendana memang penanda terpisah (lihat schema).
+ *
+ * Setiap perubahan dicatat di auditLog: membuka akses dompet adalah keputusan
+ * yang harus bisa ditelusuri siapa dan kapan.
+ */
+export const aturKemampuanPendana = mutation({
+  args: {
+    userId: v.id("users"),
+    aktif: v.boolean(),
+    alasan: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const { userId: adminId, user: admin } = await requireAdminSession(ctx);
+    const target = await ctx.db.get(args.userId);
+    if (target === null) throw new Error("Akun tidak ditemukan.");
+    if (target.isAnonymous === true) {
+      throw new Error("Akun tamu tidak dapat diberi kemampuan pendana.");
+    }
+
+    const sudahAktif = target.pendanaAktif === true || target.role === ROLES.DANA;
+    if (sudahAktif === args.aktif) {
+      return { ok: true, sudahSesuai: true };
+    }
+
+    await ctx.db.patch(args.userId, { pendanaAktif: args.aktif });
+    await audit(
+      ctx,
+      adminId,
+      admin.email ?? admin.name ?? "admin",
+      args.aktif ? "kemampuan_pendana_diaktifkan" : "kemampuan_pendana_dimatikan",
+      target.email ?? target.nomorWhatsApp ?? String(args.userId),
+      (args.alasan?.trim() || "Diatur admin dari panel") +
+        `; role akun tidak diubah (${target.role ?? "tanpa peran"}).`,
+    );
+    return { ok: true, sudahSesuai: false };
   },
 });
 
@@ -321,9 +447,24 @@ export const generateDepositUploadUrl = mutation({
 export const requestDeposit = mutation({
   args: {
     jumlah: v.number(),
-    referensiTransfer: v.string(),
+    /** Opsional: pendana tidak lagi diminta mengisi nomor referensi transfer. */
+    referensiTransfer: v.optional(v.string()),
     metodePembayaran: v.union(v.literal("qris"), v.literal("transfer")),
     tanggalTransfer: v.number(),
+    /**
+     * Tenor deposito dalam bulan: 1, 3, 6, 8, atau 12. Opsional supaya aplikasi
+     * versi lama tetap bisa mengirim setoran (dianggap tenor 1 bulan).
+     */
+    tenorBulan: v.optional(
+      v.union(v.literal(1), v.literal(3), v.literal(6), v.literal(8), v.literal(12)),
+    ),
+    /**
+     * Cara pendana mengambil keuntungan: tiap bulan atau sekaligus di akhir.
+     * Opsional; aplikasi lama tanpa nilai ini dianggap "akhir".
+     */
+    caraCairKeuntungan: v.optional(
+      v.union(v.literal("bulanan"), v.literal("akhir")),
+    ),
     buktiPembayaranId: v.id("_storage"),
   },
   handler: async (ctx, args) => {
@@ -338,6 +479,15 @@ export const requestDeposit = mutation({
     if (config?.manualDepositEnabled !== true) {
       throw new Error("Penerimaan setoran penyedia dana belum diaktifkan tim operasional.");
     }
+    // PENGAMAN SUBSIDI — diperiksa SEBELUM uang pendana diterima.
+    //
+    // Imbal hasil deposito (23,5% per siklus) melebihi marjin yang dihasilkan
+    // portofolio pada volume sekarang, sehingga selisihnya disubsidi PINDAI.
+    // Bila kewajiban yang sudah berjalan melebihi kemampuan bayar, setoran baru
+    // ditutup: menolak di depan lebih jujur daripada menerima uang lalu gagal
+    // membayar imbal hasilnya. Pendana yang SUDAH masuk tidak terpengaruh.
+    const izin = await bolehTerimaSetoranBaru(ctx);
+    if (!izin.boleh) throw new Error(izin.alasan ?? "Setoran deposito ditutup sementara.");
     // Setoran adalah langkah pertama yang mengikat uang. Persetujuan risiko
     // versi yang berlaku harus sudah tercatat atas nama akun ini — bukan hanya
     // ditampilkan di halaman. UI juga menggerbangi tombolnya, tetapi server
@@ -355,10 +505,14 @@ export const requestDeposit = mutation({
       (!config.qrisImageId || !(await ctx.storage.getUrl(config.qrisImageId)))) {
       throw new Error("QRIS belum tersedia; pilih transfer atau hubungi admin.");
     }
-    validateRupiahAmount(args.jumlah, "Jumlah setoran");
-    const ref = args.referensiTransfer.trim();
-    if (ref.length < 4 || ref.length > 120) {
-      throw new Error("Nomor referensi/berita transfer wajib diisi (4–120 karakter).");
+    // Minimal setoran Rp1.000.000 — lihat `MIN_SETORAN`.
+    validateSetoran(args.jumlah);
+    // Nomor referensi TIDAK lagi wajib: pendana cukup mengunggah bukti, dan
+    // admin mencocokkan dari mutasi bank. Bila diisi, batas panjangnya tetap
+    // dijaga supaya tidak ada teks liar masuk ke database.
+    const ref = (args.referensiTransfer ?? "").trim();
+    if (ref.length > 120) {
+      throw new Error("Nomor referensi terlalu panjang (maksimal 120 karakter).");
     }
     if (!Number.isSafeInteger(args.tanggalTransfer) || args.tanggalTransfer > Date.now() + 5 * 60_000) {
       throw new Error("Tanggal transfer tidak valid.");
@@ -378,7 +532,17 @@ export const requestDeposit = mutation({
       tanggalTransfer: args.tanggalTransfer,
       buktiPembayaranId: args.buktiPembayaranId,
       status: "menunggu_verifikasi",
+      tenggatVerifikasi: Date.now() + TENGGAT_PROSES_MS,
       nomorReferensi: referenceNumber("DEP"),
+      tenorBulan: args.tenorBulan ?? 1,
+      // Jatuh tempo memakai 30 hari per bulan (konvensi deposito, bukan kalender).
+      jatuhTempo: args.tanggalTransfer + (args.tenorBulan ?? 1) * 30 * 24 * 60 * 60 * 1000,
+      // Bawaan "akhir": keuntungan ikut dibayar saat jatuh tempo.
+      caraCairKeuntungan: args.caraCairKeuntungan ?? "akhir",
+      keuntunganDibayarkan: 0,
+      // Tarif yang DIJANJIKAN dibekukan di sini: mengubah kebijakan tarif nanti
+      // tidak boleh mengubah hak pendana yang sudah menyetor.
+      tarifPersenPerSiklus: TARIF_PER_SIKLUS[args.tenorBulan ?? 1],
     });
   },
 });
@@ -422,6 +586,11 @@ export const myDeposits = query({
         catatanAdmin: d.catatanAdmin ?? null,
         dikreditkanPada: d.dikreditkanPada ?? null,
         nomorReferensi: d.nomorReferensi,
+        tenorBulan: d.tenorBulan ?? 1,
+        jatuhTempo: d.jatuhTempo ?? null,
+        caraCairKeuntungan: d.caraCairKeuntungan ?? "akhir",
+        keuntunganDibayarkan: d.keuntunganDibayarkan ?? 0,
+        tarifPersenPerSiklus: d.tarifPersenPerSiklus ?? TARIF_PER_SIKLUS[d.tenorBulan ?? 1],
       }));
   },
 });
@@ -1032,6 +1201,7 @@ export const requestWithdrawal = mutation({
       biayaPencairan: biaya.biayaPencairan,
       jumlahBersih: biaya.jumlahBersih,
       nomorReferensi,
+      tenggatProses: Date.now() + TENGGAT_PROSES_MS,
     });
     return { nomorReferensi };
   },
@@ -1370,7 +1540,7 @@ export const myFundings = query({
       .withIndex("by_dana", (q) => q.eq("danaId", userId))
       .collect();
     const result: Array<{
-      _id: Id<"fundings"> | Id<"kreditFundings">;
+      _id: Id<"fundings"> | Id<"kreditFundings"> | Id<"loans">;
       _creationTime: number;
       nomorReferensi: string;
       jumlahAlokasi: number;
@@ -1412,6 +1582,34 @@ export const myFundings = query({
         jenis: "kredit",
       });
     }
+
+    // Sumber kedua: model 1 pinjaman = 1 pendana. Tabel `fundings` bisa KOSONG
+    // sementara pendana tetap punya portofolio, karena model itu tidak menulis
+    // baris alokasi. Tanpa blok ini "Dana masuk" tampil kosong padahal tab
+    // Portofolio berisi 12 baris — persis yang terjadi di perangkat.
+    const sudahMasuk = new Set(result.map((r) => r.loanRef));
+    const kanonik = await ctx.db
+      .query("loans")
+      .withIndex("by_pendana", (q) => q.eq("pendanaId", userId))
+      .collect();
+    for (const loan of kanonik) {
+      if (loan.status !== "didanai" && loan.status !== "lunas") continue;
+      if (sudahMasuk.has(loan.nomorReferensi)) continue;
+      result.push({
+        _id: loan._id,
+        _creationTime: loan.didanaiPada ?? loan._creationTime,
+        nomorReferensi: loan.nomorReferensi,
+        jumlahAlokasi: loan.pokokPinjaman,
+        imbalHasil: siklusPendanaan(loan.pokokPinjaman, loan).imbalHasil,
+        // Status alokasi mengikuti pinjaman: pinjaman lunas berarti dana
+        // pendana sudah selesai bekerja, bukan "Bekerja".
+        status: loan.status === "lunas" ? "selesai" : "dialokasikan",
+        loanRef: loan.nomorReferensi,
+        loanStatus: loan.status,
+        jenis: "pinjaman",
+      });
+    }
+
     return result.sort((a, b) => b._creationTime - a._creationTime);
   },
 });

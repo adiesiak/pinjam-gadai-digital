@@ -1,4 +1,4 @@
-/** Konfigurasi sistem PINDAI — tipe + default bersama (server & client). */
+/** Konfigurasi sistem PINDAI Ã¢â‚¬â€ tipe + default bersama (server & client). */
 import { TARIF_BULANAN_DEFAULT, type TarifBulanan } from "./bulanan";
 import { LOKASI_RETENSI } from "./lokasi";
 import { PLAFON_DEFAULT } from "./plafon";
@@ -65,7 +65,7 @@ export function temaAman(nilai: unknown): ThemePreset {
 }
 
 /**
- * Konfigurasi tanpa nomor versi — bentuk yang diterima `system.saveConfig`.
+ * Konfigurasi tanpa nomor versi Ã¢â‚¬â€ bentuk yang diterima `system.saveConfig`.
  *
  * `versi` dimiliki SERVER: ia dinaikkan sendiri pada setiap simpan/rollback dan
  * dicatat di riwayat. Panel admin menyimpan seluruh `SystemConfig` di state
@@ -89,7 +89,7 @@ export type SystemConfig = {
   versi: number;
   tema: ThemePreset;
   /**
-   * Gaya tampilan situs — sumbu kedua template. `tema` hanya mengubah warna;
+   * Gaya tampilan situs Ã¢â‚¬â€ sumbu kedua template. `tema` hanya mengubah warna;
    * `gaya` mengubah tipografi judul, radius, garis, bayangan, dan pola hero.
    * Disimpan terpisah supaya admin bisa memasangkan palet apa pun dengan gaya
    * apa pun tanpa kartu template gabungan.
@@ -127,7 +127,7 @@ export type SystemConfig = {
    */
   persenBiayaAdmin: number;
   /**
-   * Margin Murabahah untuk SEMUA produk syariah — barang fisik maupun
+   * Margin Murabahah untuk SEMUA produk syariah Ã¢â‚¬â€ barang fisik maupun
    * pulsa/PPOB, sekali dari harga pokok untuk seluruh tenor (bukan per bulan).
    * Dibaca saat pengajuan baru dibuat, lalu DIBEKUKAN pada pengajuan itu:
    * perubahan di sini tidak menggeser harga yang sudah diajukan atau akad yang
@@ -148,7 +148,7 @@ export type SystemConfig = {
   /**
    * Tarif skema BULANAN (pinjaman tunai tenor 1/3/6/9/12 bulan dan kredit
    * barang). Dibaca mesin harga saat pengajuan baru dibuat, lalu DIBEKUKAN pada
-   * pinjaman itu — perubahan di sini tidak pernah mengubah kontrak yang sudah
+   * pinjaman itu Ã¢â‚¬â€ perubahan di sini tidak pernah mengubah kontrak yang sudah
    * terbit.
    */
   persenBungaBulanan1: number;
@@ -171,7 +171,7 @@ export type SystemConfig = {
   persenDendaKeterlambatan: number;
   /**
    * Persentase biaya admin & platform yang diakui saat integrasi pinjaman
-   * lama ke ledger internal (panel Ledger admin). Bukan biaya pinjaman baru —
+   * lama ke ledger internal (panel Ledger admin). Bukan biaya pinjaman baru Ã¢â‚¬â€
    * hanya dipakai untuk membukukan pinjaman warisan yang belum tercatat.
    */
   persenBiayaIntegrasi: number;
@@ -185,11 +185,11 @@ export type SystemConfig = {
   lokasiWajib: boolean;
   /** Umur maksimum titik lokasi yang masih dianggap segar (menit). */
   lokasiMaxUmurMenit: number;
-  /** Wajib transaksi dari aplikasi native — aktifkan setelah app dirilis. */
+  /** Wajib transaksi dari aplikasi native Ã¢â‚¬â€ aktifkan setelah app dirilis. */
   wajibAplikasiNative: boolean;
   /**
    * Pengingat tagihan otomatis lewat WhatsApp untuk SEMUA akun. Sakelar global
-   * milik admin — bukan pilihan per nasabah. Kode OTP dan peringatan keamanan
+   * milik admin Ã¢â‚¬â€ bukan pilihan per nasabah. Kode OTP dan peringatan keamanan
    * tidak ikut dimatikan karena keduanya bukan pengingat tagihan.
    */
   notifWhatsappAktif: boolean;
@@ -206,25 +206,25 @@ export type SystemConfig = {
    */
   laporanPelunasanOtomatis: boolean;
   /**
-   * Retensi jejak lokasi (hari) — job cron harian menghapus titik yang lebih
+   * Retensi jejak lokasi (hari) Ã¢â‚¬â€ job cron harian menghapus titik yang lebih
    * tua dari ini. Titik milik pinjaman belum selesai selalu ditahan minimal
    * LOKASI_RETENSI.buktiPinjamanHari (400 hari), berapa pun nilai di sini.
    */
   retensiLokasiHari: number;
   /**
-   * Retensi isi pesan WhatsApp (hari) — job cron harian menghapus baris
+   * Retensi isi pesan WhatsApp (hari) Ã¢â‚¬â€ job cron harian menghapus baris
    * `waLogs` yang lebih tua dari ini. Isi pesan memuat nomor tujuan dan teks
    * pesan yang benar-benar dikirim ke nasabah.
    */
   retensiLogWaHari: number;
   /**
-   * Retensi jejak audit (hari) — job cron harian menghapus baris `auditLog`
+   * Retensi jejak audit (hari) Ã¢â‚¬â€ job cron harian menghapus baris `auditLog`
    * yang lebih tua dari ini. Riwayat konfigurasi (`configRiwayat`) tidak ikut
    * dihapus: itu yang menjelaskan tarif mana yang berlaku pada satu tanggal.
    */
   retensiAuditHari: number;
   /**
-   * Plafon awal pinjaman tunai semua Peminjam (rupiah bulat) — nasabah baru
+   * Plafon awal pinjaman tunai semua Peminjam (rupiah bulat) Ã¢â‚¬â€ nasabah baru
    * dibatasi Rp500.000, lalu satu pelunasan tepat waktu membuka Rp1.000.000.
    * Kredit barang punya batas terpisah.
    */
@@ -245,7 +245,7 @@ export type SystemConfig = {
   manualDepositEnabled: boolean;
 };
 
-/** Tarif bulanan yang berlaku dari satu konfigurasi — bentuk siap pakai mesin. */
+/** Tarif bulanan yang berlaku dari satu konfigurasi Ã¢â‚¬â€ bentuk siap pakai mesin. */
 export function tarifBulananDariConfig(cfg: SystemConfig): TarifBulanan {
   return {
     persenBungaBulanan1: cfg.persenBungaBulanan1,

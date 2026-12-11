@@ -85,14 +85,20 @@ describe("pengaturan notifikasi per nasabah", () => {
     expect(audit[0].target).toBe(`users:${nasabahId}`);
   });
 
-  it("tidak menyediakan jalur milik nasabah untuk mengubah pengingat", () => {
-    // Kontrak modul: hanya query dan mutation admin, plus satu gerbang internal.
-    // Menambah endpoint milik nasabah akan menggagalkan tes ini, karena
-    // keputusan on/off ada di tangan Super Admin.
+it("menyediakan jalur nasabah hanya untuk preferensinya sendiri", () => {
+    // Dulu kontraknya: TIDAK ADA jalur milik nasabah sama sekali. Kontrak itu
+    // sengaja dilonggarkan: nasabah kini boleh mematikan pengingat WhatsApp-nya
+    // sendiri lewat aplikasi (lihat dokumentasi `preferensiSaya`).
+    //
+    // Invarian yang WAJIB tetap utuh: (a) endpoint nasabah hanya menyentuh
+    // akun pemanggil, dan (b) keputusan global tetap di tangan Super Admin —
+    // kanal efektif = global && preferensi, jadi sakelar admin masih menang.
     expect(Object.keys(modul).sort()).toEqual([
       "_kanalAktif",
       "preferensiNasabah",
+      "preferensiSaya",
       "simpanPreferensiNasabah",
+      "simpanPreferensiSaya",
     ]);
   });
 

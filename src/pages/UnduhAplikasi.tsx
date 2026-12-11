@@ -283,7 +283,10 @@ export function UnduhAplikasiView({
                 <div className="relative">
                   <div className="flex items-center gap-3">
                     <img
-                      src="/icon-192.png?v=1.3.2"
+                      // Versi di QUERY ikon harus ikut `version.json`, bukan angka tetap:
+                      // dengan angka tetap, peramban terus memakai ikon lama setelah
+                      // aplikasi berganti versi — dan ikon adalah hal pertama yang dilihat.
+                      src={`/icon-192.png?v=${info?.versiNama ?? "awal"}`}
                       alt=""
                       width={48}
                       height={48}

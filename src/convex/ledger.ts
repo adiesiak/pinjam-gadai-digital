@@ -45,6 +45,30 @@ export const AKUN_PLATFORM_DIRECT_REVENUE = "PLATFORM_DIRECT_REVENUE";
  */
 export const AKUN_RISK_PROTECTION_POOL = "RISK_PROTECTION_POOL";
 
+
+/**
+ * KEWAJIBAN imbal hasil deposito yang sudah diakui tetapi belum dibayar.
+ *
+ * Kenapa akun terpisah, bukan langsung memakai akun sumber:
+ * setiap jurnal wajib satu sisi DEBIT dan satu sisi KREDIT. Dompet pendana
+ * bertambah lewat DEBIT, jadi sisi lain HARUS kredit. Akun sumber
+ * (kliring/marjin) juga bertambah lewat kredit, sehingga memakainya
+ * langsung akan membuat saldo sumber BERTAMBAH — bukan berkurang —
+ * setiap kali imbal hasil dibayar. Akun kewajiban ini menerima kredit
+ * saat imbal diakui, dan pemakaian sumber dana dicatat sebagai jurnal
+ * pemisah yang mendebit akun sumber.
+ */
+export const AKUN_IMBAL_DEPOSITO = "platform:IMBAL_DEPOSITO";
+
+/**
+ * Penampung "imbal hasil sudah dipakai dari sumbernya".
+ *
+ * Dipasangkan dengan jurnal pemakaian sumber dana: akun sumber didebit
+ * (saldo berkurang), akun ini dikredit. Dengan begitu kewajiban yang
+ * sudah dibayar bisa dipisahkan dari kewajiban yang masih terbuka, dan saldo
+ * sumber benar-benar turun saat imbal hasil dibayar.
+ */
+export const AKUN_IMBAL_TERPAKAI = "platform:IMBAL_TERPAKAI";
 /** Nama akun ledger dompet dana untuk satu pengguna. */
 export function akunDompetDana(id: string): string {
   return `${PREFIX_AKUN_DANA}${id}`;
@@ -79,6 +103,15 @@ export type EventTypeLedger =
 export interface JournalSpec {
   jenis:
     | "deposit"
+    /**
+     * Imbal hasil deposito pendana (pembayaran keuntungan, bukan setoran).
+     *
+     * Dipisah dari `deposit` supaya laporan setoran tidak tercampur imbal hasil:
+     * setoran adalah uang MASUK dari pendana, imbal hasil adalah kewajiban
+     * platform. Akun jurnalnya sama dengan setoran (dompet didebit, kliring
+     * dikredit) karena sama-sama menambah saldo pendana.
+     */
+    | "deposit_yield"
     | "disbursement"
     | "platform_fee"
     | "platform_spread"

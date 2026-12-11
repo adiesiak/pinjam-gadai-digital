@@ -41,6 +41,7 @@ import {
 import { OFFSET_WIB_MS, awalHariWIB } from "../lib/waktu";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { internal } from "./_generated/api";
+import { formatRupiah } from "../lib/money";
 import type { Id } from "./_generated/dataModel";
 import {
   internalMutation,
@@ -1777,6 +1778,34 @@ export const terapkanStatus = internalMutation({
     }
 
     const sekarang = Date.now();
+    // Kuitansi resmi PPOB: diterbitkan sekali saat pesanan berstatus SUKSES,
+    // karena hanya saat itu uang masuk dan barang benar-benar terkirim.
+    // Sumbernya baris database, bukan argumen pemanggil, sehingga angka pada
+    // kuitansi sama dengan yang dicatat server.
+    if (baru === "sukses" && pesanan.userId !== undefined) {
+      const penerima = (pesanan.namaPembeli ?? pesanan.namaPelanggan ?? "Pelanggan").trim();
+      const rincian: Array<{ label: string; nilai: string }> = [
+        { label: "Pesanan", nilai: pesanan.kodePesanan },
+        { label: "Produk", nilai: pesanan.namaProduk },
+        { label: "Nomor tujuan", nilai: pesanan.nomorTujuan },
+      ];
+      if (pesanan.sn !== undefined && pesanan.sn.trim() !== "") {
+        rincian.push({ label: "Nomor seri", nilai: pesanan.sn.trim() });
+      }
+      if (pesanan.biayaAdmin !== undefined) {
+        rincian.push({ label: "Biaya admin", nilai: formatRupiah(pesanan.biayaAdmin) });
+      }
+      await ctx.runMutation(internal.kuitansi.terbitkan, {
+        userId: pesanan.userId,
+        jenis: "ppob" as const,
+        sumberId: `ppob:${pesanan._id}`,
+        judul: `${pesanan.namaProduk} — ${pesanan.kodePesanan}`,
+        penerima,
+        rincian,
+        jumlah: pesanan.hargaJual,
+        dibayarPada: pesanan.dibayarPada ?? sekarang,
+      });
+    }
     await ctx.db.patch(pesanan._id, {
       status: baru,
       ...(args.sn !== undefined ? { sn: args.sn } : {}),

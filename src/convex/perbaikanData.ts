@@ -70,3 +70,54 @@ export const hapusKuitansiUji = internalMutation({
     return { ditemukan: target.length, dihapus: target.length };
   },
 });
+/**
+ * Isi hadiah kuartal berjalan untuk DEMO/QA (dipanggil manual oleh pemilik).
+ *
+ * Kenapa internal: panel admin doorprize membutuhkan sesi admin penuh, sementara
+ * penyiapan data demo dilakukan dari CLI. Nilai divalidasi ulang dengan aturan
+ * yang sama supaya data yang masuk tidak menyimpang dari aturan produk.
+ */
+export const isiHadiahKuartalDemo = internalMutation({
+  args: {
+    nama: v.string(),
+    kategori: v.union(
+      v.literal("GOLD"),
+      v.literal("ELECTRONICS"),
+      v.literal("VOUCHER"),
+      v.literal("OTHER"),
+    ),
+    nilai: v.number(),
+  },
+  returns: v.object({ kode: v.string(), hadiah: v.string() }),
+  handler: async (ctx, { nama, kategori, nilai }) => {
+    const bersih = nama.trim().slice(0, 80);
+    if (bersih.length < 3) throw new Error("Nama hadiah minimal 3 karakter.");
+    const sekarang = Date.now();
+    const tanggal = new Date(sekarang);
+    const kuartal = Math.floor(tanggal.getUTCMonth() / 3) + 1;
+    const tahun = tanggal.getUTCFullYear();
+    const kode = `${tahun}-Q${kuartal}`;
+    const lama = await ctx.db
+      .query("doorprizePeriode")
+      .withIndex("by_kode", (q) => q.eq("kode", kode))
+      .first();
+    const isi = {
+      kode,
+      quarter: kuartal,
+      year: tahun,
+      startDate: Date.UTC(tahun, (kuartal - 1) * 3, 1),
+      endDate: Date.UTC(tahun, kuartal * 3, 1) - 1,
+      prizeCategory: kategori,
+      prizeName: bersih,
+      prizeEstimatedValue: Math.max(0, Math.round(nilai)),
+      updatedAt: sekarang,
+      updatedBy: "demo-seed",
+    };
+    if (lama === null) {
+      await ctx.db.insert("doorprizePeriode", isi);
+    } else {
+      await ctx.db.patch(lama._id, isi);
+    }
+    return { kode, hadiah: bersih };
+  },
+});

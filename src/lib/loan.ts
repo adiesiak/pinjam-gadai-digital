@@ -132,7 +132,7 @@ export const PENAMBAHAN_BUNGA_HARIAN_PERSEN = 2;
  * `TENOR_PERPANJANGAN`), sehingga tenor 30 hari diterima server dengan tarif
  * perpanjangan — bukan tarif tenor 28 hari. Di atas 50 hari ditolak.
  */
-const MATRIKS_HARIAN: readonly {
+export const MATRIKS_HARIAN: readonly {
   /** Batas bawah inklusif. */
   readonly minPokok: Rupiah;
   /** Batas atas inklusif. */

@@ -2,6 +2,7 @@ import { v } from "convex/values";
 
 import type { Id } from "./_generated/dataModel";
 import { internalQuery, mutation, query, type QueryCtx } from "./_generated/server";
+import { getAuthUserId } from "@convex-dev/auth/server";
 import { requireAdminSession } from "./adminAuthz";
 import { audit, getConfig } from "./system";
 import {
@@ -135,5 +136,74 @@ export const _kanalAktif = internalQuery({
           kanalWhatsappAktif(user.whatsappNotificationEnabled, user.notifWhatsapp),
         )
       : kanalEfektif(cfg.notifEmailAktif, user.notifEmail);
+  },
+});
+
+/**
+ * Preferensi notifikasi MILIK SENDIRI (self-service).
+ *
+ * Kenapa ada: panel admin sudah bisa mengatur notifikasi nasabah, tetapi
+ * nasabah sendiri tidak punya cara mematikan pengingat WhatsApp dari aplikasi.
+ * Fungsi ini hanya menyentuh akun pemanggil, dan memakai medan yang sama
+ * (`whatsappNotificationEnabled`, `notifWhatsapp`, `notifEmail`) supaya aturan
+ * `global && preferensi` tetap satu sumber — bukan duplikat aturan baru.
+ */
+export const preferensiSaya = query({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) return null;
+    const { user, nomorWhatsapp, emailAlamat } = await dataNasabah(ctx, userId);
+    const cfg = await getConfig(ctx);
+    const whatsapp = kanalWhatsappAktif(
+      user.whatsappNotificationEnabled,
+      user.notifWhatsapp,
+    );
+    const email = kanalAktif(user.notifEmail);
+    return {
+      whatsapp,
+      email,
+      globalWhatsapp: cfg.notifWhatsappAktif,
+      globalEmail: cfg.notifEmailAktif,
+      efektifWhatsapp: kanalEfektif(cfg.notifWhatsappAktif, whatsapp),
+      efektifEmail: kanalEfektif(cfg.notifEmailAktif, email),
+      nomorWhatsapp,
+      emailAlamat,
+    };
+  },
+});
+
+/** Simpan preferensi notifikasi milik sendiri (nasabah). */
+export const simpanPreferensiSaya = mutation({
+  args: { whatsapp: v.boolean(), email: v.boolean() },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) throw new Error("Masuk terlebih dahulu untuk mengubah notifikasi.");
+    const { user } = await dataNasabah(ctx, userId);
+
+    const sebelum = {
+      whatsapp: kanalWhatsappAktif(
+        user.whatsappNotificationEnabled,
+        user.notifWhatsapp,
+      ),
+      email: kanalAktif(user.notifEmail),
+    };
+    await ctx.db.patch(userId, {
+      whatsappNotificationEnabled: args.whatsapp,
+      notifWhatsapp: args.whatsapp,
+      notifEmail: args.email,
+    });
+    // Jejak audit: perubahan preferensi pengiriman pesan harus bisa ditelusuri.
+    await audit(
+      ctx,
+      userId,
+      user.email ?? user.name ?? "nasabah",
+      "ubah_notifikasi_sendiri",
+      `users:${userId}`,
+      `Nasabah mengubah notifikasi sendiri: WhatsApp ${sebelum.whatsapp ? "aktif" : "nonaktif"} → ${
+        args.whatsapp ? "aktif" : "nonaktif"
+      }, Email ${sebelum.email ? "aktif" : "nonaktif"} → ${args.email ? "aktif" : "nonaktif"}`,
+    );
+    return { whatsapp: args.whatsapp, email: args.email };
   },
 });

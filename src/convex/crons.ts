@@ -191,4 +191,36 @@ crons.interval(
   {},
 );
 
+// ---------------------------------------------------------------------------
+// DEPOSITO PENDANA
+// ---------------------------------------------------------------------------
+//
+// Imbal hasil deposito dibayar sekali sehari, bukan tiap jam: siklusnya 30 hari,
+// jadi selisih satu jam tidak berarti apa-apa, sedangkan kesalahan hitung yang
+// terulang tiap jam berarti besar.
+//
+// Kedua tugas ini AMAN DIULANG. Yang dibayar adalah SELISIH antara hak yang
+// seharusnya sudah masuk dan yang sudah dibayar (lihat `depositoMesin`), jadi
+// cron yang terlewat atau terjalankan dua kali tidak membuat pendana menerima
+// dua kali atau kehilangan hak.
+//
+// Dijalankan pada UTC 00:05 (07.05 WIB): sebelum jam kerja, setelah pengingat
+// harian, dan saat tidak ada admin yang sedang mengubah data.
+crons.daily(
+  "deposito-bayar-keuntungan",
+  { hourUTC: 0, minuteUTC: 5 },
+  internal.depositoMesin.bayarKeuntunganJatuhTempo,
+  {},
+);
+
+// Lepas pokok yang sudah jatuh tempo (dan bayar sisa keuntungan untuk cara
+// cair "akhir"). Dijalankan lima menit setelah pembayaran keuntungan supaya
+// jurnalnya berurutan dan mudah dibaca saat menelusuri.
+crons.daily(
+  "deposito-lepas-pokok",
+  { hourUTC: 0, minuteUTC: 10 },
+  internal.depositoMesin.lepasPokokJatuhTempo,
+  {},
+);
+
 export default crons;

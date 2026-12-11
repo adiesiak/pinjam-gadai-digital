@@ -164,6 +164,42 @@ describe("pengajuan & keputusan", () => {
     expect(await aksiAudit(t)).toContain("restrukturisasi_ditolak");
   });
 
+  it("menolak penolakan tanpa alasan yang memadai", async () => {
+    // Validasi klien saja tidak cukup: panggilan API langsung harus ikut
+    // ditolak, kalau tidak nasabah menerima penolakan tanpa penjelasan.
+    const t = buatKontek();
+    const { loanId } = await seedPinjaman(t);
+    const admin = await adminUtama(t);
+
+    const usul = await admin.sesi.mutation(api.restrukturisasi.ajukanRestrukturisasi, {
+      loanId,
+      tambahanHari: 7,
+      alasan: "Nasabah meminta waktu tambahan.",
+    });
+
+    await expect(
+      admin.sesi.mutation(api.restrukturisasi.putuskanRestrukturisasi, {
+        id: usul.id,
+        setuju: false,
+      }),
+    ).rejects.toThrow(/alasan/i);
+
+    await expect(
+      admin.sesi.mutation(api.restrukturisasi.putuskanRestrukturisasi, {
+        id: usul.id,
+        setuju: false,
+        catatan: "  x  ",
+      }),
+    ).rejects.toThrow(/alasan/i);
+
+    // Persetujuan TANPA catatan tetap boleh.
+    const putus = await admin.sesi.mutation(api.restrukturisasi.putuskanRestrukturisasi, {
+      id: usul.id,
+      setuju: true,
+    });
+    expect(putus.status).toBe("disetujui");
+  });
+
   it("menolak usulan kedua selama masih ada yang menggantung", async () => {
     const t = buatKontek();
     const { loanId } = await seedPinjaman(t);
