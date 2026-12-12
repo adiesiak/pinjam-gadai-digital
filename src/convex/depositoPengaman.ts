@@ -107,8 +107,21 @@ export async function hitungPengaman(
   ctx: import("./_generated/server").QueryCtx,
   sekarang: number = Date.now(),
 ): Promise<RingkasanPengaman> {
-  const kemampuan = await saldoAkun(ctx, AKUN_PLATFORM_SPREAD);
+  // KEMAMPUAN BAYAR = marjin platform + saldo kliring.
+  //
+  // Versi sebelumnya hanya memakai marjin platform (`PLATFORM_SPREAD_MARGIN`).
+  // Akun itu hanya bertambah bila ada pinjaman berjalan yang menghasilkan
+  // marjin — pada keadaan portofolio kosong saldonya 0, sehingga RASIO selalu
+  // tak terhingga dan SELURUH setoran baru ditolak meski uang pendana sendiri
+  // (kliring) cukup untuk menutup imbal hasilnya.
+  //
+  // Kode ini sudah mengakui hal yang sama di `perkiraanBiayaSubsidi` di bawah:
+  // "Yang menutup kewajiban ada DUA: saldo kliring ... dan marjin platform."
+  // Sekarang `kemampuan` memakai keduanya, sehingga panel admin dan penjaga
+  // setoran memakai dasar yang sama.
+  const marjinPlatform = await saldoAkun(ctx, AKUN_PLATFORM_SPREAD);
   const saldoKliringSekarang = await saldoKliring(ctx);
+  const kemampuan = marjinPlatform + saldoKliringSekarang;
 
   const semuaDeposito = await ctx.db.query("deposits").collect();
   const aktif = semuaDeposito.filter(
