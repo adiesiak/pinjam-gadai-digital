@@ -1,6 +1,6 @@
 {
     "ukuranByte":  22264405,
-    "minVersionCode":  68,
+    "minVersionCode":  283,
     "catatan":  "Tarif harian kini dibaca langsung dari server, sehingga pratinjau di aplikasi tidak bisa berbeda dari kontrak. Pendanaan: top up tiga langkah, imbal otomatis tiap tanggal 30 yang dihitung proporsional, batalkan penarikan, siklus \u0026 kontrak, serta imbal proporsional per hari.",
     "versionName":  "8.1.0",
     "sha256":  "67663416FF44433E893962F5FC4B8E0B2D9731418D906671DD95F3A32C976EED",
