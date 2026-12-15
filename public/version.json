@@ -1,9 +1,9 @@
 {
-  "versionCode": 335,
-  "versionName": "8.53.0",
-  "minVersionCode": 335,
+  "versionCode": 337,
+  "versionName": "8.55.0",
+  "minVersionCode": 337,
   "apkUrl": "/pindai.apk",
-  "ukuranByte": 22490329,
-  "sha256": "ED661F68B92AE5A9230497E3B7C296C3B8C7D64475FE8BFCC786BD73E198E7DC",
-  "catatan": "Panel admin dirombak total: 5 tab kerja (Kerja/Dana/Nasabah/Risiko/Sistem), 12 layar baru termasuk keputusan gadai dari HP, kalender kas dengan grafik, penagihan, somasi, alokasi dana, penyedia dana, syariah, promo bunga, doorprize, dan laporan pendana. Beranda kini rata tanpa kartu kredit, navigasi mengapung transparan, banner promo lebih jelas."
+  "ukuranByte": 22506713,
+  "sha256": "FCB9DEBE00B73CE6536C14EECD25B1FACC4C932348848E277F7372633E2546FA",
+  "catatan": "Panel admin lengkap: 5 tab kerja, 12 layar baru (keputusan gadai, kalender kas + grafik, penagihan, somasi, alokasi, penyedia dana, syariah, promo bunga, doorprize, laporan pendana), pencarian di layar besar, aksesibilitas tombol kembali, error state konsisten. Beranda rata, navigasi mengapung transparan."
 }
