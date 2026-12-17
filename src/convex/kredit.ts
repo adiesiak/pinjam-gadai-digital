@@ -162,6 +162,19 @@ export const ajukanKreditBarang = mutation({
     // nasabah sudah VERIFIED (diperiksa server, bukan dari klien).
     await requireKycTerverifikasi(ctx, userId);
     await requireGerbangLokasi(ctx, userId, user);
+    // SYARAT AKTIVASI KREDIT BARANG (sama dengan Pinjaman Konvensional):
+    // produk cicilan barang hanya untuk Anggota yang sudah masuk grup WhatsApp
+    // PINDAI. Dicek server — bukan dari klien.
+    if (user.anggotaAktif !== true) {
+      throw new Error(
+        "Kredit Barang hanya untuk Anggota PINDAI. Hubungi petugas untuk mengaktifkan keanggotaan.",
+      );
+    }
+    if (user.grupWhatsappGabung !== true) {
+      throw new Error(
+        "Masuk grup WhatsApp PINDAI lebih dulu — syarat aktivasi Kredit Barang.",
+      );
+    }
     const sys = await getConfig(ctx);
     if (sys.killSwitch) throw new Error("Pengajuan sementara dihentikan oleh sistem (kill switch aktif). Coba lagi nanti.");
     if (!sys.produkKreditAktif) {
