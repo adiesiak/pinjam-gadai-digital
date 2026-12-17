@@ -27,14 +27,19 @@ async function peminjamSiap(
   t: Tx,
   email: string,
   plafon?: number,
+  anggota = false,
 ): Promise<SesiUji> {
   const sesi = await buatSesi(t, "peminjam-tenor", { email, role: "peminjam" });
-  if (plafon !== undefined) {
+  if (plafon !== undefined || anggota) {
     await t.run(async (ctx) => {
       const users = await ctx.db.query("users").collect();
       const user = users.find((row) => row.email === email);
       if (user === null) throw new Error("Pengguna uji tidak ditemukan.");
-      await ctx.db.patch(user._id, { plafonPinjaman: plafon });
+      await ctx.db.patch(user._id, {
+        ...(plafon !== undefined ? { plafonPinjaman: plafon } : {}),
+        // Pinjaman Konvensional (tenorBulan) menuntut status Anggota.
+        ...(anggota ? { anggotaAktif: true, grupWhatsappGabung: true } : {}),
+      });
     });
   }
   await seedKycTerverifikasiEmail(t, email);
@@ -164,7 +169,7 @@ describe("matriks tenor & bunga harian", () => {
   it("bunga khusus akun tidak menimpa tarif tenor", async () => {
     const t = convexTest(schema, modules);
     const email = "tenor-override@pindai.test";
-    const sesi = await peminjamSiap(t, email);
+    const sesi = await peminjamSiap(t, email, undefined, true);
     // Sisa override lama dari fitur bunga per akun tidak boleh mengubah tarif:
     // tabel tenor adalah aturan website yang berlaku.
     await t.run(async (ctx) => {
@@ -181,6 +186,10 @@ describe("matriks tenor & bunga harian", () => {
     const ktp = await simpanBerkasUji(t, "ktp-override-bulanan");
     const selfie = await simpanBerkasUji(t, "selfie-override-bulanan");
     const slip = await simpanBerkasUji(t, "slip-override-bulanan");
+    // Pinjaman Konvensional (skema bulanan) menuntut jaminan lengkap untuk
+    // SEMUA tenor — termasuk 1 bulan — plus penitipan ATM.
+    const kk = await simpanBerkasUji(t, "kk-override-bulanan");
+    const domisili = await simpanBerkasUji(t, "domisili-override-bulanan");
     await sesi.mutation(api.loans.createLoanApplication, {
       pokokPinjaman: 100_000,
       tujuan: "Modal usaha kecil",
@@ -196,6 +205,10 @@ describe("matriks tenor & bunga harian", () => {
       dokKtpId: ktp,
       dokSelfieKtpId: selfie,
       dokSlipGajiId: slip,
+      dokKartuKeluargaId: kk,
+      dokBuktiDomisiliId: domisili,
+      atmDititipkan: true,
+      nomorTandaTerimaAtm: "ATM/2026/0143",
       lokasiAjukan: { ...TITIK, waktu: Date.now() },
       persetujuanSyarat: true,
       tandaTangan: TTD,
@@ -289,7 +302,7 @@ describe("pilihan cair ekspres dari peminjam", () => {
 describe("jaminan tambahan tenor panjang", () => {
   it("menolak pokok di bawah Rp3 juta, lalu menuntut KK, domisili, dan penitipan ATM", async () => {
     const t = convexTest(schema, modules);
-    const sesi = await peminjamSiap(t, "jaminan-tenor@pindai.test", 5_000_000);
+    const sesi = await peminjamSiap(t, "jaminan-tenor@pindai.test", 5_000_000, true);
     const ktp = await simpanBerkasUji(t, "ktp-jaminan");
     const selfie = await simpanBerkasUji(t, "selfie-jaminan");
     const slip = await simpanBerkasUji(t, "slip-jaminan");

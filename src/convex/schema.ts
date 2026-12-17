@@ -179,6 +179,21 @@ const schema = defineSchema(
        * Akun lama ber-role `dana` tetap dihormati (lihat `requireDana`).
        */
       pendanaAktif: v.optional(v.boolean()),
+      /**
+       * Status ANGGOTA PINDAI — syarat aktivasi Pinjaman Konvensional.
+       *
+       * Diaktifkan admin (mutation `admin:setAnggota`) setelah nasabah
+       * menyerahkan dokumen + kartu ATM fisik dan masuk grup WhatsApp.
+       * Kosong/false = belum anggota; pinjaman bulanan ditolak server.
+       */
+      anggotaAktif: v.optional(v.boolean()),
+      /** Waktu admin mengaktifkan status anggota (ms epoch). */
+      anggotaSejak: v.optional(v.number()),
+      /**
+       * Sudah bergabung grup WhatsApp PINDAI — syarat bersama keanggotaan.
+       * Diisi admin saat mengaktifkan anggota.
+       */
+      grupWhatsappGabung: v.optional(v.boolean()),
       /** Plafon pinjaman tunai khusus pengguna ini (rupiah bulat) — diatur admin. */
       plafonPinjaman: v.optional(v.number()),
       /** Penanda warisan: waktu kenaikan plafon pertama; bukan sumber kelayakan saat ini. */

@@ -236,6 +236,10 @@ export const daftarPlafonPeminjam = query({
       notifEmail: boolean;
       /** true hanya bila kedua kanal menyala — keadaan tombol cepat tagihan. */
       notifTagihanAktif: boolean;
+      /** Status Anggota PINDAI — syarat aktivasi Pinjaman Konvensional. */
+      anggotaAktif: boolean;
+      /** Sudah bergabung grup WhatsApp PINDAI. */
+      grupWhatsappGabung: boolean;
     }> = [];
     for (const id of idNasabah) {
       // Dibaca dari peta yang sudah dimuat di atas: menambah seluruh akun
@@ -332,6 +336,8 @@ export const daftarPlafonPeminjam = query({
         notifWhatsapp,
         notifEmail,
         notifTagihanAktif: pengingatTagihanAktif(notifWhatsapp, notifEmail),
+        anggotaAktif: user.anggotaAktif === true,
+        grupWhatsappGabung: user.grupWhatsappGabung === true,
       });
     }
     hasil.sort((a, b) => b.jumlahPengajuan - a.jumlahPengajuan || a.nama.localeCompare(b.nama));
@@ -402,6 +408,55 @@ export const setPlafonPeminjam = mutation({
     return { ok: true, plafonEfektif: sesudah };
   },
 });
+
+/**
+ * Aktifkan/cabut status ANGGOTA PINDAI — syarat aktivasi Pinjaman Konvensional.
+ *
+ * Diaktifkan setelah nasabah menyerahkan dokumen + kartu ATM fisik (agar
+ * kartu tidak dipakai meminjam di tempat lain selama pinjaman berjalan) dan
+ * masuk grup WhatsApp. Keputusan masuk audit trail dengan nama admin.
+ *
+ * `grupWhatsappGabung` ikut disimpan karena keduanya sama-sama prasyarat —
+ * kalau anggota dicabut, penanda grup ikut dikosongkan agar tidak tersisa
+ * status setengah lengkap.
+ */
+export const setAnggota = mutation({
+  args: {
+    userId: v.id("users"),
+    anggota: v.boolean(),
+    /** Sudah masuk grup WhatsApp PINDAI. */
+    grupWhatsappGabung: v.optional(v.boolean()),
+    /** Alasan keputusan (masuk audit trail). */
+    alasan: v.optional(v.string()),
+  },
+  handler: async (ctx, { userId, anggota, grupWhatsappGabung, alasan }) => {
+    const { userId: adminId, user: admin } = await requireAdmin(ctx);
+    const target = await ctx.db.get(userId);
+    if (target === null) throw new Error("Pengguna tidak ditemukan.");
+    if (target.role === ROLES.ADMIN) {
+      throw new Error("Status anggota tidak berlaku untuk akun tim (admin).");
+    }
+
+    const sebelumnya = target.anggotaAktif === true;
+    await ctx.db.patch(userId, {
+      anggotaAktif: anggota ? true : undefined,
+      anggotaSejak: anggota ? Date.now() : undefined,
+      grupWhatsappGabung: anggota ? grupWhatsappGabung === true : undefined,
+    });
+    await audit(
+      ctx,
+      adminId,
+      admin.email ?? admin.name ?? "admin",
+      `Status anggota nasabah ${target.email ?? target.name ?? userId}: ` +
+        `${sebelumnya ? "anggota" : "bukan anggota"} -> ` +
+        `${anggota ? "ANGGOTA" : "bukan anggota"}` +
+        `${anggota ? (grupWhatsappGabung === true ? " (grup WA: ya)" : " (grup WA: belum)") : ""}` +
+        `${alasan?.trim() ? ` — ${alasan.trim()}` : ""}`,
+    );
+    return { ok: true, anggotaAktif: anggota };
+  },
+});
+
 
 /**
  * Tetapkan bunga pinjaman khusus satu nasabah (persen, 0–100) — admin.

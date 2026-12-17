@@ -966,11 +966,44 @@ export async function ajukanPinjamanInti(
       tenorBulan: args.tenorBulan ?? null,
       pokok: args.pokokPinjaman,
     });
+
+    // ===== SYARAT AKTIVASI PINJAMAN KONVENSIONAL (skema bulanan) =====
+    //
+    // Pinjaman Konvensional (tenorBulan terisi) adalah produk tunai bulanan
+    // dengan bunga legal. Karena risikonya berbeda dari Pinjaman Pribadi
+    // (harian), aktivasi menuntut tiga prasyarat yang sama seperti koperasi
+    // simpan pinjam:
+    //
+    //   1. ANGGOTA aktif — diaktifkan admin setelah dokumen diserahkan;
+    //   2. dokumen jaminan + kartu ATM fisik dititipkan (nomor tanda terima);
+    //   3. sudah bergabung grup WhatsApp PINDAI.
+    //
+    // Semua dicek SERVER (bukan dari klien). Berlaku untuk SEMUA tenor —
+    // termasuk 1 bulan — berbeda dari aturan jaminan tambahan umum yang
+    // hanya mulai tenor 3 bulan / pokok Rp3 juta.
+    const pemohon = user;
+    const konvensional = args.tenorBulan !== undefined;
+    if (konvensional) {
+      if (pemohon.anggotaAktif !== true) {
+        throw new Error(
+          "Pinjaman Konvensional hanya untuk Anggota PINDAI. " +
+            "Hubungi petugas untuk mengaktifkan status anggota (serahkan dokumen dan kartu ATM fisik).",
+        );
+      }
+      if (pemohon.grupWhatsappGabung !== true) {
+        throw new Error(
+          "Masuk grup WhatsApp PINDAI lebih dulu — syarat aktivasi Pinjaman Konvensional.",
+        );
+      }
+    }
+
     const nomorTandaTerima = (args.nomorTandaTerimaAtm ?? "").trim();
-    if (syarat.penitipanAtm) {
+    if (syarat.penitipanAtm || konvensional) {
       if (args.dokKartuKeluargaId === undefined) {
         throw new Error(
-          "Foto Kartu Keluarga wajib untuk tenor 3/6 bulan atau pokok Rp3.000.000 ke atas.",
+          konvensional
+            ? "Foto Kartu Keluarga wajib untuk Pinjaman Konvensional."
+            : "Foto Kartu Keluarga wajib untuk tenor 3/6 bulan atau pokok Rp3.000.000 ke atas.",
         );
       }
       await periksaBerkasIdentitasStorage(
@@ -981,7 +1014,9 @@ export async function ajukanPinjamanInti(
       );
       if (args.dokBuktiDomisiliId === undefined) {
         throw new Error(
-          "Bukti domisili (tagihan PLN atau PDAM) wajib untuk tenor 3/6 bulan atau pokok Rp3.000.000 ke atas.",
+          konvensional
+            ? "Bukti domisili (tagihan PLN atau PDAM) wajib untuk Pinjaman Konvensional."
+            : "Bukti domisili (tagihan PLN atau PDAM) wajib untuk tenor 3/6 bulan atau pokok Rp3.000.000 ke atas.",
         );
       }
       await periksaBerkasIdentitasStorage(
@@ -992,7 +1027,9 @@ export async function ajukanPinjamanInti(
       );
       if (args.atmDititipkan !== true) {
         throw new Error(
-          "Penitipan kartu ATM wajib dicatat untuk tenor 3/6 bulan atau pokok Rp3.000.000 ke atas.",
+          konvensional
+            ? "Penitipan kartu ATM fisik wajib untuk Pinjaman Konvensional."
+            : "Penitipan kartu ATM wajib dicatat untuk tenor 3/6 bulan atau pokok Rp3.000.000 ke atas.",
         );
       }
       if (!/^[A-Za-z0-9/-]{3,40}$/.test(nomorTandaTerima)) {

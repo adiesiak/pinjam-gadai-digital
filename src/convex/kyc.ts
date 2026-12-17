@@ -729,9 +729,18 @@ export const kycSaya = query({
       .query("kycProfil")
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .first();
+    // Status keanggotaan dibaca dari dokumen pengguna — syarat aktivasi
+    // Pinjaman Konvensional. Dibaca di sini supaya formulir tidak perlu query
+    // kedua untuk menampilkan syarat yang belum terpenuhi.
+    const pengguna = await ctx.db.get(userId);
+    const keanggotaan = {
+      anggotaAktif: pengguna?.anggotaAktif === true,
+      grupWhatsappGabung: pengguna?.grupWhatsappGabung === true,
+    };
 
     if (row === null) {
       return {
+        ...keanggotaan,
         adaBaris: false,
         status: "NOT_STARTED" as StatusKyc,
         isian: {
@@ -811,6 +820,7 @@ export const kycSaya = query({
     const r = ringkas(row);
 
     return {
+      ...keanggotaan,
       adaBaris: true,
       status: row.status as StatusKyc,
       isian: {

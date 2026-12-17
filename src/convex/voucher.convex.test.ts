@@ -37,6 +37,13 @@ const HARI_MS = 86_400_000;
 async function siapkanPeminjam(t: Tx, nama: string, email: string) {
   const hasil = await siapkanPenggunaDasar(t, nama, { email, role: "peminjam" });
   await seedKycTerverifikasi(t, hasil.userId);
+  await t.run(async (ctx) => {
+    // Pinjaman Konvensional (tenorBulan) menuntut status Anggota + grup WA.
+    await ctx.db.patch(hasil.userId, {
+      anggotaAktif: true,
+      grupWhatsappGabung: true,
+    });
+  });
   await hasil.sesi.mutation(api.lokasi.catatLokasi, { ...TITIK, sumber: "web" });
   return hasil;
 }
@@ -47,6 +54,8 @@ async function unggahKyc(t: Tx) {
     ktp: await simpanBerkasUji(t, "ktp"),
     selfie: await simpanBerkasUji(t, "selfie"),
     slip: await simpanBerkasUji(t, "slip gaji"),
+    kk: await simpanBerkasUji(t, "kk"),
+    domisili: await simpanBerkasUji(t, "domisili"),
   };
 }
 
@@ -104,6 +113,10 @@ async function ajukanBulanan(
     dokKtpId: kyc.ktp,
     dokSelfieKtpId: kyc.selfie,
     dokSlipGajiId: kyc.slip,
+    dokKartuKeluargaId: kyc.kk,
+    dokBuktiDomisiliId: kyc.domisili,
+    atmDititipkan: true,
+    nomorTandaTerimaAtm: "ATM/2026/0144",
     lokasiAjukan: { ...TITIK, waktu: Date.now() },
     persetujuanSyarat: true,
     tandaTangan:
