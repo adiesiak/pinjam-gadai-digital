@@ -982,6 +982,16 @@ export async function ajukanPinjamanInti(
     // termasuk 1 bulan — berbeda dari aturan jaminan tambahan umum yang
     // hanya mulai tenor 3 bulan / pokok Rp3 juta.
     const pemohon = user;
+    // BLACKLIST: nasabah yang memblokir nomor admin/CS atau keluar dari grup
+    // WhatsApp PINDAI ditolak untuk SEMUA pengajuan (harian maupun bulanan)
+    // sampai admin mencabut blacklist lewat panel.
+    if (pemohon.blacklistAktif === true) {
+      throw new Error(
+        "Pengajuan ditolak: akun Anda masuk daftar hitam karena pelanggaran aturan keanggotaan" +
+          (pemohon.blacklistAlasan ? ` (${pemohon.blacklistAlasan})` : "") +
+          ". Hubungi petugas PINDAI.",
+      );
+    }
     const konvensional = args.tenorBulan !== undefined;
     if (konvensional) {
       if (pemohon.anggotaAktif !== true) {

@@ -194,6 +194,23 @@ const schema = defineSchema(
        * Diisi admin saat mengaktifkan anggota.
        */
       grupWhatsappGabung: v.optional(v.boolean()),
+      /**
+       * BLACKLIST nasabah karena pelanggaran aturan keanggotaan.
+       *
+       * Dipasang saat nasabah memblokir nomor admin/CS atau keluar dari grup
+       * WhatsApp PINDAI (lihat `admin:catatPelanggaranWa`). Selama true,
+       * pengajuan baru ditolak di server dan denda pelanggaran dicatat.
+       */
+      blacklistAktif: v.optional(v.boolean()),
+      /** Waktu blacklist dipasang (ms epoch). */
+      blacklistSejak: v.optional(v.number()),
+      /** Alasan blacklist (ringkas, untuk admin). */
+      blacklistAlasan: v.optional(v.string()),
+      /**
+       * Denda pelanggaran yang sudah dicatat (rupiah). Nominal mengikuti
+       * keputusan admin; `0` = pelanggaran dicatat tanpa denda tunai.
+       */
+      dendaPelanggaran: v.optional(v.number()),
       /** Plafon pinjaman tunai khusus pengguna ini (rupiah bulat) — diatur admin. */
       plafonPinjaman: v.optional(v.number()),
       /** Penanda warisan: waktu kenaikan plafon pertama; bukan sumber kelayakan saat ini. */

@@ -162,6 +162,15 @@ export const ajukanKreditBarang = mutation({
     // nasabah sudah VERIFIED (diperiksa server, bukan dari klien).
     await requireKycTerverifikasi(ctx, userId);
     await requireGerbangLokasi(ctx, userId, user);
+    // BLACKLIST: nasabah yang memblokir nomor admin/CS atau keluar dari grup
+    // WhatsApp PINDAI ditolak untuk semua pengajuan kredit barang.
+    if (user.blacklistAktif === true) {
+      throw new Error(
+        "Pengajuan ditolak: akun Anda masuk daftar hitam karena pelanggaran aturan keanggotaan" +
+          (user.blacklistAlasan ? ` (${user.blacklistAlasan})` : "") +
+          ". Hubungi petugas PINDAI.",
+      );
+    }
     // SYARAT AKTIVASI KREDIT BARANG (sama dengan Pinjaman Konvensional):
     // produk cicilan barang hanya untuk Anggota yang sudah masuk grup WhatsApp
     // PINDAI. Dicek server — bukan dari klien.

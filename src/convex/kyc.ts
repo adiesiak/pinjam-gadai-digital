@@ -736,6 +736,7 @@ export const kycSaya = query({
     const keanggotaan = {
       anggotaAktif: pengguna?.anggotaAktif === true,
       grupWhatsappGabung: pengguna?.grupWhatsappGabung === true,
+      blacklistAktif: pengguna?.blacklistAktif === true,
     };
 
     if (row === null) {

@@ -183,6 +183,11 @@ function MenuKelolaNasabah({
   onMasukSebagai,
   onTagihan,
   onHapus,
+  anggotaAktif,
+  onAnggota,
+  blacklistAktif,
+  onPelanggaran,
+  onCabutBlacklist,
   className,
 }: {
   nama: string;
@@ -196,6 +201,11 @@ function MenuKelolaNasabah({
   onMasukSebagai: () => void;
   onTagihan: () => void;
   onHapus: () => void;
+  anggotaAktif: boolean;
+  onAnggota: () => void;
+  blacklistAktif: boolean;
+  onPelanggaran: () => void;
+  onCabutBlacklist: () => void;
   className?: string;
 }) {
   return (
@@ -231,6 +241,21 @@ function MenuKelolaNasabah({
           <UserRoundCog className="size-4 text-muted-foreground" aria-hidden="true" />
           Masuk sebagai
         </DropdownMenuItem>
+        <DropdownMenuItem onSelect={onAnggota} className="gap-2 py-2">
+          <UserRoundCog className="size-4 text-muted-foreground" aria-hidden="true" />
+          {anggotaAktif ? "Cabut status anggota" : "Aktifkan anggota"}
+        </DropdownMenuItem>
+        {blacklistAktif ? (
+          <DropdownMenuItem onSelect={onCabutBlacklist} className="gap-2 py-2">
+            <UserRoundCog className="size-4 text-muted-foreground" aria-hidden="true" />
+            Cabut blacklist
+          </DropdownMenuItem>
+        ) : (
+          <DropdownMenuItem onSelect={onPelanggaran} variant="destructive" className="gap-2 py-2">
+            <Trash2 className="size-4" aria-hidden="true" />
+            Catat pelanggaran WA
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onSelect={onTagihan}
@@ -280,6 +305,12 @@ export function PlafonPanel() {
   } | null>(null);
   /** Nasabah yang sedang dikonfirmasi penghapusannya lewat dialog. */
   const [hapusTarget, setHapusTarget] = useState<{ userId: Id<"users">; nama: string } | null>(null);
+  /** Nasabah yang akan dicatat pelanggaran WA-nya (blokir admin / keluar grup). */
+  const [pelanggaranTarget, setPelanggaranTarget] = useState<{
+    userId: Id<"users">;
+    nama: string;
+  } | null>(null);
+  const [busyAnggotaId, setBusyAnggotaId] = useState<string | null>(null);;
   /** Nasabah yang data dirinya sedang diisi/disunting lewat dialog. */
   const [dataDiriTarget, setDataDiriTarget] = useState<{ userId: Id<"users">; nama: string } | null>(null);
   /** Nasabah yang profil lengkapnya (KYC, plafon, riwayat) sedang dibuka. */
@@ -296,6 +327,9 @@ export function PlafonPanel() {
     cari: cariTertunda.trim() === "" ? undefined : cariTertunda.trim(),
   });
   const setPlafon = useMutation(api.admin.setPlafonPeminjam);
+  const setAnggota = useMutation(api.admin.setAnggota);
+  const catatPelanggaranWa = useMutation(api.admin.catatPelanggaranWa);
+  const cabutBlacklist = useMutation(api.admin.cabutBlacklist);
   const hapusNasabah = useMutation(api.admin.hapusNasabah);
   const simpanNotif = useMutation(api.notifikasiNasabah.simpanPreferensiNasabah);
 
@@ -391,6 +425,39 @@ export function PlafonPanel() {
       );
     } finally {
       setBusyNotifId(null);
+    }
+  };
+
+  // ---- Keanggotaan & pelanggaran WA ----
+  const ubahAnggota = async (r: BarisPlafon) => {
+    setBusyAnggotaId(r.userId);
+    try {
+      const aktif = !r.anggotaAktif;
+      await setAnggota({ userId: r.userId as Id<"users">, anggota: aktif, grupWhatsappGabung: aktif });
+      toast.success(aktif ? "Nasabah diaktifkan sebagai Anggota." : "Status anggota dicabut.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Gagal mengubah status anggota.");
+    } finally {
+      setBusyAnggotaId(null);
+    }
+  };
+
+  const catatPelanggaran = async (target: { userId: Id<"users">; nama: string }) => {
+    try {
+      await catatPelanggaranWa({ userId: target.userId, jenis: "blokir_admin" });
+      toast.success(`Pelanggaran dicatat. ${target.nama.toUpperCase()} masuk daftar hitam.`);
+      setPelanggaranTarget(null);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Gagal mencatat pelanggaran.");
+    }
+  };
+
+  const pulihkanBlacklist = async (r: BarisPlafon) => {
+    try {
+      await cabutBlacklist({ userId: r.userId as Id<"users">, alasan: "Dipulihkan admin" });
+      toast.success(`Blacklist ${r.nama.toUpperCase()} dicabut.`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Gagal mencabut blacklist.");
     }
   };
 
@@ -595,6 +662,22 @@ export function PlafonPanel() {
                               >
                                 Perilaku {r.skorPerilaku}/100
                               </Badge>
+                              {r.anggotaAktif && (
+                                <Badge
+                                  className="border-emerald-200 bg-emerald-100 text-emerald-800"
+                                  title="Anggota PINDAI — syarat Pinjaman Konvensional & Kredit Barang"
+                                >
+                                  Anggota
+                                </Badge>
+                              )}
+                              {r.blacklistAktif && (
+                                <Badge
+                                  className="border-red-200 bg-red-100 text-red-800"
+                                  title="Pelanggaran aturan keanggotaan — pengajuan ditolak"
+                                >
+                                  BLACKLIST
+                                </Badge>
+                              )}
                               {!r.notifTagihanAktif && (
                                 <Badge
                                   className="border-amber-200 bg-amber-100 text-amber-800"
@@ -649,6 +732,13 @@ export function PlafonPanel() {
                             onHapus={() =>
                               setHapusTarget({ userId: r.userId as Id<"users">, nama: r.nama })
                             }
+                            anggotaAktif={r.anggotaAktif}
+                            onAnggota={() => void ubahAnggota(r)}
+                            blacklistAktif={r.blacklistAktif}
+                            onPelanggaran={() =>
+                              setPelanggaranTarget({ userId: r.userId as Id<"users">, nama: r.nama })
+                            }
+                            onCabutBlacklist={() => void pulihkanBlacklist(r)}
                           />
                         </div>
                       </td>
@@ -693,6 +783,16 @@ export function PlafonPanel() {
                     <Badge className={nadaGrade(r.risikoGrade, r.risikoDinilai)}>                                {r.risikoDinilai ? `Risk ${r.risikoGrade} · ${r.risikoSkor}/100` : "Baru"}
                                 {" · "}Perilaku {r.skorPerilaku}/100
                     </Badge>
+                  <div className="mt-1.5 flex flex-wrap gap-1">
+                    {r.anggotaAktif && (
+                      <Badge className="border-emerald-200 bg-emerald-100 text-emerald-800">
+                        Anggota
+                      </Badge>
+                    )}
+                    {r.blacklistAktif && (
+                      <Badge className="border-red-200 bg-red-100 text-red-800">BLACKLIST</Badge>
+                    )}
+                  </div>
                   </div>
 
                   <div className="mt-3 rounded-xl border border-slate-100 bg-slate-50/60 p-2.5">
@@ -744,6 +844,13 @@ export function PlafonPanel() {
                       onHapus={() =>
                         setHapusTarget({ userId: r.userId as Id<"users">, nama: r.nama })
                       }
+                      anggotaAktif={r.anggotaAktif}
+                      onAnggota={() => void ubahAnggota(r)}
+                      blacklistAktif={r.blacklistAktif}
+                      onPelanggaran={() =>
+                        setPelanggaranTarget({ userId: r.userId as Id<"users">, nama: r.nama })
+                      }
+                      onCabutBlacklist={() => void pulihkanBlacklist(r)}
                       className="h-11 w-full justify-center"
                     />
                   </div>
@@ -892,6 +999,35 @@ export function PlafonPanel() {
             >
               {busyHapusId !== null ? <Loader2 className="size-4 animate-spin" /> : null}
               Hapus akun
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        open={pelanggaranTarget !== null}
+        onOpenChange={(terbuka) => {
+          if (!terbuka) setPelanggaranTarget(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Catat pelanggaran WhatsApp?</AlertDialogTitle>
+            <AlertDialogDescription>
+              <strong className="text-navy">{pelanggaranTarget?.nama.toUpperCase()}</strong> akan
+              masuk daftar hitam karena memblokir nomor admin/CS atau keluar dari grup WhatsApp
+              PINDAI. Status anggota dicabut dan pengajuan baru ditolak sampai blacklist dicabut.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Batal</AlertDialogCancel>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                if (pelanggaranTarget !== null) void catatPelanggaran(pelanggaranTarget);
+              }}
+            >
+              Catat pelanggaran
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

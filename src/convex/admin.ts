@@ -240,6 +240,8 @@ export const daftarPlafonPeminjam = query({
       anggotaAktif: boolean;
       /** Sudah bergabung grup WhatsApp PINDAI. */
       grupWhatsappGabung: boolean;
+      /** Nasabah masuk blacklist (pelanggaran aturan keanggotaan). */
+      blacklistAktif: boolean;
     }> = [];
     for (const id of idNasabah) {
       // Dibaca dari peta yang sudah dimuat di atas: menambah seluruh akun
@@ -338,6 +340,7 @@ export const daftarPlafonPeminjam = query({
         notifTagihanAktif: pengingatTagihanAktif(notifWhatsapp, notifEmail),
         anggotaAktif: user.anggotaAktif === true,
         grupWhatsappGabung: user.grupWhatsappGabung === true,
+        blacklistAktif: user.blacklistAktif === true,
       });
     }
     hasil.sort((a, b) => b.jumlahPengajuan - a.jumlahPengajuan || a.nama.localeCompare(b.nama));
@@ -456,6 +459,104 @@ export const setAnggota = mutation({
     return { ok: true, anggotaAktif: anggota };
   },
 });
+
+
+/**
+ * Catat pelanggaran aturan keanggotaan: nasabah MEMBLOKIR nomor admin/CS atau
+ * KELUAR dari grup WhatsApp PINDAI.
+ *
+ * Akibatnya langsung: status anggota dicabut, nasabah masuk BLACKLIST
+ * (`blacklistAktif`), dan denda pelanggaran dicatat (`dendaPelanggaran`,
+ * nominal mengikuti keputusan admin; 0 = dicatat tanpa denda tunai).
+ * Selama blacklist aktif, pengajuan baru ditolak di server (lihat
+ * `loans.ajukanPinjamanInti` / `kredit.ajukanKreditBarang`).
+ */
+export const catatPelanggaranWa = mutation({
+  args: {
+    userId: v.id("users"),
+    /** "blokir_admin" | "keluar_grup" | "lainnya" */
+    jenis: v.union(
+      v.literal("blokir_admin"),
+      v.literal("keluar_grup"),
+      v.literal("lainnya"),
+    ),
+    /** Nominal denda (rupiah). Kosong/0 = dicatat tanpa denda tunai. */
+    denda: v.optional(v.number()),
+    catatan: v.optional(v.string()),
+  },
+  handler: async (ctx, { userId, jenis, denda, catatan }) => {
+    const { userId: adminId, user: admin } = await requireAdmin(ctx);
+    const target = await ctx.db.get(userId);
+    if (target === null) throw new Error("Pengguna tidak ditemukan.");
+    if (target.role === ROLES.ADMIN) {
+      throw new Error("Pelanggaran tidak berlaku untuk akun tim (admin).");
+    }
+    const nominal = denda !== undefined && Number.isFinite(denda) && denda > 0
+      ? Math.round(denda)
+      : 0;
+    const alasan =
+      jenis === "blokir_admin"
+        ? "Memblokir nomor admin/CS PINDAI"
+        : jenis === "keluar_grup"
+          ? "Keluar dari grup WhatsApp PINDAI"
+          : "Pelanggaran aturan keanggotaan";
+    const sekarang = Date.now();
+    const dendaLama = target.dendaPelanggaran ?? 0;
+    await ctx.db.patch(userId, {
+      blacklistAktif: true,
+      blacklistSejak: sekarang,
+      blacklistAlasan: alasan,
+      dendaPelanggaran: dendaLama + nominal,
+      anggotaAktif: undefined,
+      anggotaSejak: undefined,
+      grupWhatsappGabung: false,
+    });
+    await audit(
+      ctx,
+      adminId,
+      admin.email ?? admin.name ?? "admin",
+      `Pelanggaran WA nasabah ${target.email ?? target.name ?? userId}: ${alasan}` +
+        `${nominal > 0 ? ` - denda ${nominal}` : " - tanpa denda tunai"}` +
+        `${catatan?.trim() ? ` - ${catatan.trim()}` : ""}`,
+    );
+    return { ok: true, blacklistAktif: true, dendaPelanggaran: dendaLama + nominal };
+  },
+});
+
+
+/**
+ * Cabut BLACKLIST nasabah (pulihkan hak pengajuan). Status anggota TIDAK
+ * otomatis dikembalikan - admin mengaktifkannya lagi lewat `setAnggota`
+ * setelah nasabah menunaikan syarat.
+ */
+export const cabutBlacklist = mutation({
+  args: {
+    userId: v.id("users"),
+    alasan: v.optional(v.string()),
+  },
+  handler: async (ctx, { userId, alasan }) => {
+    const { userId: adminId, user: admin } = await requireAdmin(ctx);
+    const target = await ctx.db.get(userId);
+    if (target === null) throw new Error("Pengguna tidak ditemukan.");
+    const dendaLama = target.dendaPelanggaran ?? 0;
+    await ctx.db.patch(userId, {
+      blacklistAktif: undefined,
+      blacklistSejak: undefined,
+      blacklistAlasan: undefined,
+    });
+    await audit(
+      ctx,
+      adminId,
+      admin.email ?? admin.name ?? "admin",
+      `Blacklist nasabah ${target.email ?? target.name ?? userId} dicabut` +
+        `${dendaLama > 0 ? ` (denda tercatat ${dendaLama})` : ""}` +
+        `${alasan?.trim() ? ` - ${alasan.trim()}` : ""}`,
+    );
+    return { ok: true, blacklistAktif: false };
+  },
+});
+
+
 
 
 /**
