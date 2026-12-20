@@ -46,7 +46,17 @@ async function buatSesi(
   opsi: Parameters<typeof buatSesiDasar>[2],
 ): ReturnType<typeof buatSesiDasar> {
   const sesi = await buatSesiDasar(t, nama, opsi);
-  if (opsi.role === "peminjam") await seedKycTerverifikasiEmail(t, opsi.email);
+  if (opsi.role === "peminjam") {
+    await seedKycTerverifikasiEmail(t, opsi.email);
+    // Kredit Barang menuntut Anggota + grup WA (syarat aktivasi).
+    await t.run(async (ctx) => {
+      const users = await ctx.db.query("users").collect();
+      const user = users.find((row) => row.email === opsi.email);
+      if (user !== undefined) {
+        await ctx.db.patch(user._id, { anggotaAktif: true, grupWhatsappGabung: true });
+      }
+    });
+  }
   return sesi;
 }
 

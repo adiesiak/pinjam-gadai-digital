@@ -1526,6 +1526,10 @@ describe("gerbang KYC pada pengajuan finansial", () => {
       email,
       role: "peminjam",
     });
+    // Kredit Barang menuntut Anggota + grup WA (syarat aktivasi).
+    await t.run(async (ctx) => {
+      await ctx.db.patch(userId, { anggotaAktif: true, grupWhatsappGabung: true });
+    });
     await sesi.mutation(api.lokasi.catatLokasi, { ...TITIK, sumber: "web" });
     return { sesi, userId };
   }

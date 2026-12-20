@@ -43,7 +43,13 @@ async function siapkanPengguna(
   opsi: Parameters<typeof siapkanPenggunaDasar>[2],
 ): ReturnType<typeof siapkanPenggunaDasar> {
   const hasil = await siapkanPenggunaDasar(t, nama, opsi);
-  if (opsi.role === "peminjam") await seedKycTerverifikasi(t, hasil.userId);
+  if (opsi.role === "peminjam") {
+    await seedKycTerverifikasi(t, hasil.userId);
+    // Kredit Barang menuntut Anggota + grup WA (syarat aktivasi).
+    await t.run(async (ctx) => {
+      await ctx.db.patch(hasil.userId, { anggotaAktif: true, grupWhatsappGabung: true });
+    });
+  }
   return hasil;
 }
 

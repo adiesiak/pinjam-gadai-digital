@@ -1058,12 +1058,12 @@ function KerangkaHalaman({
             <p
               className={`text-xs font-semibold uppercase tracking-[0.16em] ${syariah ? "text-amber-800" : "text-primary"}`}
             >
-              {syariah ? "Pembiayaan syariah" : "Pembiayaan konvensional"}
+              {syariah ? "Pembiayaan syariah" : "Pembiayaan konvensional (non-syariah)"}
             </p>
             <h1 className="mt-3 max-w-3xl text-3xl font-semibold leading-tight tracking-tight text-navy sm:text-4xl">
               {syariah
                 ? "Akad yang jelas, dengan margin dan ujrah yang disepakati."
-                : "Biaya pinjaman yang terbaca sebelum Anda menandatangani."}
+                : "Pinjaman Pribadi dan Pinjaman Konvensional, biayanya terbaca sebelum tanda tangan."}
             </h1>
             <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-700 sm:text-base">
               {syariah
@@ -1250,6 +1250,29 @@ function KerangkaHalaman({
                   admin cicilan yang dibayar bersama cicilan.
                 </p>
                 <TabelTarifBulanan tarif={tarifBulanan} />
+
+                {/* Pinjaman Konvensional: nama produk untuk skema bulanan -
+                    sama dengan yang tampil di aplikasi Android. Di aplikasi
+                    Pinjaman Pribadi = harian, Pinjaman Konvensional = bulanan. */}
+                <div className="mt-8 rounded-xl border border-border bg-white p-4">
+                  <h4 className="text-sm font-semibold text-slate-900">
+                    Pinjaman Konvensional
+                  </h4>
+                  <p className="mt-1 text-xs leading-5 text-slate-600">
+                    Nama produk untuk cicilan bulanan (1, 3, 6, 9, atau 12
+                    bulan) dengan bunga flat per bulan di atas. Di aplikasi
+                    PINDAI, Pinjaman Pribadi adalah pinjaman harian, sedangkan
+                    Pinjaman Konvensional adalah pinjaman tunai bulanan ini.
+                  </p>
+                  <ul className="mt-2 space-y-1 text-xs leading-5 text-slate-600">
+                    <li>· Khusus Anggota PINDAI - diaktifkan petugas.</li>
+                    <li>· Wajib masuk grup WhatsApp PINDAI.</li>
+                    <li>
+                      · Perlu kartu keluarga, bukti domisili, dan penitipan
+                      kartu ATM fisik (nomor tanda terima; PIN tidak diminta).
+                    </li>
+                  </ul>
+                </div>
 
                 <div className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 text-xs leading-6 text-emerald-950">
                   <p className="flex items-start gap-2">

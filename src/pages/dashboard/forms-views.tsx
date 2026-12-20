@@ -973,6 +973,24 @@ export function LoanForm({
         return;
       }
     }
+    // Syarat aktivasi Pinjaman Konvensional (skema bulanan): Anggota PINDAI +
+    // grup WhatsApp + jaminan lengkap untuk SEMUA tenor. Server menegakkan
+    // hal yang sama (`loans.createLoanApplication`); dicek di sini supaya
+    // nasabah tidak mengisi panjang lalu ditolak.
+    if (skema === "bulanan") {
+      if (kycQuery?.anggotaAktif !== true) {
+        setError(
+          "Pinjaman Konvensional hanya untuk Anggota PINDAI. Hubungi petugas untuk mengaktifkan keanggotaan.",
+        );
+        return;
+      }
+      if (kycQuery?.grupWhatsappGabung !== true) {
+        setError(
+          "Masuk grup WhatsApp PINDAI lebih dulu — syarat aktivasi Pinjaman Konvensional.",
+        );
+        return;
+      }
+    }
     // Tombol kirim sekaligus mengambil titik GPS: yang terkirim adalah lokasi
     // saat mengirim, bukan titik lama saat formulir baru dibuka. Bila GPS gagal
     // tetapi titik lama sudah ada, pengajuan tetap boleh lanjut.
@@ -1163,6 +1181,34 @@ export function LoanForm({
             </button>
           ))}
         </div>
+        {/* Syarat aktivasi Pinjaman Konvensional (skema bulanan): Anggota
+            PINDAI + grup WhatsApp. Server menegakkannya; ditampilkan lebih
+            dulu supaya nasabah tahu sebelum mengisi formulir panjang. */}
+        {bulanan && (
+          <div
+            className={`mt-3 rounded-xl border p-3 text-xs leading-5 ${
+              kycQuery?.anggotaAktif === true && kycQuery?.grupWhatsappGabung === true
+                ? "border-emerald-200 bg-emerald-50/60 text-emerald-900"
+                : "border-amber-200 bg-amber-50/70 text-amber-950"
+            }`}
+          >
+            <p className="font-semibold">Syarat Pinjaman Konvensional</p>
+            <ul className="mt-1 space-y-0.5">
+              <li>
+                {kycQuery?.anggotaAktif === true ? "✓" : "·"} Anggota PINDAI
+              </li>
+              <li>
+                {kycQuery?.grupWhatsappGabung === true ? "✓" : "·"} Sudah masuk grup WhatsApp
+              </li>
+              <li>· Kartu keluarga, bukti domisili, dan penitipan kartu ATM (semua tenor)</li>
+            </ul>
+            {!(kycQuery?.anggotaAktif === true && kycQuery?.grupWhatsappGabung === true) && (
+              <p className="mt-1.5">
+                Hubungi petugas PINDAI untuk mengaktifkan keanggotaan dan diundang ke grup WhatsApp.
+              </p>
+            )}
+          </div>
+        )}
         {/* Penggeser hanya muncul saat memang ada sisa: batas atas yang dicetak
             belum pernah lebih tinggi dari yang diterima server, dan keadaan
             "sisa habis" dijelaskan sebagai kalimat, bukan rentang palsu. */}

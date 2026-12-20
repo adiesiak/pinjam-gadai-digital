@@ -1005,6 +1005,10 @@ describe("pratinjau Super Admin — jejak nasabah tidak terkotori", () => {
       }),
     );
     await seedKycTerverifikasi(t, uji.userId);
+    // Kredit Barang menuntut Anggota + grup WA (syarat aktivasi).
+    await t.run(async (ctx) => {
+      await ctx.db.patch(uji.userId, { anggotaAktif: true, grupWhatsappGabung: true });
+    });
 
     const tiket = await admin.sesi.mutation(api.pratinjau.mintaTiket, {
       targetId: uji.userId,
@@ -1055,6 +1059,10 @@ describe("pratinjau Super Admin — jejak nasabah tidak terkotori", () => {
       }),
     );
     await seedKycTerverifikasi(t, uji.userId);
+    // Kredit Barang menuntut Anggota + grup WA (syarat aktivasi).
+    await t.run(async (ctx) => {
+      await ctx.db.patch(uji.userId, { anggotaAktif: true, grupWhatsappGabung: true });
+    });
 
     const tiket = await admin.sesi.mutation(api.pratinjau.mintaTiket, {
       targetId: uji.userId,

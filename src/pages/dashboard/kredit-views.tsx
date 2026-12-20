@@ -179,6 +179,18 @@ export function KreditBarangForm({
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
+    // Syarat aktivasi Kredit Barang: Anggota PINDAI + grup WhatsApp. Server
+    // menegakkannya di `kredit.ajukanKreditBarang`; dicek di sini lebih dulu.
+    if (kycQuery?.anggotaAktif !== true) {
+      setError(
+        "Kredit Barang hanya untuk Anggota PINDAI. Hubungi petugas untuk mengaktifkan keanggotaan.",
+      );
+      return;
+    }
+    if (kycQuery?.grupWhatsappGabung !== true) {
+      setError("Masuk grup WhatsApp PINDAI lebih dulu — syarat aktivasi Kredit Barang.");
+      return;
+    }
     if (namaBarang.trim().length < 3) {
       setError("Nama barang wajib diisi (minimal 3 karakter).");
       return;
@@ -269,6 +281,25 @@ export function KreditBarangForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
+      {/* Syarat aktivasi Kredit Barang — sama dengan Pinjaman Konvensional. */}
+      <div
+        className={`rounded-xl border p-3 text-xs leading-5 ${
+          kycQuery?.anggotaAktif === true && kycQuery?.grupWhatsappGabung === true
+            ? "border-emerald-200 bg-emerald-50/60 text-emerald-900"
+            : "border-amber-200 bg-amber-50/70 text-amber-950"
+        }`}
+      >
+        <p className="font-semibold">Syarat aktivasi Kredit Barang</p>
+        <ul className="mt-1 space-y-0.5">
+          <li>{kycQuery?.anggotaAktif === true ? "✓" : "·"} Anggota PINDAI</li>
+          <li>{kycQuery?.grupWhatsappGabung === true ? "✓" : "·"} Sudah masuk grup WhatsApp</li>
+        </ul>
+        {!(kycQuery?.anggotaAktif === true && kycQuery?.grupWhatsappGabung === true) && (
+          <p className="mt-1.5">
+            Hubungi petugas PINDAI untuk mengaktifkan keanggotaan dan diundang ke grup WhatsApp.
+          </p>
+        )}
+      </div>
       {/* Identitas sudah diperiksa petugas: bagian data pemohon yang bisa
           dipakai ulang tidak ditanyakan lagi — bukti & ringkasannya justru
           ditampilkan di sini, supaya tidak ada yang tersembunyi diam-diam. */}

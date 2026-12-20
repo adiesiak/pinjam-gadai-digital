@@ -20,7 +20,20 @@ async function buatSesi(
   opsi: Parameters<typeof buatSesiDasar>[2],
 ): ReturnType<typeof buatSesiDasar> {
   const sesi = await buatSesiDasar(t, nama, opsi);
-  if (opsi.role === "peminjam") await seedKycTerverifikasiEmail(t, opsi.email);
+  if (opsi.role === "peminjam") {
+    await seedKycTerverifikasiEmail(t, opsi.email);
+    // Kredit Barang menuntut Anggota PINDAI + grup WhatsApp (syarat aktivasi
+    // sama dengan Pinjaman Konvensional). Tes memakai peminjam yang siap.
+    await t.run(async (ctx) => {
+      const users = await ctx.db.query("users").collect();
+      const user = users.find((row) => row.email === opsi.email);
+      if (user === undefined) throw new Error("Pengguna uji tidak ditemukan.");
+      await ctx.db.patch(user._id, {
+        anggotaAktif: true,
+        grupWhatsappGabung: true,
+      });
+    });
+  }
   return sesi;
 }
 
