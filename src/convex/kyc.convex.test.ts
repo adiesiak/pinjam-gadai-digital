@@ -611,11 +611,21 @@ describe("alur KYC mandiri", () => {
     expect(detail?.aturanTerverifikasi?.versi).toBe(VERSI_ATURAN_KYC);
     expect(detail?.aturanUsang).toBe(false);
     expect(detail?.keteranganAturanUsang).toBeNull();
-    expect(detail?.berkas.map((b) => b.slot)).toEqual(["ktp", "selfie", "bukti"]);
-    expect(detail?.berkas.every((b) => b.ada && b.jenis === "png" && (b.ukuranByte ?? 0) > 0)).toBe(
-      true,
-    );
-    expect(detail?.berkas.every((b) => (b.sidikJari ?? "").length >= 43)).toBe(true);
+    expect(detail?.berkas.map((b) => b.slot)).toEqual([
+      "ktp",
+      "selfie",
+      "bukti",
+      "kk",
+      "domisili",
+    ]);
+    // Tiga berkas wajib punya isi terperiksa; kk/domisili opsional (belum diunggah
+    // di alur KYC biasa, baru diisi untuk aktivasi Pinjaman Konvensional).
+    expect(
+      detail?.berkas
+        .filter((b) => b.slot === "ktp" || b.slot === "selfie" || b.slot === "bukti")
+        .every((b) => b.ada && b.jenis === "png" && (b.ukuranByte ?? 0) > 0),
+    ).toBe(true);
+    expect(detail?.berkas.every((b) => b.slot === "kk" || b.slot === "domisili" || (b.sidikJari ?? "").length >= 43)).toBe(true);
     // Riwayat mencatat dasar aturannya, bukan hanya pelaku & waktunya.
     expect(detail?.riwayat.every((r) => r.versiAturan === VERSI_ATURAN_KYC)).toBe(true);
   });
@@ -1432,9 +1442,21 @@ describe("konsol pemeriksaan KYC di panel petugas", () => {
     expect(detail.ketidaksesuaian.lunak).toEqual([]);
 
     // Keadaan tiap dokumen + metadata yang dibaca dari ISI berkas.
-    expect(detail.berkas.map((b) => b.slot)).toEqual(["ktp", "selfie", "bukti"]);
-    expect(detail.berkas.map((b) => b.statusDokumen)).toEqual(["siap", "siap", "siap"]);
-    expect(detail.berkas.map((b) => b.dipakaiAkunLain)).toEqual([0, 0, 0]);
+    expect(detail.berkas.map((b) => b.slot)).toEqual([
+      "ktp",
+      "selfie",
+      "bukti",
+      "kk",
+      "domisili",
+    ]);
+    expect(detail.berkas.map((b) => b.statusDokumen)).toEqual([
+      "siap",
+      "siap",
+      "siap",
+      "belum_diunggah",
+      "belum_diunggah",
+    ]);
+    expect(detail.berkas.map((b) => b.dipakaiAkunLain)).toEqual([0, 0, 0, 0, 0]);
     const ktp = detail.berkas[0];
     expect(ktp).toMatchObject({ jenis: "png", lebar: 800, tinggi: 600, aturanUsang: false });
     expect(ktp?.ukuranByte ?? 0).toBeGreaterThan(0);

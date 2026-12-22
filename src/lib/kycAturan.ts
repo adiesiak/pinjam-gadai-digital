@@ -35,7 +35,7 @@ import { GAMBAR_DITERIMA, MAX_FILE_BYTES } from "./kyc";
 export const VERSI_ATURAN_KYC = "kyc-aturan-2026-10";
 
 /** Slot berkas KYC yang diperiksa dan disimpan privat. */
-export type SlotBerkasAturan = "ktp" | "selfie" | "bukti";
+export type SlotBerkasAturan = "ktp" | "selfie" | "bukti" | "kk" | "domisili";
 
 /** Isi aturan verifikasi yang berlaku — dipakai petugas & dokumentasi. */
 export type AturanVerifikasi = {

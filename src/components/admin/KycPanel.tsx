@@ -940,7 +940,11 @@ function KycDokumenRingkas({ detail }: { detail: DetailKycTampil }) {
         ? detail.url.ktp
         : meta.slot === "selfie"
           ? detail.url.selfie
-          : detail.url.buktiPenghasilan;
+          : meta.slot === "bukti"
+            ? detail.url.buktiPenghasilan
+            : meta.slot === "kk"
+              ? detail.url.dokKartuKeluarga
+              : detail.url.dokBuktiDomisili;
     const bukti: BuktiTampil = {
       id: meta.slot,
       label: meta.label,

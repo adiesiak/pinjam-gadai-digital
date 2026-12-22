@@ -2083,6 +2083,8 @@ export const detailKycAdmin = query({
             ["ktp", "Foto KTP", row.ktpId ?? null],
             ["selfie", "Selfie dengan KTP", row.selfieKtpId ?? null],
             ["bukti", "Bukti penghasilan", row.buktiPenghasilanId ?? null],
+            ["kk", "Kartu Keluarga", row.dokKartuKeluargaId ?? null],
+            ["domisili", "Bukti domisili", row.dokBuktiDomisiliId ?? null],
           ] as Array<[SlotBerkasAturan, string, Id<"_storage"> | null]>
         ).map(async ([slot, label, id]) => {
           if (id === null) {
@@ -2172,7 +2174,18 @@ export const detailKycAdmin = query({
        */
       keputusanOtomatis:
         keputusanOtomatis === null ? null : proyeksiKeputusanOtomatis(keputusanOtomatis),
-      url: { ktp, selfie, buktiPenghasilan: bukti },
+      url: {
+        ktp,
+        selfie,
+        buktiPenghasilan: bukti,
+        dokKartuKeluarga: dokKeluarga,
+        dokBuktiDomisili: dokDomisili,
+      },
+      /** Dokumen aktivasi Pinjaman Konvensional — untuk petugas. */
+      dokumenKonvensional: {
+        atmDititipkan: row.atmDititipkan === true,
+        nomorTandaTerimaAtm: row.nomorTandaTerimaAtm ?? "",
+      },
       // Lihat catatan yang sama di `kycSaya`: pemecah seri `_creationTime`
       // menjaga urutan "terbaru dulu" tetap pasti di panel petugas.
       riwayat: riwayat
