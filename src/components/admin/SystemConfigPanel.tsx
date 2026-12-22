@@ -522,6 +522,15 @@ export function SystemConfigPanel() {
                   hint="Dihitung dari pokok per hari terlambat; total dibatasi 100%."
                   withHint
                 />
+                <RpInput
+                  id="cfg-denda-pelanggaran-wa"
+                  label="Denda Pelanggaran WA (Rp)"
+                  value={form.dendaPelanggaranWa}
+                  min={0}
+                  max={10_000_000}
+                  onChange={(v) => upd("dendaPelanggaranWa", v)}
+                  hint="Dikenakan saat nasabah memblokir nomor admin/CS atau keluar grup WhatsApp. 0 = dicatat tanpa denda."
+                />
                 <SuffixInput
                   id="cfg-ltv"
                   label="LTV Gadai (%)"

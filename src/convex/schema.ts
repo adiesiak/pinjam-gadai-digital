@@ -1523,6 +1523,8 @@ const schema = defineSchema(
       biayaEkspresTier3: v.optional(v.number()),
       /** Denda keterlambatan per hari (% dari pokok); total dibatasi 100%. */
       persenDendaKeterlambatan: v.optional(v.number()),
+      /** Denda pelanggaran keanggotaan (nominal tetap, rupiah) — blokir admin/keluar grup WA. */
+      dendaPelanggaranWa: v.optional(v.number()),
       /** Persentase biaya admin & platform saat integrasi pinjaman lama ke ledger. */
       persenBiayaIntegrasi: v.optional(v.number()),
       /**

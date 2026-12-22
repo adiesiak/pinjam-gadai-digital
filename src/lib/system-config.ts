@@ -170,6 +170,15 @@ export type SystemConfig = {
    */
   persenDendaKeterlambatan: number;
   /**
+   * DENDA PELANGGARAN KEANGGOTAAN (rupiah, nominal tetap).
+   *
+   * Dikenakan saat nasabah melanggar aturan keanggotaan — memblokir nomor
+   * admin/CS PINDAI atau keluar dari grup WhatsApp (lihat
+   * `admin.catatPelanggaranWa`). Nominal ini dipakai bila admin tidak mengisi
+   * denda lain; `0` berarti pelanggaran dicatat tanpa denda tunai.
+   */
+  dendaPelanggaranWa: number;
+  /**
    * Persentase biaya admin & platform yang diakui saat integrasi pinjaman
    * lama ke ledger internal (panel Ledger admin). Bukan biaya pinjaman baru Ã¢â‚¬â€
    * hanya dipakai untuk membukukan pinjaman warisan yang belum tercatat.
@@ -289,6 +298,8 @@ export const DEFAULT_CONFIG: SystemConfig = {
   biayaEkspresTier2: 7_500,
   biayaEkspresTier3: 10_000,
   persenDendaKeterlambatan: 2,
+  /** Denda pelanggaran keanggotaan bawaan (nominal tetap, rupiah). */
+  dendaPelanggaranWa: 50_000,
   // Tarif bulanan bawaan = angka yang sudah dipakai mesin sebelum bisa diatur.
   persenBungaBulanan1: TARIF_BULANAN_DEFAULT.persenBungaBulanan1,
   persenBungaBulanan3: TARIF_BULANAN_DEFAULT.persenBungaBulanan3,

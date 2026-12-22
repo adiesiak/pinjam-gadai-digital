@@ -491,9 +491,13 @@ export const catatPelanggaranWa = mutation({
     if (target.role === ROLES.ADMIN) {
       throw new Error("Pelanggaran tidak berlaku untuk akun tim (admin).");
     }
-    const nominal = denda !== undefined && Number.isFinite(denda) && denda > 0
-      ? Math.round(denda)
-      : 0;
+    // Nominal: yang diketik admin dipakai apa adanya; bila tidak diisi, pakai
+    // denda pelanggaran bawaan dari konfigurasi sistem (`dendaPelanggaranWa`).
+    const dendaBawaan = (await getConfig(ctx)).dendaPelanggaranWa;
+    const nominal =
+      denda !== undefined && Number.isFinite(denda) && denda > 0
+        ? Math.round(denda)
+        : Math.max(0, Math.round(dendaBawaan));
     const alasan =
       jenis === "blokir_admin"
         ? "Memblokir nomor admin/CS PINDAI"

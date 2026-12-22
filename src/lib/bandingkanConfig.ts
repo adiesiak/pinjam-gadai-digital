@@ -36,6 +36,7 @@ export const LABEL_CONFIG: Record<string, string> = {
   persenBiayaLayananBulanan: "Biaya layanan bulanan di muka (%)",
   persenBiayaAdminCicilanBulanan: "Biaya admin cicilan bulanan (%)",
   persenDendaKeterlambatan: "Denda keterlambatan (% per hari)",
+  dendaPelanggaranWa: "Denda pelanggaran WA (Rp)",
   persenBiayaIntegrasi: "Biaya integrasi pinjaman lama (%)",
   persenMarginSyariah: "Margin Murabahah syariah (%)",
   persenNisbahPendanaSyariah: "Nisbah pendana syariah (%)",

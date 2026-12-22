@@ -146,6 +146,8 @@ export async function getConfig(ctx: QueryCtx): Promise<SystemConfig> {
     biayaEkspresTier3: row.biayaEkspresTier3 ?? DEFAULT_CONFIG.biayaEkspresTier3,
     persenDendaKeterlambatan:
       row.persenDendaKeterlambatan ?? DEFAULT_CONFIG.persenDendaKeterlambatan,
+    dendaPelanggaranWa:
+      row.dendaPelanggaranWa ?? DEFAULT_CONFIG.dendaPelanggaranWa,
     persenBiayaIntegrasi:
       row.persenBiayaIntegrasi ?? DEFAULT_CONFIG.persenBiayaIntegrasi,
     maxLtvPersen: row.maxLtvPersen ?? DEFAULT_CONFIG.maxLtvPersen,
@@ -350,6 +352,7 @@ export const getKetentuanBiaya = query({
       persenAdmin: cfg.persenAdmin,
       persenPlatform: cfg.persenPlatform,
       persenDendaKeterlambatan: cfg.persenDendaKeterlambatan,
+      dendaPelanggaranWa: cfg.dendaPelanggaranWa,
       maksDendaPersen: LATE_FEE_POLICY.maxPercent,
       // Tarif potongan di muka yang dipakai mesin harga. Dikirim sebagai satu
       // objek supaya landing page dan formulir memakai angka yang SAMA dengan
@@ -556,6 +559,9 @@ async function bersihkanConfigMasuk(
     input.persenBiayaIntegrasi < 0
   ) {
     throw new Error("Persentase biaya/bunga tidak boleh negatif.");
+  }
+  if (input.dendaPelanggaranWa !== undefined && (input.dendaPelanggaranWa < 0 || !Number.isFinite(input.dendaPelanggaranWa))) {
+    throw new Error("Denda pelanggaran WA tidak boleh negatif.");
   }
   if (input.persenDendaKeterlambatan > 100) {
     throw new Error("Denda keterlambatan tidak boleh lebih dari 100% per hari.");
@@ -820,6 +826,8 @@ export const saveConfig = mutation({
     biayaEkspresTier2: v.number(),
     biayaEkspresTier3: v.number(),
     persenDendaKeterlambatan: v.number(),
+    /** Opsional (pemanggil lama tidak mengirim): nominal denda pelanggaran WA. */
+    dendaPelanggaranWa: v.optional(v.number()),
     persenBiayaIntegrasi: v.number(),
     /** Opsional: pemanggil lama tidak mengirimnya — nilai berlaku dipertahankan. */
     persenBungaBulanan1: v.optional(v.number()),
@@ -891,6 +899,7 @@ export const saveConfig = mutation({
       biayaEkspresTier2: args.biayaEkspresTier2,
       biayaEkspresTier3: args.biayaEkspresTier3,
       persenDendaKeterlambatan: args.persenDendaKeterlambatan,
+      dendaPelanggaranWa: args.dendaPelanggaranWa ?? prev.dendaPelanggaranWa,
       persenBiayaIntegrasi: args.persenBiayaIntegrasi,
       persenBungaBulanan1: args.persenBungaBulanan1 ?? prev.persenBungaBulanan1,
       persenBungaBulanan3: args.persenBungaBulanan3 ?? prev.persenBungaBulanan3,
