@@ -441,6 +441,32 @@ export const setAnggota = mutation({
     }
 
     const sebelumnya = target.anggotaAktif === true;
+
+    // Aktivasi ANGGOTA = keputusan atas dokumen aktivasi Pinjaman Konvensional.
+    // Dokumen (Kartu Keluarga, bukti domisili, penitipan kartu ATM) diunggah
+    // nasabah di modul KYC; petugas memeriksanya SEBELUM mengaktifkan anggota —
+    // bukan meminta unggah ulang di formulir pinjaman.
+    if (anggota) {
+      const kyc = await ctx.db
+        .query("kycProfil")
+        .withIndex("by_user", (q) => q.eq("userId", userId))
+        .first();
+      if (kyc === null) {
+        throw new Error(
+          "Nasabah belum mengisi KYC. Dokumen aktivasi (Kartu Keluarga, bukti domisili, kartu ATM) diunggah di KYC lebih dulu.",
+        );
+      }
+      const kurang: string[] = [];
+      if (kyc.dokKartuKeluargaId === undefined) kurang.push("Kartu Keluarga");
+      if (kyc.dokBuktiDomisiliId === undefined) kurang.push("bukti domisili");
+      if (kyc.atmDititipkan !== true) kurang.push("penitipan kartu ATM");
+      if (kurang.length > 0) {
+        throw new Error(
+          `Belum bisa mengaktifkan anggota — dokumen aktivasi belum lengkap di KYC: ${kurang.join(", ")}.`,
+        );
+      }
+    }
+
     await ctx.db.patch(userId, {
       anggotaAktif: anggota ? true : undefined,
       anggotaSejak: anggota ? Date.now() : undefined,

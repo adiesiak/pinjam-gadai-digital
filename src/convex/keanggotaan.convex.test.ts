@@ -104,6 +104,61 @@ describe("syarat Anggota + grup WhatsApp", () => {
   });
 });
 
+describe("aktivasi anggota menuntut dokumen KYC", () => {
+  it("setAnggota ditolak bila dokumen aktivasi (KK/domisili/ATM) belum ada di KYC", async () => {
+    const t = convexTest(schema, modules);
+    const admin = await buatAdmin(t, "admin-anggota@pindai.test");
+    await peminjam(t, "anggota-tanpa-dok@pindai.test");
+    const target = await t.run(async (ctx) => {
+      const users = await ctx.db.query("users").collect();
+      return users.find((row) => row.email === "anggota-tanpa-dok@pindai.test")!;
+    });
+
+    await expect(
+      admin.mutation(api.admin.setAnggota, {
+        userId: target._id,
+        anggota: true,
+        grupWhatsappGabung: true,
+      }),
+    ).rejects.toThrow(/dokumen aktivasi belum lengkap di KYC/i);
+  });
+
+  it("setAnggota berhasil bila KK, domisili, dan penitipan ATM sudah di KYC", async () => {
+    const t = convexTest(schema, modules);
+    const admin = await buatAdmin(t, "admin-anggota2@pindai.test");
+    await peminjam(t, "anggota-lengkap@pindai.test");
+    const target = await t.run(async (ctx) => {
+      const users = await ctx.db.query("users").collect();
+      return users.find((row) => row.email === "anggota-lengkap@pindai.test")!;
+    });
+    const kk = await simpanBerkasUji(t, "kk-anggota");
+    const domisili = await simpanBerkasUji(t, "domisili-anggota");
+    await t.run(async (ctx) => {
+      const kyc = await ctx.db
+        .query("kycProfil")
+        .withIndex("by_user", (q) => q.eq("userId", target._id))
+        .first();
+      if (kyc === null) throw new Error("kycProfil uji tidak ditemukan.");
+      await ctx.db.patch(kyc._id, {
+        dokKartuKeluargaId: kk,
+        dokBuktiDomisiliId: domisili,
+        atmDititipkan: true,
+        nomorTandaTerimaAtm: "ATM/2026/0142",
+      });
+    });
+
+    await admin.mutation(api.admin.setAnggota, {
+      userId: target._id,
+      anggota: true,
+      grupWhatsappGabung: true,
+    });
+
+    const sesudah = await t.run((ctx) => ctx.db.get(target._id));
+    expect(sesudah?.anggotaAktif).toBe(true);
+    expect(sesudah?.grupWhatsappGabung).toBe(true);
+  });
+});
+
 describe("blacklist & pelanggaran WA", () => {
   it("catatPelanggaranWa memasang blacklist dan mencatat denda", async () => {
     const t = convexTest(schema, modules);
