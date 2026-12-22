@@ -761,6 +761,12 @@ export const kycSaya = query({
           hubunganKontakDarurat: "",
         },
         dokumen: { ktpId: null, selfieKtpId: null, buktiPenghasilanId: null },
+        dokumenKonvensional: {
+          dokKartuKeluargaId: null,
+          dokBuktiDomisiliId: null,
+          atmDititipkan: false,
+          nomorTandaTerimaAtm: "",
+        },
         // Belum ada baris = belum ada berkas, jadi belum ada waktu unggah.
         diunggahDokumen: { ktp: null, selfie: null, buktiPenghasilan: null },
         url: { ktp: null, selfie: null, buktiPenghasilan: null },
@@ -792,10 +798,12 @@ export const kycSaya = query({
 
     // Tautan berumur pendek, bukan URL penyimpanan permanen: dokumen ini
     // identitas pribadi dan tidak boleh tetap hidup setelah sesi pemiliknya.
-    const [ktp, selfie, bukti] = await Promise.all([
+    const [ktp, selfie, bukti, dokKeluarga, dokDomisili] = await Promise.all([
       tautanBerkas(row.ktpId),
       tautanBerkas(row.selfieKtpId),
       tautanBerkas(row.buktiPenghasilanId),
+      tautanBerkas(row.dokKartuKeluargaId),
+      tautanBerkas(row.dokBuktiDomisiliId),
     ]);
     // Waktu unggah asli tiap dokumen. Formulir pengajuan memakainya untuk
     // memperingatkan dokumen yang lewat masa berlaku SEBELUM formulir diisi
@@ -857,13 +865,26 @@ export const kycSaya = query({
         selfieKtpId: row.selfieKtpId ?? null,
         buktiPenghasilanId: row.buktiPenghasilanId ?? null,
       },
+      /** Dokumen aktivasi Pinjaman Konvensional ? diunggah di KYC. */
+      dokumenKonvensional: {
+        dokKartuKeluargaId: row.dokKartuKeluargaId ?? null,
+        dokBuktiDomisiliId: row.dokBuktiDomisiliId ?? null,
+        atmDititipkan: row.atmDititipkan === true,
+        nomorTandaTerimaAtm: row.nomorTandaTerimaAtm ?? "",
+      },
       /** Waktu unggah berkas (epoch ms) — dasar masa berlaku di `lib/masaBerlakuDokumen`. */
       diunggahDokumen: {
         ktp: unggahKtp,
         selfie: unggahSelfie,
         buktiPenghasilan: unggahBukti,
       },
-      url: { ktp, selfie, buktiPenghasilan: bukti },
+      url: {
+        ktp,
+        selfie,
+        buktiPenghasilan: bukti,
+        dokKartuKeluarga: dokKeluarga,
+        dokBuktiDomisili: dokDomisili,
+      },
       kekurangan: kekuranganKyc(r),
       lengkap: lengkapKyc(r),
       /**
@@ -1159,6 +1180,11 @@ export const argsProgresKyc = {
     ktpId: v.optional(v.union(v.id("_storage"), v.null())),
     selfieKtpId: v.optional(v.union(v.id("_storage"), v.null())),
     buktiPenghasilanId: v.optional(v.union(v.id("_storage"), v.null())),
+    /** Dokumen aktivasi Pinjaman Konvensional — diunggah di KYC, bukan formulir. */
+    dokKartuKeluargaId: v.optional(v.union(v.id("_storage"), v.null())),
+    dokBuktiDomisiliId: v.optional(v.union(v.id("_storage"), v.null())),
+    atmDititipkan: v.optional(v.boolean()),
+    nomorTandaTerimaAtm: v.optional(v.string()),
     /**
      * Snapshot OCR KTP terbaru dari peramban (`lib/kycOcrMesin.ts`), atau `null`
      * untuk membuangnya. `undefined` (tidak dikirim) berarti "pertahankan yang
@@ -1238,6 +1264,14 @@ export async function simpanProgresKycInti(
         args.buktiPenghasilanId === undefined
           ? (lama?.buktiPenghasilanId ?? null)
           : args.buktiPenghasilanId,
+      dokKartuKeluargaId:
+        args.dokKartuKeluargaId === undefined
+          ? (lama?.dokKartuKeluargaId ?? null)
+          : args.dokKartuKeluargaId,
+      dokBuktiDomisiliId:
+        args.dokBuktiDomisiliId === undefined
+          ? (lama?.dokBuktiDomisiliId ?? null)
+          : args.dokBuktiDomisiliId,
     };
 
     // 1) Dokumen: hanya yang sudah diperiksa server isinya.
@@ -1245,6 +1279,8 @@ export async function simpanProgresKycInti(
       [dokumen.ktpId, "Foto KTP"],
       [dokumen.selfieKtpId, "Selfie dengan KTP"],
       [dokumen.buktiPenghasilanId, "Bukti penghasilan"],
+      [dokumen.dokKartuKeluargaId, "Kartu Keluarga"],
+      [dokumen.dokBuktiDomisiliId, "Bukti domisili"],
     ];
     for (const [id, nama] of labelBerkas) {
       if (id !== null) await pastikanBerkasTerverifikasi(ctx, id, nama, userId);
@@ -1335,6 +1371,13 @@ export async function simpanProgresKycInti(
       ktpId: dokumen.ktpId ?? undefined,
       selfieKtpId: dokumen.selfieKtpId ?? undefined,
       buktiPenghasilanId: dokumen.buktiPenghasilanId ?? undefined,
+      dokKartuKeluargaId: dokumen.dokKartuKeluargaId ?? undefined,
+      dokBuktiDomisiliId: dokumen.dokBuktiDomisiliId ?? undefined,
+      atmDititipkan: args.atmDititipkan === undefined ? lama?.atmDititipkan : args.atmDititipkan,
+      nomorTandaTerimaAtm:
+        args.nomorTandaTerimaAtm === undefined
+          ? lama?.nomorTandaTerimaAtm
+          : args.nomorTandaTerimaAtm,
       // Bukti OTP terikat pada NOMOR: begitu nomornya berubah, bukti lama tidak
       // lagi mewakili nomor baru, jadi ikut dibuang di sini.
       nomorWhatsAppTerverifikasi:
@@ -1904,10 +1947,12 @@ export const detailKycAdmin = query({
 
     // Tautan berumur pendek, bukan URL penyimpanan permanen: dokumen ini
     // identitas pribadi dan tidak boleh tetap hidup setelah sesi pemiliknya.
-    const [ktp, selfie, bukti] = await Promise.all([
+    const [ktp, selfie, bukti, dokKeluarga, dokDomisili] = await Promise.all([
       tautanBerkas(row.ktpId),
       tautanBerkas(row.selfieKtpId),
       tautanBerkas(row.buktiPenghasilanId),
+      tautanBerkas(row.dokKartuKeluargaId),
+      tautanBerkas(row.dokBuktiDomisiliId),
     ]);
     const riwayat = await ctx.db
       .query("kycRiwayat")

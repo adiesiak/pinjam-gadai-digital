@@ -144,7 +144,7 @@ export const TAHAPAN_KYC: readonly TahapKyc[] = [
   },
 ];
 
-export type SlotBerkasKyc = "ktp" | "selfie" | "bukti";
+export type SlotBerkasKyc = "ktp" | "selfie" | "bukti" | "kk" | "domisili";
 export type KunciIsianKyc =
   | keyof DataDiriForm
   | "sumberPenghasilan"
@@ -175,6 +175,9 @@ export type BerkasKyc = {
   ktp: string | null;
   selfie: string | null;
   bukti: string | null;
+  /** Dokumen aktivasi Pinjaman Konvensional — opsional di KYC, wajib saat mengajukan bulanan. */
+  kk: string | null;
+  domisili: string | null;
 };
 
 export function tahapKyc(id: IdTahapKyc): TahapKyc {
@@ -506,6 +509,8 @@ export const LABEL_SLOT_BERKAS: Record<SlotBerkasKyc, string> = {
   ktp: "Foto KTP",
   selfie: "Selfie dengan KTP",
   bukti: "Bukti penghasilan",
+  kk: "Kartu Keluarga",
+  domisili: "Bukti domisili",
 };
 
 /** Galat ISIAN pada satu tahap — aturan server, hanya untuk isian tahap itu. */

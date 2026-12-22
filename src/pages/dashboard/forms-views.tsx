@@ -524,6 +524,7 @@ export function LoanForm({
     tenorBulan: bulanan ? tenorBulanNum : null,
     pokok,
   });
+  const perluUnggahJaminan = !bulanan && syaratJaminan.penitipanAtm;
   // Tenor harian mengikuti matriks nominal. Pilihan yang tidak sah digeser ke
   // tenor terdekat supaya dropdown dan rincian tidak pernah berbeda dari yang
   // diterima server.
@@ -649,6 +650,10 @@ export function LoanForm({
   // Gerbang KYC: server menolak pengajuan tanpa KYC VERIFIED, jadi UI
   // mencerminkannya lebih dulu supaya formulir panjang tidak diisi sia-sia.
   const kycQuery = useQuery(api.kyc.kycSaya, {});
+  // Dokumen aktivasi Pinjaman Konvensional diunggah SEKALI di modul KYC.
+  // Formulir skema bulanan tidak meminta unggah ulang: nilainya dibaca dari
+  // `kycSaya.dokumenKonvensional` dan server (loans.ts) memakai fallback KYC.
+  const dokKonvKyc = kycQuery?.dokumenKonvensional ?? null;
   const kycSiap = isKycVerified(kycQuery?.status);
   // Simulasi baru boleh dibuang setelah formulir benar-benar tampil. Kalau
   // dibuang saat gerbang KYC masih menutup formulir, pilihan pengunjung hilang
@@ -953,7 +958,7 @@ export function LoanForm({
     }
     // Jaminan tambahan — diperiksa juga di server. PIN tidak pernah diminta:
     // yang dicatat hanya nomor tanda terima penitipan kartu ATM.
-    if (syaratJaminan.penitipanAtm) {
+    if (perluUnggahJaminan) {
       if (dokJaminan.kk === null || dokJaminan.domisili === null) {
         setError(
           "Lengkapi foto Kartu Keluarga dan bukti domisili (tagihan PLN atau PDAM) untuk tenor 3/6 bulan atau pokok Rp3.000.000 ke atas.",
@@ -1071,7 +1076,7 @@ export function LoanForm({
         dokSlipGajiId: dokSlipId as Id<"_storage">,
         // Hanya dikirim saat jaminan tambahan memang diminta; server memeriksa
         // ulang kewajibannya sendiri.
-        ...(syaratJaminan.penitipanAtm &&
+        ...(perluUnggahJaminan &&
         dokJaminan.kk !== null &&
         dokJaminan.domisili !== null
           ? {
@@ -1887,7 +1892,29 @@ export function LoanForm({
       {/* Jaminan tambahan: hanya muncul saat kebijakan memintanya (tenor 3/6
           bulan atau pokok Rp3.000.000 ke atas), jadi pengajuan kecil berjangka
           pendek tetap ringkas. PIN tidak pernah diminta di sini. */}
-      {syaratJaminan.penitipanAtm && (
+      {bulanan && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <JudulBagian
+            nomor={5}
+            judul="Dokumen aktivasi"
+            keterangan="Diunggah sekali di Verifikasi KYC, bukan di formulir ini."
+          />
+          <ul className="mt-3 space-y-1 text-xs leading-5 text-slate-700">
+            <li>{dokKonvKyc?.dokKartuKeluargaId != null ? "✓" : "·"} Kartu Keluarga di KYC</li>
+            <li>{dokKonvKyc?.dokBuktiDomisiliId != null ? "✓" : "·"} Bukti domisili di KYC</li>
+            <li>{dokKonvKyc?.atmDititipkan === true ? "✓" : "·"} Penitipan kartu ATM dicatat</li>
+          </ul>
+          {(dokKonvKyc?.dokKartuKeluargaId == null ||
+            dokKonvKyc?.dokBuktiDomisiliId == null ||
+            dokKonvKyc?.atmDititipkan !== true) && (
+            <p className="mt-2 text-xs leading-5 text-amber-900">
+              Lengkapi Kartu Keluarga, bukti domisili, dan penitipan kartu ATM di layar
+              Verifikasi KYC.
+            </p>
+          )}
+        </div>
+      )}
+      {perluUnggahJaminan && (
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <JudulBagian
             nomor={5}

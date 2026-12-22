@@ -77,7 +77,13 @@ const ISIAN_KOSONG: IsianKycLengkap = {
   hubunganKontakDarurat: "",
 };
 
-const BERKAS_KOSONG: BerkasKyc = { ktp: null, selfie: null, bukti: null };
+const BERKAS_KOSONG: BerkasKyc = {
+  ktp: null,
+  selfie: null,
+  bukti: null,
+  kk: null,
+  domisili: null,
+};
 
 const ISIAN_LENGKAP: IsianKycLengkap = {
   namaLengkap: "Rani Puspita",
@@ -99,6 +105,8 @@ const BERKAS_LENGKAP: BerkasKyc = {
   ktp: "storage_ktp",
   selfie: "storage_selfie",
   bukti: "storage_bukti",
+  kk: "storage_kk",
+  domisili: "storage_domisili",
 };
 
 const OPSI_SIAP: OpsiStatusTahap = {

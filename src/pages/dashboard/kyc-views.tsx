@@ -369,6 +369,12 @@ export function menuTahapKyc(data: {
   persetujuanAktif: boolean;
   isian: IsianKycLengkap;
   dokumen: { ktpId: string | null; selfieKtpId: string | null; buktiPenghasilanId: string | null };
+  dokumenKonvensional?: {
+    dokKartuKeluargaId: string | null;
+    dokBuktiDomisiliId: string | null;
+    atmDititipkan: boolean;
+    nomorTandaTerimaAtm: string;
+  };
 }): {
   statusPerTahap: Record<IdTahapKyc, StatusTahapKyc>;
   tahapAktif: IdTahapKyc;
@@ -378,6 +384,8 @@ export function menuTahapKyc(data: {
     ktp: data.dokumen.ktpId,
     selfie: data.dokumen.selfieKtpId,
     bukti: data.dokumen.buktiPenghasilanId,
+    kk: data.dokumenKonvensional?.dokKartuKeluargaId ?? null,
+    domisili: data.dokumenKonvensional?.dokBuktiDomisiliId ?? null,
   };
   const opsi: OpsiStatusTahap = {
     kekurangan: data.kekurangan,
@@ -1422,7 +1430,7 @@ function AutosaveKyc({
  * ========================================================================== */
 
 /** Slot berkas yang dipakai antarmuka (nama pendek untuk kunci di `url`). */
-type SlotBerkasUi = "ktp" | "selfie" | "bukti";
+type SlotBerkasUi = "ktp" | "selfie" | "bukti" | "kk" | "domisili";
 
 /**
  * Pratinjau berkas yang dipilih pengguna tetapi BELUM tersimpan di server.
@@ -1533,6 +1541,20 @@ export function KycSection({
    * formulir pengajuan cepat satu halaman.
    */
   const [bukaDataKyc, setBukaDataKyc] = useState(false);
+  // Dokumen aktivasi Pinjaman Konvensional — diunggah SEKALI di KYC.
+  const [atmDititipkan, setAtmDititipkan] = useState(false);
+  const [nomorTandaTerimaAtm, setNomorTandaTerimaAtm] = useState("");
+  // Isi keadaan ATM dari KYC yang tersimpan. Ditempatkan bersama deklarasi
+  // state (SEBELUM cabang "sedang memuat") supaya urutan hook tetap sama di
+  // setiap render — aturan hooks tidak boleh dilanggar.
+  const kycTersimpan = useQuery(api.kyc.kycSaya, {});
+  useEffect(() => {
+    const konv = kycTersimpan?.dokumenKonvensional;
+    if (konv) {
+      setAtmDititipkan(konv.atmDititipkan === true);
+      setNomorTandaTerimaAtm(konv.nomorTandaTerimaAtm ?? "");
+    }
+  }, [kycTersimpan]);
 
   // --- Draft lokal (anti-data-loss) ---
   // Kunci penyimpanan per pengguna. Tanpa pengguna yang diketahui, draft tidak
@@ -1722,6 +1744,8 @@ export function KycSection({
     ktp: dokumenTersimpan.ktpId,
     selfie: dokumenTersimpan.selfieKtpId,
     bukti: dokumenTersimpan.buktiPenghasilanId,
+    kk: data.dokumenKonvensional?.dokKartuKeluargaId ?? null,
+    domisili: data.dokumenKonvensional?.dokBuktiDomisiliId ?? null,
   };
 
   // ===== Jalur pengajuan cepat (pasca-KYC) =====
@@ -1782,11 +1806,27 @@ export function KycSection({
       dokumenTersimpan.buktiPenghasilanId === null
         ? null
         : { id: dokumenTersimpan.buktiPenghasilanId, nama: "Berkas tersimpan" },
+    kk:
+      (dataPasti.dokumenKonvensional?.dokKartuKeluargaId ?? null) === null
+        ? null
+        : {
+            id: dataPasti.dokumenKonvensional!.dokKartuKeluargaId!,
+            nama: "Berkas tersimpan",
+          },
+    domisili:
+      (dataPasti.dokumenKonvensional?.dokBuktiDomisiliId ?? null) === null
+        ? null
+        : {
+            id: dataPasti.dokumenKonvensional!.dokBuktiDomisiliId!,
+            nama: "Berkas tersimpan",
+          },
   };
   const berkasUntukStatus: BerkasKyc = {
     ktp: berkas.ktp?.id ?? null,
     selfie: berkas.selfie?.id ?? null,
     bukti: berkas.bukti?.id ?? null,
+    kk: berkas.kk?.id ?? null,
+    domisili: berkas.domisili?.id ?? null,
   };
   const opsi: OpsiStatusTahap = {
     kekurangan: dataPasti.kekurangan,
@@ -1973,6 +2013,11 @@ export function KycSection({
         ktpId: berkas.ktp?.id ?? null,
         selfieKtpId: berkas.selfie?.id ?? null,
         buktiPenghasilanId: berkas.bukti?.id ?? null,
+        // Dokumen aktivasi Pinjaman Konvensional — diunggah SEKALI di KYC.
+        dokKartuKeluargaId: berkas.kk?.id ?? null,
+        dokBuktiDomisiliId: berkas.domisili?.id ?? null,
+        atmDititipkan,
+        nomorTandaTerimaAtm,
         // Snapshot OCR ikut disimpan bersama isian & berkas (bukan lewat jalur
         // terpisah) supaya ia selalu sejalan dengan berkas KTP yang tersimpan.
         ocrKtp,
@@ -1996,6 +2041,8 @@ export function KycSection({
           draft.berkas.ktp?.id ?? null,
           draft.berkas.selfie?.id ?? null,
           draft.berkas.bukti?.id ?? null,
+          draft.berkas.kk?.id ?? null,
+          draft.berkas.domisili?.id ?? null,
           ocrKtp,
         ]);
   // Autosave dipasang oleh `<AutosaveKyc>` di dalam cabang formulir, bukan
@@ -3037,6 +3084,72 @@ export function KycSection({
                     />
                   )}
                   <KycPetunjukFoto tahapId="pendukung" />
+                </div>
+
+                {/* Dokumen aktivasi Pinjaman Konvensional — diunggah SEKALI di KYC.
+                    Opsional di KYC; wajib saat mengajukan Pinjaman Konvensional. */}
+                <div className="space-y-3 rounded-xl border border-border bg-muted/30 p-3">
+                  <p className="text-[11px] font-semibold text-foreground">
+                    Dokumen aktivasi Pinjaman Konvensional (opsional)
+                  </p>
+                  <p className="text-[11px] leading-4 text-muted-foreground">
+                    Lengkapi bila Anda ingin mengajukan Pinjaman Konvensional. Petugas
+                    memeriksanya saat mengaktifkan keanggotaan — tidak perlu unggah ulang
+                    di formulir pinjaman.
+                  </p>
+                  <UnggahDokumen
+                    label={LABEL_SLOT_BERKAS.kk}
+                    keterangan="Foto seluruh halaman Kartu Keluarga."
+                    accept="image/jpeg,image/png,image/webp,application/pdf"
+                    nilai={berkas.kk}
+                    onUbah={(d) => ubahBerkas("kk", d)}
+                    onBerkasDipilih={(file) => tampilkanPratinjau("kk", file)}
+                    mintaUrl={() => buatUrl({})}
+                    periksa={(id, label) => periksa({ id, label }).then(() => undefined)}
+                    disabled={busy}
+                  />
+                  {berkasTersimpan.kk !== null && (
+                    <WatermarkedDoc
+                      src={data.url.dokKartuKeluarga ?? ""}
+                      label={LABEL_SLOT_BERKAS.kk}
+                    />
+                  )}
+                  <UnggahDokumen
+                    label={LABEL_SLOT_BERKAS.domisili}
+                    keterangan="Tagihan PLN/PDAM tiga bulan terakhir atas nama Anda."
+                    accept="image/jpeg,image/png,image/webp,application/pdf"
+                    nilai={berkas.domisili}
+                    onUbah={(d) => ubahBerkas("domisili", d)}
+                    onBerkasDipilih={(file) => tampilkanPratinjau("domisili", file)}
+                    mintaUrl={() => buatUrl({})}
+                    periksa={(id, label) => periksa({ id, label }).then(() => undefined)}
+                    disabled={busy}
+                  />
+                  {berkasTersimpan.domisili !== null && (
+                    <WatermarkedDoc
+                      src={data.url.dokBuktiDomisili ?? ""}
+                      label={LABEL_SLOT_BERKAS.domisili}
+                    />
+                  )}
+                  <div className="flex items-start gap-2 rounded-lg border border-border bg-white p-2.5">
+                    <Checkbox
+                      id="atm-dititipkan-kyc"
+                      checked={atmDititipkan}
+                      onCheckedChange={(nilai) => setAtmDititipkan(nilai === true)}
+                      disabled={busy}
+                      className="mt-0.5"
+                    />
+                    <label htmlFor="atm-dititipkan-kyc" className="text-[11px] leading-4">
+                      Kartu ATM fisik sudah dititipkan ke petugas (PIN tidak diminta).
+                    </label>
+                  </div>
+                  <Input
+                    value={nomorTandaTerimaAtm}
+                    onChange={(e) => setNomorTandaTerimaAtm(e.target.value)}
+                    placeholder="Nomor tanda terima penitipan ATM"
+                    className="max-w-64 font-mono"
+                    disabled={busy || !atmDititipkan}
+                  />
                 </div>
 
                 <div className="rounded-xl border border-border bg-muted/40 p-3">

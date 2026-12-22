@@ -3124,6 +3124,16 @@ const schema = defineSchema(
       selfieKtpId: v.optional(v.id("_storage")),
       buktiPenghasilanId: v.optional(v.id("_storage")),
       /**
+       * Dokumen aktivasi Pinjaman Konvensional (diunggah SEKALI di KYC, bukan
+       * di formulir pengajuan): foto Kartu Keluarga dan bukti domisili
+       * (tagihan PLN/PDAM). Penitipan kartu ATM hanya centang + nomor tanda
+       * terima; PIN tidak pernah diminta, dikirim, atau disimpan.
+       */
+      dokKartuKeluargaId: v.optional(v.id("_storage")),
+      dokBuktiDomisiliId: v.optional(v.id("_storage")),
+      atmDititipkan: v.optional(v.boolean()),
+      nomorTandaTerimaAtm: v.optional(v.string()),
+      /**
        * Persetujuan pemrosesan data pribadi (UU PDP) — WAJIB ada sebelum isian
        * pribadi atau berkas apa pun boleh disimpan. Menyimpan VERSI teks yang
        * disetujui: bila penjelasannya berubah, versinya naik dan pengguna diminta

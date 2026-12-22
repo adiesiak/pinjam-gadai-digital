@@ -1007,9 +1007,33 @@ export async function ajukanPinjamanInti(
       }
     }
 
-    const nomorTandaTerima = (args.nomorTandaTerimaAtm ?? "").trim();
+    // Dokumen aktivasi Pinjaman Konvensional diunggah SEKALI di KYC (anggota
+    // disetujui petugas setelah memeriksa berkasnya). Bila formulir tetap
+    // mengirim args dokumen (klien lama / web), args dipakai; bila tidak, ambil
+    // dari KYC ? supaya nasabah tidak perlu mengunggah ulang di setiap pengajuan.
+    const kycRow = await ctx.db
+      .query("kycProfil")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .first();
+    const dokKk =
+      konvensional && args.dokKartuKeluargaId === undefined
+        ? (kycRow?.dokKartuKeluargaId ?? undefined)
+        : args.dokKartuKeluargaId;
+    const dokDomisili =
+      konvensional && args.dokBuktiDomisiliId === undefined
+        ? (kycRow?.dokBuktiDomisiliId ?? undefined)
+        : args.dokBuktiDomisiliId;
+    const atmDititipkan =
+      konvensional && args.atmDititipkan === undefined
+        ? kycRow?.atmDititipkan === true
+        : args.atmDititipkan === true;
+    const nomorTandaTerima = (
+      konvensional && (args.nomorTandaTerimaAtm ?? "").trim() === ""
+        ? (kycRow?.nomorTandaTerimaAtm ?? "")
+        : (args.nomorTandaTerimaAtm ?? "")
+    ).trim();
     if (syarat.penitipanAtm || konvensional) {
-      if (args.dokKartuKeluargaId === undefined) {
+      if (dokKk === undefined) {
         throw new Error(
           konvensional
             ? "Foto Kartu Keluarga wajib untuk Pinjaman Konvensional."
@@ -1019,10 +1043,10 @@ export async function ajukanPinjamanInti(
       await periksaBerkasIdentitasStorage(
         ctx,
         "Foto Kartu Keluarga",
-        args.dokKartuKeluargaId,
+        dokKk,
         { bolehPdf: true, jenisDokumen: "kartuKeluarga" },
       );
-      if (args.dokBuktiDomisiliId === undefined) {
+      if (dokDomisili === undefined) {
         throw new Error(
           konvensional
             ? "Bukti domisili (tagihan PLN atau PDAM) wajib untuk Pinjaman Konvensional."
@@ -1032,10 +1056,10 @@ export async function ajukanPinjamanInti(
       await periksaBerkasIdentitasStorage(
         ctx,
         "Bukti domisili",
-        args.dokBuktiDomisiliId,
+        dokDomisili,
         { bolehPdf: true, jenisDokumen: "buktiDomisili" },
       );
-      if (args.atmDititipkan !== true) {
+      if (atmDititipkan !== true) {
         throw new Error(
           konvensional
             ? "Penitipan kartu ATM fisik wajib untuk Pinjaman Konvensional."
@@ -1074,10 +1098,6 @@ export async function ajukanPinjamanInti(
     // tanda tangannya SEKALI di modul KYC, lalu gambar itu dipakai untuk setiap
     // pengajuan pinjaman. Salinannya tetap disimpan pada pinjaman ini supaya
     // perjanjian yang sudah terbit tidak berubah saat tanda tangan diperbarui.
-    const kycRow = await ctx.db
-      .query("kycProfil")
-      .withIndex("by_user", (q) => q.eq("userId", userId))
-      .first();
     const tandaTangan = kycRow?.tandaTangan ?? args.tandaTangan;
     // Jalur bot dikecualikan atas keputusan pemilik: WhatsApp tidak punya cara
     // membubuhkan tanda tangan, dan menuntutnya berarti seluruh pengajuan dari
