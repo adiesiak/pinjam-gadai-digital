@@ -132,6 +132,44 @@ describe("blacklist & pelanggaran WA", () => {
     void sesi;
   });
 
+  it("tanpa denda eksplisit, pakai denda pelanggaran dari konfigurasi sistem", async () => {
+    const t = convexTest(schema, modules);
+    const admin = await buatAdmin(t, "admin-denda@pindai.test");
+    await peminjam(t, "denda-bawaan@pindai.test", { anggota: true, grupWa: true });
+    const target = await t.run(async (ctx) => {
+      const users = await ctx.db.query("users").collect();
+      return users.find((row) => row.email === "denda-bawaan@pindai.test")!;
+    });
+
+    // Nilai bawaan konfigurasi (DEFAULT_CONFIG.dendaPelanggaranWa = Rp50.000).
+    await admin.mutation(api.admin.catatPelanggaranWa, {
+      userId: target._id,
+      jenis: "blokir_admin",
+    });
+
+    const sesudah = await t.run((ctx) => ctx.db.get(target._id));
+    expect(sesudah?.dendaPelanggaran).toBe(50_000);
+  });
+
+  it("denda eksplisit dari admin menimpa denda bawaan", async () => {
+    const t = convexTest(schema, modules);
+    const admin = await buatAdmin(t, "admin-denda2@pindai.test");
+    await peminjam(t, "denda-eksplisit@pindai.test", { anggota: true, grupWa: true });
+    const target = await t.run(async (ctx) => {
+      const users = await ctx.db.query("users").collect();
+      return users.find((row) => row.email === "denda-eksplisit@pindai.test")!;
+    });
+
+    await admin.mutation(api.admin.catatPelanggaranWa, {
+      userId: target._id,
+      jenis: "keluar_grup",
+      denda: 75_000,
+    });
+
+    const sesudah = await t.run((ctx) => ctx.db.get(target._id));
+    expect(sesudah?.dendaPelanggaran).toBe(75_000);
+  });
+
   it("nasabah blacklist ditolak saat mengajukan kredit barang", async () => {
     const t = convexTest(schema, modules);
     const admin = await buatAdmin(t, "admin-blacklist@pindai.test");
