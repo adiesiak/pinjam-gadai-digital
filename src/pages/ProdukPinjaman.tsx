@@ -55,6 +55,7 @@ import {
   tarifBiayaAman,
   tenorHarianEfektif,
   type TarifBiaya,
+  TENOR_HARIAN_MAKS,
 } from "@/lib/loan";
 import { formatRupiahAman, kelompokkanDigit, percentOf } from "@/lib/money";
 import { persenTeks, rincianPotonganDiMuka } from "@/lib/tarifBiayaTeks";
@@ -1233,7 +1234,89 @@ function KerangkaHalaman({
           ) : (
             <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start">
               <div className="order-2 lg:order-1">
+                {/* Perbandingan kedua produk skema konvensional - satu pandangan
+                    sebelum tabel tarif yang panjang. Angka & syarat datang dari
+                    konstanta mesin, bukan ditulis ulang di JSX. */}
                 <h3 className="text-sm font-semibold text-slate-900">
+                  Pilih produk: Pribadi atau Konvensional
+                </h3>
+                <p className="mt-1 text-xs leading-5 text-slate-600">
+                  Dua produk pinjaman tunai yang sama-sama dihitung mesin yang sama.
+                </p>
+                <div className="mt-3 overflow-x-auto">
+                  <table className="w-full min-w-[32rem] border-collapse text-sm">
+                    <caption className="sr-only">
+                      Perbandingan Pinjaman Pribadi (harian) dan Pinjaman
+                      Konvensional (bulanan)
+                    </caption>
+                    <thead>
+                      <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-slate-500">
+                        <th scope="col" className="px-3 py-2 font-semibold">
+                          Aspek
+                        </th>
+                        <th scope="col" className="px-3 py-2 font-semibold">
+                          Pinjaman Pribadi
+                        </th>
+                        <th scope="col" className="px-3 py-2 font-semibold">
+                          Pinjaman Konvensional
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr className="border-b border-border/60">
+                        <th scope="row" className="px-3 py-2 text-left font-medium text-slate-700">
+                          Skema
+                        </th>
+                        <td className="px-3 py-2 text-slate-700">Harian</td>
+                        <td className="px-3 py-2 text-slate-700">Cicilan bulanan</td>
+                      </tr>
+                      <tr className="border-b border-border/60">
+                        <th scope="row" className="px-3 py-2 text-left font-medium text-slate-700">
+                          Tenor
+                        </th>
+                        <td className="px-3 py-2 text-slate-700">
+                          {TENOR_OPTIONS[0]} sampai {TENOR_HARIAN_MAKS} hari
+                        </td>
+                        <td className="px-3 py-2 text-slate-700">
+                          {TENOR_BULANAN.join(", ")} bulan
+                        </td>
+                      </tr>
+                      <tr className="border-b border-border/60">
+                        <th scope="row" className="px-3 py-2 text-left font-medium text-slate-700">
+                          Bunga
+                        </th>
+                        <td className="px-3 py-2 text-slate-700">
+                          Flat harian, mengikuti tier nominal & tenor
+                        </td>
+                        <td className="px-3 py-2 text-slate-700">
+                          Flat per bulan, mengikuti tenor
+                        </td>
+                      </tr>
+                      <tr className="border-b border-border/60">
+                        <th scope="row" className="px-3 py-2 text-left font-medium text-slate-700">
+                          Potongan di muka
+                        </th>
+                        <td className="px-3 py-2 text-slate-700">Biaya layanan & admin</td>
+                        <td className="px-3 py-2 text-slate-700">
+                          Biaya admin, lalu admin cicilan tiap bulan
+                        </td>
+                      </tr>
+                      <tr>
+                        <th scope="row" className="px-3 py-2 text-left font-medium text-slate-700">
+                          Syarat tambahan
+                        </th>
+                        <td className="px-3 py-2 text-slate-700">
+                          KYC terverifikasi
+                        </td>
+                        <td className="px-3 py-2 text-slate-700">
+                          Anggota PINDAI + grup WhatsApp + dokumen aktivasi di KYC
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <h3 className="mt-8 text-sm font-semibold text-slate-900">
                   Tarif harian per tier
                 </h3>
                 <p className="mt-1 text-xs leading-5 text-slate-600">
