@@ -159,8 +159,18 @@ export const daftarPlafonPeminjam = query({
       }
     }
     const kycTerverifikasi = new Set<string>();
+    // Dokumen aktivasi Pinjaman Konvensional (diunggah di KYC) — dipakai
+    // indikator kelengkapan sebelum petugas mengaktifkan anggota.
+    const adaDokAktivasi = new Set<string>();
     for (const k of await ctx.db.query("kycProfil").collect()) {
       if (k.status === "VERIFIED") kycTerverifikasi.add(k.userId);
+      if (
+        k.dokKartuKeluargaId !== undefined &&
+        k.dokBuktiDomisiliId !== undefined &&
+        k.atmDititipkan === true
+      ) {
+        adaDokAktivasi.add(k.userId);
+      }
     }
     /** Acuan waktu penilaian risiko — sama untuk seluruh baris dalam satu muatan. */
     const sekarang = Date.now();
@@ -242,6 +252,8 @@ export const daftarPlafonPeminjam = query({
       grupWhatsappGabung: boolean;
       /** Nasabah masuk blacklist (pelanggaran aturan keanggotaan). */
       blacklistAktif: boolean;
+      /** Dokumen aktivasi (KK, domisili, penitipan ATM) sudah lengkap di KYC. */
+      dokAktivasiLengkap: boolean;
     }> = [];
     for (const id of idNasabah) {
       // Dibaca dari peta yang sudah dimuat di atas: menambah seluruh akun
@@ -341,6 +353,7 @@ export const daftarPlafonPeminjam = query({
         anggotaAktif: user.anggotaAktif === true,
         grupWhatsappGabung: user.grupWhatsappGabung === true,
         blacklistAktif: user.blacklistAktif === true,
+        dokAktivasiLengkap: adaDokAktivasi.has(id),
       });
     }
     hasil.sort((a, b) => b.jumlahPengajuan - a.jumlahPengajuan || a.nama.localeCompare(b.nama));

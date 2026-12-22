@@ -670,7 +670,20 @@ export function PlafonPanel() {
                                   Anggota
                                 </Badge>
                               )}
-                              {r.blacklistAktif && (
+                              {!r.dokAktivasiLengkap && !r.anggotaAktif && (
+                                <Badge
+                                  className="border-sky-200 bg-sky-100 text-sky-800"
+                                  title="Kartu Keluarga, bukti domisili, dan penitipan ATM belum lengkap di KYC — syarat aktivasi anggota"
+                                >
+                                  Dok. aktivasi belum lengkap
+                                </Badge>
+                              )}
+                              {!r.dokAktivasiLengkap && !r.anggotaAktif && (
+                      <Badge className="border-sky-200 bg-sky-100 text-sky-800">
+                        Dok. aktivasi belum lengkap
+                      </Badge>
+                    )}
+                    {r.blacklistAktif && (
                                 <Badge
                                   className="border-red-200 bg-red-100 text-red-800"
                                   title="Pelanggaran aturan keanggotaan — pengajuan ditolak"
