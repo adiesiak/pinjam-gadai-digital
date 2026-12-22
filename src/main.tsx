@@ -74,6 +74,7 @@ const PpobPesanan = lazy(
     import("./pages/Ppob").then((m) => ({ default: m.PpobPesanan })),
   ),
 );
+const BukaTautan = lazy(denganPercobaan(() => import("./pages/BukaTautan")));
 
 /**
  * Daftarkan service worker pemasangan (lihat `public/sw.js`). Tanpa cache:
@@ -465,6 +466,8 @@ createRoot(document.getElementById("root")!).render(
                 {/* Halaman unduh APK: menu khusus yang menjelaskan versi,
                     ukuran, dan langkah pemasangan sebelum berkas diunduh. */}
                 <Route path="/aplikasi" element={<UnduhAplikasi />} />
+                {/* Tujuan deep link: https://pindai.biz.id/buka/<tujuan> */}
+                <Route path="/buka/:tujuan" element={<BukaTautan />} />
                 <Route
                   path="/auth"
                   element={<AuthPage redirectAfterAuth="/dashboard" />}
