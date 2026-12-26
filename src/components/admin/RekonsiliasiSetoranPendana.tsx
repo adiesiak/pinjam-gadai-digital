@@ -27,7 +27,7 @@ type BarisSetoran = {
   nomorReferensi: string;
   jumlah: number;
   referensiTransfer: string;
-  metodePembayaran: "qris" | "transfer" | null;
+  metodePembayaran: "qris" | "transfer" | "tunai" | null;
   tanggalTransfer: number | null;
   emailDana: string | null;
   buktiUrl: string | null;
@@ -49,6 +49,7 @@ type BarisKredit = {
 function metodeLabel(metode: BarisSetoran["metodePembayaran"]): string {
   if (metode === "qris") return "QRIS";
   if (metode === "transfer") return "Transfer bank";
+  if (metode === "tunai") return "Tunai";
   return "Metode tidak dicatat";
 }
 

@@ -2048,7 +2048,9 @@ const schema = defineSchema(
       catatanAdmin: v.optional(v.string()),
       /** Bukti transaksi manual; submit tidak mengubah saldo ledger. */
       metodePembayaran: v.optional(
-        v.union(v.literal("qris"), v.literal("transfer")),
+        // `tunai` khusus setoran manual yang dicatat admin di loket; setoran
+        // dari akun pendana (requestDeposit) tetap hanya transfer/QRIS.
+        v.union(v.literal("qris"), v.literal("transfer"), v.literal("tunai")),
       ),
       /** Jalur penerimaan. Otomatis ditutup server; manual aktif lewat admin. */
       jalur: v.optional(v.union(v.literal("manual"), v.literal("otomatis"))),

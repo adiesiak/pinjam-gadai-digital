@@ -27,6 +27,7 @@ import { api } from "@/convex/_generated/api";
 
 import { MinatPendanaPanel } from "./MinatPendanaPanel";
 import { PanelSiklusPendana } from "./PanelSiklusPendana";
+import { CatatSetoranManual } from "./CatatSetoranManual";
 import { PemulihanJejakPratinjauPanel } from "./PemulihanJejakPratinjauPanel";
 import { PencatatanTransferGadai } from "./PencatatanTransferGadai";
 import { PencatatanTransferPendana } from "./PencatatanTransferPendana";
@@ -513,7 +514,10 @@ export function AksesPenyediaDanaPanel() {
         </div>
       </TabsContent>
       <TabsContent value="setoran" className="mt-0">
-        <RekonsiliasiSetoranPendana />
+        <div className="space-y-5">
+          <CatatSetoranManual />
+          <RekonsiliasiSetoranPendana />
+        </div>
       </TabsContent>
       <TabsContent value="penarikan" className="mt-0">
         <PenarikanPendanaPanel />

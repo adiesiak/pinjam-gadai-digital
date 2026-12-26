@@ -46,6 +46,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { api } from "@/convex/_generated/api";
+import {
+  CARA_CAIR,
+  TENOR_DEPOSITO,
+  type CaraCairKeuntungan,
+  type TenorDeposito,
+} from "@/lib/depositoPendana";
 import { formatRupiah, kelompokkanDigit } from "@/lib/money";
 import { unggahDokumen } from "@/lib/unggahDokumen";
 import { cn } from "@/lib/utils";
@@ -53,6 +59,23 @@ import { cn } from "@/lib/utils";
 type MetodeSetoran = "transfer" | "qris";
 type StatusSetoran = "menunggu_verifikasi" | "terverifikasi" | "ditolak";
 type StatusTampil = StatusSetoran | "dicocokkan";
+
+/** Batas setoran menurut server (`alokasiDana.MIN_SETORAN` / `MAX_ALOKASI`). */
+const MIN_SETORAN = 1_000_000;
+const MAKS_SETORAN = 500_000_000;
+
+const LABEL_TENOR: Record<TenorDeposito, string> = {
+  1: "1 bulan (satu siklus 30 hari)",
+  3: "3 bulan (3 siklus)",
+  6: "6 bulan (6 siklus)",
+  8: "8 bulan (8 siklus)",
+  12: "12 bulan (12 siklus)",
+};
+
+const LABEL_CARA_CAIR: Record<CaraCairKeuntungan, string> = {
+  bulanan: "Bulanan - imbal tiap siklus 30 hari",
+  akhir: "Di akhir - pokok + imbal sekaligus",
+};
 
 /** Batas ukuran bukti mengikuti yang diterima server. */
 const MAKS_BUKTI_BYTE = 5_000_000;
@@ -93,6 +116,12 @@ export function validasiSetoran(isian: {
 }): string | null {
   if (!Number.isSafeInteger(isian.jumlah) || isian.jumlah <= 0) {
     return "Nominal setoran harus rupiah bulat.";
+  }
+  if (isian.jumlah < MIN_SETORAN) {
+    return `Minimal setoran ${formatRupiah(MIN_SETORAN)}.`;
+  }
+  if (isian.jumlah > MAKS_SETORAN) {
+    return `Setoran maksimal ${formatRupiah(MAKS_SETORAN)} per transaksi.`;
   }
   const referensi = isian.referensi.trim();
   if (referensi.length < 4 || referensi.length > 120) {
@@ -135,6 +164,8 @@ export function AjukanPenempatan({ className }: { className?: string }) {
   const [buka, setBuka] = useState(false);
   const [jumlah, setJumlah] = useState("");
   const [metode, setMetode] = useState<MetodeSetoran>("transfer");
+  const [tenor, setTenor] = useState<TenorDeposito>(1);
+  const [caraCair, setCaraCair] = useState<CaraCairKeuntungan>("akhir");
   const [tanggal, setTanggal] = useState(hariIni);
   const [referensi, setReferensi] = useState("");
   const [bukti, setBukti] = useState<File | null>(null);
@@ -143,6 +174,16 @@ export function AjukanPenempatan({ className }: { className?: string }) {
   const aktif = instruksi?.setoranManualAktif === true;
   const bolehSetor = persetujuan !== undefined && !persetujuan.perluSetuju;
   const nominal = Number(jumlah.replace(/\D/g, "")) || 0;
+  const proyeksi = useQuery(
+    api.alokasiDana.proyeksiDeposito,
+    nominal >= MIN_SETORAN ? { jumlah: nominal } : "skip",
+  );
+  const proyeksiTerpilih = proyeksi?.pilihan.find(
+    (p) => p.tenorBulan === tenor,
+  );
+  const rincianCaraCair = proyeksiTerpilih?.caraCair.find(
+    (c) => c.cara === caraCair,
+  );
   const daftar = setoran ?? [];
   const menunggu = daftar.filter(
     (d) =>
@@ -154,6 +195,8 @@ export function AjukanPenempatan({ className }: { className?: string }) {
   const reset = () => {
     setJumlah("");
     setMetode("transfer");
+    setTenor(1);
+    setCaraCair("akhir");
     setTanggal(hariIni());
     setReferensi("");
     setBukti(null);
@@ -190,6 +233,8 @@ export function AjukanPenempatan({ className }: { className?: string }) {
         referensiTransfer: referensi.trim(),
         metodePembayaran: metode,
         tanggalTransfer: tanggalKeMs(tanggal),
+        tenorBulan: tenor,
+        caraCairKeuntungan: caraCair,
         buktiPembayaranId,
       });
       toast.success("Setoran dikirim. Admin mencocokkan mutasi lalu mengkreditkan saldo pendana.");
@@ -221,9 +266,8 @@ export function AjukanPenempatan({ className }: { className?: string }) {
           </h2>
           <p className="mt-1 text-xs leading-6 text-slate-600">
             Setor dana, unggah bukti transfer, lalu admin mencocokkan mutasinya.
-            Setelah mutasi cocok, saldo pendana dikreditkan. Alokasi ke pinjaman
-            mengikuti alur terpisah; siklus 30 hari baru lahir dari alokasi, bukan
-            dari pengajuan setoran ini.
+            Setelah mutasi cocok, saldo pendana dikreditkan dan deposito berjalan
+            sesuai tenor yang dipilih. Alokasi ke pinjaman mengikuti alur terpisah.
           </p>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] leading-5 text-slate-500">
             <span
@@ -322,14 +366,24 @@ export function AjukanPenempatan({ className }: { className?: string }) {
                   <span className="font-mono text-[11px] text-slate-500">
                     {d.nomorReferensi}
                   </span>
-                  <span className="font-semibold tabular-nums text-navy">
-                    {formatRupiah(d.jumlah)}
+                <span className="font-semibold tabular-nums text-navy">
+                  {formatRupiah(d.jumlah)}
+                </span>
+                <span className="text-muted-foreground">
+                  Tenor {d.tenorBulan} bln ·{" "}
+                  {d.caraCairKeuntungan === "bulanan"
+                    ? "imbal bulanan"
+                    : "imbal di akhir"}
+                </span>
+                {d.metodePembayaran !== null && (
+                  <span className="text-muted-foreground">
+                    {d.metodePembayaran === "qris"
+                      ? "QRIS"
+                      : d.metodePembayaran === "tunai"
+                        ? "Tunai"
+                        : "Transfer"}
                   </span>
-                  {d.metodePembayaran !== null && (
-                    <span className="text-muted-foreground">
-                      {d.metodePembayaran === "qris" ? "QRIS" : "Transfer"}
-                    </span>
-                  )}
+                )}
                 </span>
                 <span className="flex items-center gap-2">
                   <span
@@ -391,9 +445,100 @@ export function AjukanPenempatan({ className }: { className?: string }) {
                 onChange={(e) => setJumlah(kelompokkanDigit(e.target.value))}
               />
               <p className="mt-1 text-[11px] text-muted-foreground">
-                Minimal Rp100.000, maksimal Rp500.000.000 per setoran.
+                Minimal {formatRupiah(MIN_SETORAN)}, maksimal{" "}
+                {formatRupiah(MAKS_SETORAN)} per setoran.
               </p>
             </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <Label htmlFor="setoran-tenor">Tenor deposito</Label>
+                <Select
+                  value={String(tenor)}
+                  onValueChange={(nilai) =>
+                    setTenor(Number(nilai) as TenorDeposito)
+                  }
+                >
+                  <SelectTrigger id="setoran-tenor" className="mt-1">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {TENOR_DEPOSITO.map((t) => (
+                      <SelectItem key={t} value={String(t)}>
+                        {LABEL_TENOR[t]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="setoran-cara-cair">Cara cair imbal hasil</Label>
+                <Select
+                  value={caraCair}
+                  onValueChange={(nilai) =>
+                    setCaraCair(nilai as CaraCairKeuntungan)
+                  }
+                >
+                  <SelectTrigger id="setoran-cara-cair" className="mt-1">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CARA_CAIR.map((c) => (
+                      <SelectItem key={c} value={c}>
+                        {LABEL_CARA_CAIR[c]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {proyeksiTerpilih !== undefined &&
+              rincianCaraCair !== undefined && (
+                <dl className="grid grid-cols-2 gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs sm:grid-cols-4">
+                  <div>
+                    <dt className="text-[11px] text-muted-foreground">
+                      Tarif / siklus
+                    </dt>
+                    <dd className="font-semibold tabular-nums text-navy">
+                      {proyeksiTerpilih.tarifPersenPerSiklus}%
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] text-muted-foreground">
+                      Imbal / siklus
+                    </dt>
+                    <dd className="font-semibold tabular-nums text-navy">
+                      {formatRupiah(proyeksiTerpilih.keuntunganPerBulan)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] text-muted-foreground">
+                      Total imbal {tenor} bln
+                    </dt>
+                    <dd className="font-semibold tabular-nums text-navy">
+                      {formatRupiah(rincianCaraCair.totalKeuntungan)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] text-muted-foreground">
+                      Jatuh tempo
+                    </dt>
+                    <dd className="font-semibold tabular-nums text-navy">
+                      {new Date(proyeksiTerpilih.jatuhTempo).toLocaleDateString(
+                        "id-ID",
+                        { day: "numeric", month: "short", year: "numeric" },
+                      )}
+                    </dd>
+                  </div>
+                  <p className="col-span-2 text-[11px] leading-5 text-muted-foreground sm:col-span-4">
+                    {caraCair === "bulanan"
+                      ? `Imbal ${formatRupiah(rincianCaraCair.dibayarTiapBulan)} dibayar tiap siklus 30 hari; pokok ${formatRupiah(nominal)} kembali di akhir tenor.`
+                      : `Pokok ${formatRupiah(nominal)} + seluruh imbal ${formatRupiah(rincianCaraCair.totalKeuntungan)} dibayar sekaligus saat jatuh tempo.`}{" "}
+                    Angka ini proyeksi, bukan jaminan.
+                  </p>
+                </dl>
+              )}
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>

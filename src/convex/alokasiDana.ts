@@ -36,6 +36,7 @@ import {
   statusPendanaan as labelStatusPendanaan,
 } from "../lib/imbalPendana";
 import {
+  AKUN_DANA_CLEARING,
   AKUN_PLATFORM_DIRECT_REVENUE,
   akunDompetDana,
   appendJournal,
@@ -544,6 +545,189 @@ export const requestDeposit = mutation({
       // tidak boleh mengubah hak pendana yang sudah menyetor.
       tarifPersenPerSiklus: TARIF_PER_SIKLUS[args.tenorBulan ?? 1],
     });
+  },
+});
+
+/**
+ * Catat setoran manual yang SUDAH diterima tim operasional (transfer/tunai).
+ *
+ * Kenapa jalur ini ada: `requestDeposit` adalah jalur pendana mengajukan
+ * setoran dari akunnya sendiri (dengan bukti unggahan) lalu admin mencocokkan
+ * mutasi. Uang yang diterima di loket atau ditransfer langsung kepada pemilik
+ * tidak punya pengajuan seperti itu; mencatatnya sebagai "menunggu" membuat
+ * saldo pendana dan buku besar tertinggal dari uang yang sudah ada.
+ *
+ * Karena admin menjadi sumber catatan, semua pagar tetap dipasang:
+ *  - wajib sesi admin TOTP (`requireAdminSession`), bukan sekadar peran admin;
+ *  - akun tujuan harus penyedia dana aktif (peran `dana` atau `pendanaAktif`);
+ *  - nominal mengikuti batas setoran yang sama dengan `requestDeposit`;
+ *  - pengaman subsidi diperiksa lebih dulu (kewajiban baru tidak boleh
+ *    menumpuk saat kemampuan bayar sudah kritis);
+ *  - nomor referensi mutasi wajib dan tidak boleh dipakai dua kali, sehingga
+ *    klik ganda atau input ulang tidak mengkredit dua kali;
+ *  - tenor, cara cair, dan tarif dibekukan pada baris setoran seperti setoran
+ *    biasa, lalu jurnal debit dompet pendana / kredit kliring ditulis dalam
+ *    transaksi yang sama dengan barisnya.
+ *
+ * Yang TIDAK dilakukan di sini: memalsukan persetujuan risiko pendana. Untuk
+ * setoran yang diterima di luar aplikasi, admin mencatat konfirmasi bahwa
+ * pendana sudah dijelaskan; persetujuan risiko di aplikasi tetap milik pendana
+ * dan dapat ia berikan saat pertama kali membuka ruang pendana.
+ */
+export const catatSetoranManual = mutation({
+  args: {
+    danaId: v.id("users"),
+    jumlah: v.number(),
+    metodePembayaran: v.union(v.literal("transfer"), v.literal("tunai")),
+    tanggalTransfer: v.number(),
+    referensiMutasi: v.string(),
+    tenorBulan: v.union(
+      v.literal(1),
+      v.literal(3),
+      v.literal(6),
+      v.literal(8),
+      v.literal(12),
+    ),
+    caraCairKeuntungan: v.union(v.literal("bulanan"), v.literal("akhir")),
+    catatan: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const { userId: adminId, user: admin } = await requireAdminSession(ctx);
+    await requireBukanPratinjau(ctx);
+
+    const dana = await ctx.db.get(args.danaId);
+    if (
+      dana === null ||
+      dana.isAnonymous === true ||
+      (dana.role !== ROLES.DANA && dana.pendanaAktif !== true)
+    ) {
+      throw new Error(
+        "Akun tujuan harus akun penyedia dana yang aktif (peran dana atau pendanaAktif).",
+      );
+    }
+
+    validateSetoran(args.jumlah);
+    if (
+      !Number.isSafeInteger(args.tanggalTransfer) ||
+      args.tanggalTransfer <= 0 ||
+      args.tanggalTransfer > Date.now() + 5 * 60_000
+    ) {
+      throw new Error("Tanggal transfer tidak valid.");
+    }
+    const reference = args.referensiMutasi.trim();
+    if (reference.length < 4 || reference.length > 120) {
+      throw new Error("Referensi mutasi wajib 4-120 karakter.");
+    }
+    const catatan = (args.catatan ?? "").trim();
+    if (catatan.length > 500) {
+      throw new Error("Catatan admin maksimal 500 karakter.");
+    }
+
+    // Nomor mutasi bank yang sama tidak boleh mengkredit dua setoran. Ini
+    // menahan klik ganda dan input ulang tanpa mengunci admin pada satu akun:
+    // satu mutasi memang hanya milik satu setoran.
+    const semuaSetoran = await ctx.db.query("deposits").collect();
+    if (
+      semuaSetoran.some(
+        (d) =>
+          (d.referensiMutasi ?? "").trim().toLowerCase() ===
+          reference.toLowerCase(),
+      )
+    ) {
+      throw new Error(
+        "Referensi mutasi sudah dipakai setoran lain. Periksa kembali nomor mutasinya.",
+      );
+    }
+
+    // Uang sudah diterima, tetapi kewajiban imbal hasil baru tetap harus
+    // melewati pengaman yang sama dengan setoran dari aplikasi.
+    const izin = await bolehTerimaSetoranBaru(ctx);
+    if (!izin.boleh) throw new Error(izin.alasan ?? "Setoran deposito ditutup sementara.");
+
+    const sekarang = Date.now();
+    const nomorReferensi = referenceNumber("DEP");
+    const tarifPersenPerSiklus = TARIF_PER_SIKLUS[args.tenorBulan];
+    // Mesin deposito menghitung jatuh tempo dari `dikreditkanPada`; simpan
+    // nilai yang sama supaya yang tampil di riwayat tidak berbeda dari yang
+    // dipakai cron.
+    const jatuhTempo = sekarang + args.tenorBulan * 30 * 24 * 60 * 60 * 1000;
+    const groupId = await appendJournal(ctx, {
+      jenis: "deposit",
+      keterangan: `Setoran manual ${nomorReferensi} diterima - ${reference}`,
+      aktor: adminId,
+      lines: [
+        { akun: akunDompetDana(args.danaId), arah: "debit", jumlah: args.jumlah },
+        { akun: AKUN_DANA_CLEARING, arah: "kredit", jumlah: args.jumlah },
+      ],
+    });
+    const depositId = await ctx.db.insert("deposits", {
+      danaId: args.danaId,
+      jumlah: args.jumlah,
+      referensiTransfer: "",
+      metodePembayaran: args.metodePembayaran,
+      jalur: "manual",
+      tanggalTransfer: args.tanggalTransfer,
+      status: "terverifikasi",
+      statusPencocokan: "dicocokkan",
+      referensiMutasi: reference,
+      jumlahMutasi: args.jumlah,
+      dicocokkanPada: sekarang,
+      dicocokkanOleh: adminId,
+      dikreditkanPada: sekarang,
+      dikreditkanOleh: adminId,
+      jurnalGroupId: groupId,
+      nomorReferensi,
+      tenorBulan: args.tenorBulan,
+      jatuhTempo,
+      caraCairKeuntungan: args.caraCairKeuntungan,
+      keuntunganDibayarkan: 0,
+      tarifPersenPerSiklus,
+      ...(catatan !== "" ? { catatanAdmin: catatan } : {}),
+    });
+
+    await audit(
+      ctx,
+      adminId,
+      admin.email ?? admin.name ?? "admin",
+      "setoran_manual_dicatat",
+      nomorReferensi,
+      `${dana.name ?? dana.email ?? args.danaId} - ${formatRupiah(args.jumlah)}, ` +
+        `${args.metodePembayaran}, tenor ${args.tenorBulan} bulan, ` +
+        `cair ${args.caraCairKeuntungan}, ref ${reference}. ` +
+        `Saldo dompet pendana dikreditkan; jurnal tercatat.` +
+        (catatan !== "" ? ` Catatan: ${catatan}` : ""),
+    );
+
+    return { depositId, nomorReferensi };
+  },
+});
+
+/**
+ * Pilihan akun penyedia dana untuk form "Catat setoran manual" di panel admin.
+ *
+ * Sengaja ringan: form hanya butuh identitas dan nomor kontak, bukan rekap
+ * portofolio. Akun yang tidak bisa menerima setoran (tamu, nasabah biasa,
+ * admin tanpa `pendanaAktif`) tidak ikut supaya admin tidak memilih akun yang
+ * pasti ditolak server.
+ */
+export const pilihanPendanaSetoran = query({
+  args: {},
+  handler: async (ctx) => {
+    await requireAdminSession(ctx);
+    const pengguna = await ctx.db.query("users").take(500);
+    return pengguna
+      .filter(
+        (u) =>
+          u.isAnonymous !== true &&
+          (u.role === ROLES.DANA || u.pendanaAktif === true),
+      )
+      .map((u) => ({
+        userId: u._id,
+        nama: (u.name ?? u.email ?? u.nomorWhatsApp ?? "Penyedia dana").trim(),
+        email: u.email ?? null,
+        nomorWhatsApp: u.nomorWhatsApp ?? null,
+      }))
+      .sort((a, b) => a.nama.localeCompare(b.nama, "id"));
   },
 });
 

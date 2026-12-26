@@ -42,6 +42,14 @@ cek(
   "nominal berdesimal ditolak",
 );
 cek(
+  validasiSetoran({ ...DASAR, jumlah: 999_999 }) !== null,
+  "nominal di bawah minimal Rp1.000.000 ditolak",
+);
+cek(
+  validasiSetoran({ ...DASAR, jumlah: 500_000_001 }) !== null,
+  "nominal di atas batas Rp500.000.000 ditolak",
+);
+cek(
   validasiSetoran({ ...DASAR, referensi: "  ab  " }) !== null,
   "referensi terlalu pendek ditolak",
 );
@@ -114,6 +122,26 @@ cek(
     komponen.includes("perluSetuju") &&
     komponen.includes("bolehSetor"),
   "tombol setoran menunggu persetujuan risiko akun",
+);
+cek(
+  komponen.includes("tenorBulan: tenor") &&
+    komponen.includes("caraCairKeuntungan: caraCair"),
+  "pilihan tenor dan cara cair ikut dikirim ke server",
+);
+cek(
+  komponen.includes("api.alokasiDana.proyeksiDeposito") &&
+    komponen.includes("TENOR_DEPOSITO") &&
+    komponen.includes("CARA_CAIR"),
+  "form menampilkan pilihan tenor, cara cair, dan proyeksi imbal dari server",
+);
+cek(
+  komponen.includes("Minimal {formatRupiah(MIN_SETORAN)}") &&
+    !komponen.includes("Minimal Rp100.000"),
+  "batas minimal di layar sama dengan batas server (Rp1.000.000)",
+);
+cek(
+  komponen.includes('d.metodePembayaran === "tunai"'),
+  "setoran manual tunai tampil dengan label Tunai di riwayat",
 );
 cek(
   !komponen.includes("—"),

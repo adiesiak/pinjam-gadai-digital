@@ -71,6 +71,7 @@ const TAUTAN_MENU = [
   { href: "/cara-kerja", label: "Cara kerja", grup: "Panduan" },
   { href: "/keamanan", label: "Keamanan", grup: "Panduan" },
   { href: "/faq", label: "FAQ", grup: "Panduan" },
+  { href: "/pendana/daftar", label: "Jadi pendana", grup: "Lainnya" },
   { href: "/aplikasi", label: "Aplikasi Android", grup: "Lainnya" },
 ] as const;
 
@@ -80,6 +81,7 @@ const TAUTAN_NAV = [
   { href: "/cara-kerja", label: "Cara kerja" },
   { href: "/keamanan", label: "Keamanan" },
   { href: "/faq", label: "FAQ" },
+  { href: "/pendana/daftar", label: "Jadi pendana" },
 ] as const;
 
 const PRODUK_NAV = [

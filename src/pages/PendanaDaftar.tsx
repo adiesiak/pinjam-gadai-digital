@@ -218,6 +218,12 @@ export default function PendanaDaftar() {
                     <ArrowRight className="ml-2 size-4" aria-hidden="true" />
                   </a>
                 </Button>
+                <Button asChild variant="outline" className="min-h-11 border-border bg-card">
+                  <Link to="/auth?returnTo=%2Fpenyedia-dana">
+                    Sudah terdaftar? Masuk
+                    <ArrowRight className="ml-2 size-4" aria-hidden="true" />
+                  </Link>
+                </Button>
                 <Button asChild variant="ghost" className="min-h-11">
                   <a
                     href={urlChatCs(
@@ -274,6 +280,22 @@ export default function PendanaDaftar() {
                       <span className="font-medium text-foreground">{nomorWhatsApp.trim()}</span>
                       . Jika ada perubahan, sampaikan saat dihubungi.
                     </p>
+                    <div className="mt-4 rounded-xl border border-border bg-muted/40 p-3 text-left">
+                      <p className="text-xs font-semibold text-foreground">
+                        Sudah punya akun penyedia dana?
+                      </p>
+                      <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                        Setelah admin PINDAI memverifikasi dan membuatkan akun, masuk
+                        ke ruang pendana dengan Google atau kode OTP WhatsApp ke nomor
+                        yang terdaftar.
+                      </p>
+                      <Button asChild variant="outline" className="mt-3 min-h-11">
+                        <Link to="/auth?returnTo=%2Fpenyedia-dana">
+                          Masuk ke ruang pendana
+                          <ArrowRight className="ml-2 size-4" aria-hidden="true" />
+                        </Link>
+                      </Button>
+                    </div>
                   </div>
                 ) : (
                   <form onSubmit={kirim} noValidate>
@@ -470,6 +492,62 @@ export default function PendanaDaftar() {
               </li>
             ))}
           </ol>
+        </section>
+
+        <section
+          aria-labelledby="judul-akses-pendana"
+          className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6 sm:pb-14"
+        >
+          <div className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold-foreground">
+              Cara akses
+            </p>
+            <h2
+              id="judul-akses-pendana"
+              className="mt-2 font-judul text-2xl leading-tight text-foreground sm:text-3xl"
+            >
+              Masuk ke ruang pendana setelah akun aktif.
+            </h2>
+            <ol className="mt-5 grid gap-4 sm:grid-cols-3">
+              <li className="rounded-xl border border-border bg-muted/30 p-4">
+                <p className="font-mono text-xs font-semibold text-gold-foreground">01</p>
+                <h3 className="mt-1 text-sm font-semibold text-foreground">Akun dibuat admin</h3>
+                <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                  Admin PINDAI memverifikasi data dan membuatkan akun dengan nomor
+                  WhatsApp serta email Anda. Akun tidak dibuat sendiri dari halaman ini.
+                </p>
+              </li>
+              <li className="rounded-xl border border-border bg-muted/30 p-4">
+                <p className="font-mono text-xs font-semibold text-gold-foreground">02</p>
+                <h3 className="mt-1 text-sm font-semibold text-foreground">Masuk ke website</h3>
+                <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                  Buka halaman masuk, lalu gunakan Google dengan email terdaftar atau
+                  kode OTP WhatsApp ke nomor terdaftar. Anda akan diarahkan ke ruang
+                  penyedia dana.
+                </p>
+              </li>
+              <li className="rounded-xl border border-border bg-muted/30 p-4">
+                <p className="font-mono text-xs font-semibold text-gold-foreground">03</p>
+                <h3 className="mt-1 text-sm font-semibold text-foreground">Setujui risiko lalu setor</h3>
+                <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                  Di ruang pendana, baca dan setujui pernyataan risiko, pilih tenor serta
+                  cara cair imbal, lalu ajukan setoran dengan bukti transfer. Admin
+                  mencocokkan mutasi sebelum saldo dikreditkan.
+                </p>
+              </li>
+            </ol>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Button asChild className="min-h-11">
+                <Link to="/auth?returnTo=%2Fpenyedia-dana">
+                  Masuk ke ruang pendana
+                  <ArrowRight className="ml-2 size-4" aria-hidden="true" />
+                </Link>
+              </Button>
+              <Button asChild variant="outline" className="min-h-11">
+                <a href="#form-minat">Isi formulir minat</a>
+              </Button>
+            </div>
+          </div>
         </section>
 
         <section className="border-y border-border bg-muted/35">
