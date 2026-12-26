@@ -493,6 +493,9 @@ export function AksesPenyediaDanaPanel() {
         <TabsTrigger value="setoran" className="gap-2 text-xs sm:text-sm">
           <Receipt className="size-3.5" /> Rekonsiliasi Setoran
         </TabsTrigger>
+        <TabsTrigger value="setoran-manual" className="gap-2 text-xs sm:text-sm">
+          <Coins className="size-3.5" /> Catat Setoran Manual
+        </TabsTrigger>
         <TabsTrigger value="penarikan" className="gap-2 text-xs sm:text-sm">
           <Banknote className="size-3.5" /> Penarikan Pendana
         </TabsTrigger>
@@ -514,10 +517,10 @@ export function AksesPenyediaDanaPanel() {
         </div>
       </TabsContent>
       <TabsContent value="setoran" className="mt-0">
-        <div className="space-y-5">
-          <CatatSetoranManual />
-          <RekonsiliasiSetoranPendana />
-        </div>
+        <RekonsiliasiSetoranPendana />
+      </TabsContent>
+      <TabsContent value="setoran-manual" className="mt-0">
+        <CatatSetoranManual />
       </TabsContent>
       <TabsContent value="penarikan" className="mt-0">
         <PenarikanPendanaPanel />

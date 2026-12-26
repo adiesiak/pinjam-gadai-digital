@@ -122,8 +122,9 @@ cek(
   "form terpasang di panel admin",
 );
 cek(
-  /<TabsContent value="setoran"[\s\S]{0,260}<CatatSetoranManual \/>/.test(panel),
-  "form berada di tab Setoran, di atas antrean rekonsiliasi",
+  /<TabsTrigger value="setoran-manual"[\s\S]{0,200}Catat Setoran Manual/.test(panel) &&
+    /<TabsContent value="setoran-manual"[\s\S]{0,120}<CatatSetoranManual \/>/.test(panel),
+  "form punya tab tersendiri bernama Catat Setoran Manual",
 );
 cek(
   panel.includes("<RekonsiliasiSetoranPendana />"),
