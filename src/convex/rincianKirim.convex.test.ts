@@ -103,7 +103,16 @@ describe("kiriman rincian otomatis", () => {
 
       await admin.sesi.mutation(api.loans.ubahStatusPinjaman, { loanId, status: "didanai" });
       // Pengiriman berjalan di penjadwal, bukan di dalam transaksi status.
-      await t.finishAllScheduledFunctions(vi.runAllTimers);
+      //
+      // Cukup majukan 1 ms per pump: `runAfter(0)` berangkat, sedangkan
+      // pembersihan berkas (`RETENSI_BERKAS_MS`, 1 jam) sengaja TIDAK ikut
+      // dijalankan di sini. Dulu `vi.runAllTimers` memicu `_hapusBerkas` di
+      // tengah action pengiriman yang masih berjalan; kadang action itu
+      // menunggu kunci transaksi yang tidak pernah dilepas dan test gagal
+      // acak ("scheduled function did not complete after 10000 timer pumps").
+      await t.finishAllScheduledFunctions(() => {
+        vi.advanceTimersByTime(1);
+      });
 
       const kiriman = gateway.lampiran();
       expect(kiriman).toHaveLength(1);

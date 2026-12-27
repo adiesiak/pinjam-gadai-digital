@@ -47,7 +47,15 @@ function namaProperti(node: ts.ObjectLiteralElementLike): string | null {
   return null;
 }
 
-/** Kunci argumen tiap fungsi Convex, dibaca dari `args: { ... }` di sumber server. */
+/**
+ * Kunci argumen tiap fungsi Convex, dibaca dari `args: { ... }` di sumber server.
+ *
+ * `args` tidak selalu berupa literal: beberapa mutation memakai objek bersama
+ * (`args: argsPengajuanPinjaman`, `args: argsProgresKyc`, ...). Versi lama hanya
+ * membaca literal sehingga objek bersama dianggap punya NOL kunci dan semua
+ * kunci payload yang sah dilaporkan sebagai "KUNCI EKSTRA". Di sini identifier
+ * ditelusuri ke deklarasi `const`-nya (termasuk spread dan impor antarmodul).
+ */
 function bacaValidator(): Map<string, Set<string>> {
   const hasil = new Map<string, Set<string>>();
   const akar = path.join(ROOT, "src/convex");
@@ -60,6 +68,82 @@ function bacaValidator(): Map<string, Set<string>> {
     }
   };
   jelajah(akar);
+
+  // Pass 1: kumpulkan deklarasi `const` dan impor relatif per modul supaya
+  // `args: namaObjek` bisa ditelusuri ke objek validatornya.
+  const deklarasi = new Map<string, Map<string, ts.Expression>>();
+  const impor = new Map<string, Map<string, { modul: string; nama: string }>>();
+  for (const file of berkas) {
+    const sf = parse(file);
+    const mod = path.basename(file, ".ts");
+    const decls = new Map<string, ts.Expression>();
+    const imp = new Map<string, { modul: string; nama: string }>();
+    sf.forEachChild((node) => {
+      if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
+        const awal = node.moduleSpecifier.text;
+        if (!awal.startsWith(".")) return;
+        const target = path.basename(awal);
+        const nb = node.importClause?.namedBindings;
+        if (nb && ts.isNamedImports(nb)) {
+          for (const el of nb.elements) {
+            imp.set(el.name.text, {
+              modul: target,
+              nama: (el.propertyName ?? el.name).text,
+            });
+          }
+        }
+        return;
+      }
+      if (!ts.isVariableStatement(node)) return;
+      for (const d of node.declarationList.declarations) {
+        if (ts.isIdentifier(d.name) && d.initializer) {
+          decls.set(d.name.text, d.initializer);
+        }
+      }
+    });
+    deklarasi.set(mod, decls);
+    impor.set(mod, imp);
+  }
+
+  /** Kunci sebuah objek validator; `null` = tidak bisa ditentukan (jangan menuduh). */
+  const kunciDariEkspresi = (
+    mod: string,
+    expr: ts.Expression,
+    dikunjungi: Set<string> = new Set(),
+  ): Set<string> | null => {
+    if (ts.isObjectLiteralExpression(expr)) {
+      const keys = new Set<string>();
+      for (const p of expr.properties) {
+        if (ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p)) {
+          const k = namaProperti(p);
+          if (k) keys.add(k);
+        } else if (ts.isSpreadAssignment(p)) {
+          const isi = kunciDariEkspresi(mod, p.expression, dikunjungi);
+          if (isi === null) return null;
+          for (const k of isi) keys.add(k);
+        } else if (ts.isMethodDeclaration(p)) {
+          const k = namaProperti(p);
+          if (k) keys.add(k);
+        }
+      }
+      return keys;
+    }
+    if (ts.isIdentifier(expr)) {
+      const kunjung = `${mod}.${expr.text}`;
+      if (dikunjungi.has(kunjung)) return null;
+      dikunjungi.add(kunjung);
+      const lokal = deklarasi.get(mod)?.get(expr.text);
+      if (lokal) return kunciDariEkspresi(mod, lokal, dikunjungi);
+      const imp = impor.get(mod)?.get(expr.text);
+      if (imp) {
+        const asing = deklarasi.get(imp.modul)?.get(imp.nama) ??
+          deklarasi.get(imp.modul.replace(/\.js$/, ""))?.get(imp.nama);
+        if (asing) return kunciDariEkspresi(imp.modul, asing, dikunjungi);
+      }
+      return null;
+    }
+    return null;
+  };
 
   for (const file of berkas) {
     const sf = parse(file);
@@ -82,13 +166,14 @@ function bacaValidator(): Map<string, Set<string>> {
         const argsProp = arg.properties.find(
           (p): p is ts.PropertyAssignment => ts.isPropertyAssignment(p) && namaProperti(p) === "args",
         );
-        const keys = new Set<string>();
-        if (argsProp && ts.isObjectLiteralExpression(argsProp.initializer)) {
-          for (const p of argsProp.initializer.properties) {
-            const k = namaProperti(p);
-            if (k) keys.add(k);
-          }
+        if (!argsProp) {
+          hasil.set(`${mod}.${decl.name.text}`, new Set<string>());
+          continue;
         }
+        const keys = kunciDariEkspresi(mod, argsProp.initializer);
+        // `args` yang tidak bisa ditelusuri (mis. diekspor dari paket lain)
+        // dilewati saja: lebih baik tidak memeriksa daripada menuduh palsu.
+        if (keys === null) continue;
         hasil.set(`${mod}.${decl.name.text}`, keys);
       }
     });

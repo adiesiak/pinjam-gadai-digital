@@ -69,7 +69,7 @@ export default function BukaTautan() {
 
   if (!data) {
     return (
-      <main className="mx-auto max-w-xl px-5 py-16 text-center">
+      <main className="mx-auto max-w-xl px-5 py-10 text-center sm:py-16">
         <h1 className="text-2xl font-semibold text-slate-900">Tautan tidak dikenal</h1>
         <p className="mt-2 text-sm text-slate-600">
           Tujuan <code className="rounded bg-slate-100 px-1">{tujuan}</code> tidak
@@ -86,7 +86,7 @@ export default function BukaTautan() {
   }
 
   return (
-    <main className="mx-auto max-w-xl px-5 py-16 text-center">
+    <main className="mx-auto max-w-xl px-5 py-10 text-center sm:py-16">
       <h1 className="text-2xl font-semibold text-slate-900">{data.judul}</h1>
       <p className="mt-2 text-sm text-slate-600">{data.keterangan}</p>
       <p className="mt-6 text-sm text-slate-600">
