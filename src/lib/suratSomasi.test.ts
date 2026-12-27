@@ -185,7 +185,11 @@ if (pelunasan !== null) {
     { sekarang: SEKARANG },
   );
   eq(pelunasan.pokokBerjalan, 600_000, "pokok berjalan memakai sisa pokok");
-  eq(pelunasan.dendaTerlambat, 120_000, "denda dihitung dari sisa pokok");
+  eq(
+    pelunasan.dendaTerlambat,
+    138_000,
+    "denda bertingkat 7 × 2% + 3 × 3% = 23% dihitung dari sisa pokok 600.000",
+  );
   eq(
     jumlahBaris(suratPelunasan),
     pelunasan.totalKewajibanDenganPenalti,
