@@ -682,6 +682,189 @@ cek(
   );
 }
 
+// 12. Saldo dompet di hero, jadwal imbal deposito, dan blok pinjaman yang
+// disembunyikan untuk pendana deposito-saja.
+{
+  const mulaiPendana = halaman.indexOf('label="Uang masuk dari pendana"');
+  const pemisah = halaman.indexOf(") : (", mulaiPendana);
+  const heroPendana = halaman.slice(mulaiPendana, pemisah);
+
+  // Saldo dompet hanya dibaca untuk peran `dana`; peran lain melewati query.
+  cek(
+    halaman.includes("api.alokasiDana.myWallet"),
+    "hero pendana membaca saldo dompet dari query myWallet",
+  );
+  const idxDompet = halaman.indexOf("api.alokasiDana.myWallet");
+  cek(
+    idxDompet !== -1 &&
+      /role === "dana"\s*\?\s*\{\}\s*:\s*\("skip" as const\)/.test(
+        halaman.slice(idxDompet, idxDompet + 200),
+      ),
+    "myWallet hanya diminta untuk peran dana, peran lain melewatinya",
+  );
+  cek(
+    heroPendana.includes("Saldo dompet") &&
+      heroPendana.includes("dompet.saldo") &&
+      heroPendana.includes("dompet.bisaDitarik") &&
+      heroPendana.includes("dompet.terkunciDeposito") &&
+      heroPendana.includes("dompet.tertahanPenarikan"),
+    "hero pendana menampilkan saldo dompet, bisa ditarik, terkunci deposito, dan tertahan penarikan",
+  );
+
+  // Kondisi pendana deposito-saja: punya deposito, tanpa pinjaman/gadai/kredit
+  // dan tanpa alokasi berjalan. Data yang belum termuat tidak dianggap kosong.
+  const syaratPunyaDeposito = halaman.slice(
+    halaman.indexOf("const punyaDeposito"),
+    halaman.indexOf("const tidakAdaPinjaman"),
+  );
+  const syaratTidakAdaPinjaman = halaman.slice(
+    halaman.indexOf("const tidakAdaPinjaman"),
+    halaman.indexOf("const pendanaDepositoSaja"),
+  );
+  cek(
+    halaman.includes(
+      "const pendanaDepositoSaja = isPendana && punyaDeposito && tidakAdaPinjaman",
+    ),
+    "pendana deposito-saja memakai kondisi peran + deposito + tanpa pinjaman",
+  );
+  cek(
+    syaratPunyaDeposito.includes("depositoSaya?.baris.length ?? 0") &&
+      syaratPunyaDeposito.includes(
+        "depositoSaya?.ringkasan.totalUangMasukDeposito ?? 0",
+      ),
+    "punya deposito dihitung dari baris deposito atau uang masuk deposito",
+  );
+  cek(
+    [
+      "dompet !== undefined",
+      "rekapPendana.length === 0",
+      "data?.pinjaman.length ?? 0",
+      "data?.gadai.length ?? 0",
+      "data?.kredit.length ?? 0",
+      "dompet?.posisiAlokasi ?? 0",
+    ].every((syarat) => syaratTidakAdaPinjaman.includes(syarat)),
+    "syarat tanpa pinjaman memeriksa rekap, pinjaman, gadai, kredit, dan posisi alokasi",
+  );
+
+  // Baris pinjaman di hero: disembunyikan untuk deposito-saja, tetap ada untuk
+  // pengelola dan pendana campuran.
+  const sebelumLabel = (label: string, jendela = 400): string => {
+    const idx = halaman.indexOf(label);
+    return idx === -1 ? "" : halaman.slice(Math.max(0, idx - jendela), idx);
+  };
+  cek(
+    sebelumLabel('label="Proyeksi imbal pinjaman (perkiraan)"').includes(
+      "!pendanaDepositoSaja",
+    ),
+    "proyeksi imbal pinjaman disembunyikan untuk pendana deposito-saja",
+  );
+  cek(
+    sebelumLabel('label="Keuntungan dibukukan (pinjaman tunai)"').includes(
+      "!pendanaDepositoSaja",
+    ),
+    "keuntungan pinjaman tunai di hero disembunyikan untuk pendana deposito-saja",
+  );
+  cek(
+    sebelumLabel('label="Kredit barang (pokok dialokasikan)"').includes(
+      "!pendanaDepositoSaja",
+    ),
+    "baris kredit barang di hero disembunyikan untuk pendana deposito-saja",
+  );
+  cek(
+    /isPendana\s*&&\s*\(\s*<BatasBagian nama="nisbah syariah">\s*\{!pendanaDepositoSaja && <BarisNisbahSyariah \/>\}/.test(
+      halaman,
+    ),
+    "baris nisbah syariah disembunyikan untuk pendana deposito-saja",
+  );
+  cek(
+    sebelumLabel("Produk lain di portofolio Anda", 800).includes(
+      "!pendanaDepositoSaja",
+    ),
+    "baris total pengajuan dan kredit barang disembunyikan untuk pendana deposito-saja",
+  );
+
+  // Tab/daftar pinjaman dan section Sedang berjalan ikut disembunyikan.
+  const idxDaftar = halaman.indexOf("nomor={8}");
+  cek(
+    idxDaftar !== -1 &&
+      halaman
+        .slice(Math.max(0, idxDaftar - 500), idxDaftar)
+        .includes("!pendanaDepositoSaja"),
+    "daftar pinjaman dan tabnya tidak dirender untuk pendana deposito-saja",
+  );
+  const idxSedang = halaman.indexOf('aria-labelledby="judul-sedang-berjalan"');
+  cek(
+    idxSedang !== -1 &&
+      halaman
+        .slice(Math.max(0, idxSedang - 500), idxSedang)
+        .includes("!pendanaDepositoSaja"),
+    "section Sedang berjalan disembunyikan untuk pendana deposito-saja",
+  );
+  cek(
+    /pendanaDepositoSaja\s*\?\s*\[\]\s*:\s*\[\{ id: "daftar-pengajuan", nomor: 8, teks: "Daftar pinjaman" \}\]/.test(
+      halaman,
+    ),
+    "tautan jangkar Daftar pinjaman tidak ditampilkan untuk pendana deposito-saja",
+  );
+
+  // Pengelola (admin/pemantau) tidak ikut berubah.
+  const awalPengelola = halaman.indexOf(
+    'label="Dana tersalurkan (pinjaman + gadai)"',
+  );
+  const idxAdminKeuntungan = halaman.indexOf(
+    'label="Keuntungan dibukukan (pinjaman tunai)"',
+    awalPengelola,
+  );
+  cek(
+    awalPengelola !== -1 &&
+      idxAdminKeuntungan !== -1 &&
+      !halaman
+        .slice(Math.max(0, idxAdminKeuntungan - 300), idxAdminKeuntungan)
+        .includes("!pendanaDepositoSaja"),
+    "blok keuntungan pinjaman untuk admin dan pemantau tidak ikut disembunyikan",
+  );
+
+  // Panel deposito: tipe jadwal imbal, status, dan penjaga ditolak/non-tenor.
+  const deposito = baca("src/components/penyediaDana/DepositoPendana.tsx");
+  cek(
+    deposito.includes("export type BarisJadwalImbal = {") &&
+      deposito.includes("jadwalImbal: BarisJadwalImbal[];"),
+    "panel deposito memiliki tipe jadwal imbal dan field jadwalImbal",
+  );
+  cek(
+    deposito.includes("Jadwal imbal") &&
+      deposito.includes("Siklus ke-") &&
+      deposito.includes("Pelunasan") &&
+      deposito.includes("sebagian") &&
+      deposito.includes("tanggalRingkas(j.tanggal)") &&
+      deposito.includes("formatRupiah(j.jumlah)"),
+    "panel deposito merender jadwal imbal lengkap dengan tanggal, label, dan nominal",
+  );
+  cek(
+    deposito.includes("Sudah dibayar") &&
+      deposito.includes("Saat jatuh tempo") &&
+      deposito.includes("Akan datang") &&
+      deposito.includes("imbalDibayarkan >= jadwal.kumulatif"),
+    "status jadwal imbal mengikuti imbal yang sudah dibayar dan tanggal jatuh tempo",
+  );
+  cek(
+    deposito.includes("baris.adalahDeposito") &&
+      deposito.includes('baris.tahap !== "ditolak"') &&
+      deposito.includes('baris.tahap === "berjalan" || baris.tahap === "selesai"'),
+    "jadwal imbal tidak tampil untuk setoran ditolak, non-tenor, atau yang belum berjalan",
+  );
+
+  // AjukanPenempatan: nomor referensi setoran ditampilkan di konfirmasi.
+  const ajukan = baca("src/components/penyediaDana/AjukanPenempatan.tsx");
+  cek(
+    ajukan.includes("const hasil = await kirimSetoran") &&
+      ajukan.includes("hasil.nomorReferensi") &&
+      ajukan.includes("nomor referensi") &&
+      ajukan.includes("menunggu verifikasi"),
+    "konfirmasi setoran menyebut nomor referensi dan status menunggu verifikasi",
+  );
+}
+
 const jumlah = lulus + gagal;
 console.log(`qa-ruang-pendana: ${lulus}/${jumlah} lulus`);
 if (gagal > 0) process.exit(1);

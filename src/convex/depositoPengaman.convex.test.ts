@@ -12,16 +12,15 @@
  *  6. `requestDeposit` benar-benar menolak saat kritis (bukan hanya di panel).
  */
 import { convexTest } from "convex-test";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { api, internal } from "./_generated/api";
 import { AKUN_PLATFORM_SPREAD, appendJournal, akunDompetDana } from "./ledger";
 import schema from "./schema";
 import { modules } from "./test.setup";
-import { siapkanPengguna } from "./test.helpers";
+import { DATE_WIB_UJI, siapkanPengguna } from "./test.helpers";
 
 const SEHARI = 24 * 60 * 60 * 1000;
-const SIKLUS = 30 * SEHARI;
 
 /** Isi marjin platform dengan jurnal yang seimbang. */
 async function isiMarjin(
@@ -221,6 +220,11 @@ describe("pengaman subsidi deposito", () => {
   });
 
   it("pendana yang sudah masuk tetap dibayar penuh saat kritis", async () => {
+    // Kunci waktu ke 30 Des 2026 10.00 WIB: mulai 30 Nov (awal siklus),
+    // sehingga pada 30 Des satu siklus penuh (Rp250.000) memang sudah jatuh.
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(DATE_WIB_UJI(2026, 12, 30, 10)));
+    try {
     const t = convexTest(schema, modules);
     const admin = await adminBaru(t);
     const p = await siapkanPengguna(t, "Pendana Tetap Bayar", {
@@ -244,7 +248,7 @@ describe("pengaman subsidi deposito", () => {
       danaId: p.userId,
       jumlah: 1_000_000,
       tenorBulan: 12,
-      mulai: Date.now() - SIKLUS - SEHARI,
+      mulai: DATE_WIB_UJI(2026, 11, 30, 0),
       nomor: "DEP-TETAP",
     });
 
@@ -261,5 +265,8 @@ describe("pengaman subsidi deposito", () => {
     });
     // Pokok 1.000.000 (dari jurnal setoran) + imbal 250.000.
     expect(dompet).toBe(1_250_000);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -73,6 +73,7 @@ import {
   subjekAkun,
 } from "../lib/ledgerYatim";
 import { jatuhTempoDeposit, pesanHariAlokasiTidakValid } from "./depositoMesin";
+import { internal } from "./_generated/api";
 
 /** Gerbang admin — semua query/mutation di file ini dijaga. */
 async function requireAdmin(ctx: QueryCtx) {
@@ -2068,6 +2069,13 @@ export const matchDepositEvidence = mutation({
           ? ` Hari alokasi ${formatTanggalWIB(args.tanggalAlokasi)}.`
           : ""),
     );
+    if (deposit.tenorBulan !== undefined) {
+      await ctx.scheduler.runAfter(
+        0,
+        internal.notifikasiDeposito.kirimNotifikasiDeposito,
+        { depositId: deposit._id, peristiwa: "dikreditkan" as const },
+      );
+    }
     return {
       ok: true as const,
       jatuhTempo: atributAlokasi.jatuhTempo ?? null,
@@ -2141,6 +2149,13 @@ export const creditLegacyDeposit = mutation({
           ? ` Hari alokasi ${formatTanggalWIB(args.tanggalAlokasi)}.`
           : ""),
     );
+    if (deposit.tenorBulan !== undefined) {
+      await ctx.scheduler.runAfter(
+        0,
+        internal.notifikasiDeposito.kirimNotifikasiDeposito,
+        { depositId: deposit._id, peristiwa: "dikreditkan" as const },
+      );
+    }
     return {
       ok: true as const,
       jatuhTempo: atributAlokasi.jatuhTempo ?? null,
@@ -2207,6 +2222,13 @@ export const creditMatchedDeposit = mutation({
           ? ` Hari alokasi ${formatTanggalWIB(args.tanggalAlokasi)}.`
           : ""),
     );
+    if (deposit.tenorBulan !== undefined) {
+      await ctx.scheduler.runAfter(
+        0,
+        internal.notifikasiDeposito.kirimNotifikasiDeposito,
+        { depositId: deposit._id, peristiwa: "dikreditkan" as const },
+      );
+    }
     return {
       ok: true as const,
       jatuhTempo: atributAlokasi.jatuhTempo ?? null,

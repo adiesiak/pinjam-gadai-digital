@@ -10,6 +10,11 @@
  * Ditambah: kartu "Uang masuk dari pendana" memakai ringkasan server, dan
  * tiap baris punya input "Hari alokasi" yang menyimpan lewat mutation
  * `depositoAdmin.aturHariAlokasi` tanpa menghitung ulang jatuh tempo.
+ *
+ * Ditambah lagi: "Uang masuk dari pendana" memecah total menjadi deposito
+ * ber-tenor dan setoran lama tanpa tenor dari field server, dan tiap baris
+ * deposito menampilkan "Jadwal imbal" (tanggal, Siklus/Pelunasan, nominal,
+ * status) dari `b.jadwalImbal` tanpa menghitung ulang jadwal di peramban.
  */
 import { readFileSync } from "node:fs";
 
@@ -84,9 +89,111 @@ cek(
   "semua nominal diformat dengan helper rupiah bersama",
 );
 cek(
-  panel.includes("data.ringkasan.totalUangMasuk") &&
-    panel.includes("data.ringkasan.jumlahUangMasuk"),
+  /data\.ringkasan\.totalUangMasuk\b/.test(panel) &&
+    /data\.ringkasan\.jumlahUangMasuk\b/.test(panel),
   "kartu uang masuk memakai total dan jumlah setoran terverifikasi dari server",
+);
+ada(
+  panel,
+  "formatRupiah(data.ringkasan.totalUangMasuk)",
+  "total semua uang masuk tetap diformat dengan helper rupiah bersama",
+);
+
+// ===== Rincian uang masuk: deposito ber-tenor vs setoran lama =====
+for (const field of [
+  "totalUangMasukDeposito",
+  "jumlahUangMasukDeposito",
+  "totalUangMasukNonDeposito",
+  "jumlahUangMasukNonDeposito",
+]) {
+  ada(
+    panel,
+    `data.ringkasan.${field}`,
+    `rincian uang masuk memakai field server ${field}`,
+  );
+}
+for (const [field, label] of [
+  ["totalUangMasukDeposito", "nominal deposito ber-tenor"],
+  ["totalUangMasukNonDeposito", "nominal setoran lama tanpa tenor"],
+] as const) {
+  ada(
+    panel,
+    `formatRupiah(data.ringkasan.${field})`,
+    `${label} diformat dengan helper rupiah bersama`,
+  );
+}
+ada(panel, "Deposito ber-tenor", "rincian deposito ber-tenor tampil");
+ada(
+  panel,
+  "Setoran lama (tanpa tenor)",
+  "rincian setoran lama tanpa tenor tampil",
+);
+cek(
+  !/totalUangMasuk\s*-\s*(?:data\.ringkasan\.)?totalUangMasukDeposito/.test(
+    panel,
+  ) &&
+    !/jumlahUangMasuk\s*-\s*(?:data\.ringkasan\.)?jumlahUangMasukDeposito/.test(
+      panel,
+    ),
+  "rincian uang masuk memakai field server, bukan hasil pengurangan di peramban",
+);
+
+// ===== Jadwal imbal per deposito (hanya daftar ber-tenor) =====
+cek(
+  panel.includes("b.jadwalImbal") &&
+    panel.includes("statusJadwalImbal") &&
+    panel.includes("labelBarisJadwal") &&
+    panel.includes("DaftarJadwalImbal"),
+  "tiap baris deposito menampilkan jadwal imbal dari b.jadwalImbal server",
+);
+cek(
+  /jadwal=\{b\.jadwalImbal/.test(panel) &&
+    !panel.includes("ringkasan.jadwalImbal"),
+  "jadwal melekat pada baris deposito, bukan pada ringkasan uang masuk",
+);
+cek(
+  panel.indexOf("data.baris.map") <
+    panel.indexOf("jadwal={b.jadwalImbal"),
+  "jadwal imbal dirender di dalam daftar baris deposito ber-tenor",
+);
+for (const teks of [
+  "Jadwal imbal",
+  "Siklus",
+  "Pelunasan",
+  "Lunas",
+  "Lewat",
+  "Akan datang",
+  "sebagian",
+  "Tidak ada jadwal imbal.",
+]) {
+  ada(panel, teks, `jadwal imbal memuat "${teks}"`);
+}
+cek(
+  panel.includes("keuntunganDibayar >= jadwal.kumulatif") &&
+    panel.includes("jadwal.tanggal <= sekarang") &&
+    panel.includes("keuntunganSeharusnya >= jadwal.kumulatif"),
+  "status jadwal: lunas bila keuntunganDibayar >= kumulatif, lewat bila tanggal <= sekarang atau keuntunganSeharusnya sudah mencakup baris",
+);
+cek(
+  panel.indexOf("keuntunganDibayar >= jadwal.kumulatif") <
+    panel.indexOf("jadwal.tanggal <= sekarang"),
+  "baris yang sudah dibayar tetap berstatus lunas meskipun tanggalnya sudah lewat",
+);
+cek(
+  panel.includes('jadwal.jenis === "pelunasan"') &&
+    panel.includes("jadwal.siklus ?? jadwal.ke") &&
+    panel.includes("jadwal.parsial ?") &&
+    panel.includes("tanggal(j.tanggal)") &&
+    panel.includes("formatRupiah(j.jumlah)") &&
+    panel.includes("key={j.ke}") &&
+    panel.includes("data.sekarang"),
+  "baris jadwal menampilkan tanggal, label Siklus/Pelunasan, nominal, dan penanda sebagian",
+);
+cek(
+  !panel.includes("jadwalImbalDeposit") &&
+    !panel.includes("siklusBerikutnya") &&
+    !panel.includes("tanggalJatuhTempoDeposit"),
+  "panel tidak menyusun ulang jadwal imbal atau jatuh tempo di peramban",
 );
 cek(
   panel.includes("b.mulaiPada") && panel.includes("b.jatuhTempo"),

@@ -18,12 +18,38 @@
  *  - hari alokasi tiap setoran ditampilkan apa adanya dari server (tanggal
  *    yang ditetapkan admin, atau waktu kredit bila belum diatur) dan menjadi
  *    dasar jatuh tempo: hari alokasi + tenor x 30 hari;
+ *  - jadwal imbal dihitung mesin deposito yang sama dengan pembayaran, jadi
+ *    tanggal cair, nominal per baris, dan status "Sudah dibayar" tidak bisa
+ *    berbeda dari yang benar-benar dibayarkan;
  *  - proyeksi selalu berlabel "bukan jaminan".
  */
 import { CalendarClock, Coins } from "lucide-react";
 
 import { formatRupiah } from "@/lib/money";
 import { tanggalRingkas } from "@/pages/penyedia-dana/format";
+
+/**
+ * Satu baris jadwal imbal dari mesin deposito (`alokasiDana.depositoSaya`).
+ *
+ * `tanggal` adalah saat hak itu cair: tanggal 30 untuk baris `siklus`, dan
+ * jatuh tempo untuk baris `pelunasan`. `kumulatif` dipakai untuk menentukan
+ * status sudah dibayar terhadap total `imbalDibayarkan` setoran.
+ */
+export type BarisJadwalImbal = {
+  /** Urutan pembayaran pada jadwal, mulai 1. */
+  ke: number;
+  /** "siklus" = pencairan tanggal 30; "pelunasan" = sisa hak saat jatuh tempo. */
+  jenis: "siklus" | "pelunasan";
+  /** Nomor siklus 1..tenor; null untuk baris pelunasan. */
+  siklus: number | null;
+  tanggal: number;
+  /** Nominal yang dibayarkan pada baris ini (bukan kumulatif). */
+  jumlah: number;
+  /** Total kumulatif sampai baris ini. */
+  kumulatif: number;
+  /** true bila porsi siklus pertama dihitung proporsional (< 30 hari). */
+  parsial: boolean;
+};
 
 export type BarisDepositoPendana = {
   _id: string;
@@ -46,6 +72,8 @@ export type BarisDepositoPendana = {
   imbalDibayarkan: number;
   sisaImbal: number;
   imbalSeharusnya: number;
+  /** Jadwal pencairan imbal per tanggal siklus + pelunasan jatuh tempo. */
+  jadwalImbal: BarisJadwalImbal[];
 };
 
 export type RingkasanDepositoPendana = {
@@ -53,6 +81,11 @@ export type RingkasanDepositoPendana = {
   totalUangMasuk: number;
   /** Bagian uang masuk yang berupa deposito ber-tenor. */
   totalUangMasukDeposito: number;
+  /** Banyak setoran ber-tenor yang sudah terverifikasi. */
+  jumlahUangMasukDeposito: number;
+  /** Setoran lama (tanpa tenor) yang sudah terverifikasi. */
+  totalUangMasukNonDeposito: number;
+  jumlahUangMasukNonDeposito: number;
   jumlahUangMasuk: number;
   /** Setoran yang sudah diklaim tetapi belum dicocokkan admin. */
   setoranMenunggu: number;
@@ -100,6 +133,60 @@ function labelCaraCair(cara: BarisDepositoPendana["caraCairKeuntungan"]): string
   return cara === "bulanan"
     ? "imbal tiap siklus 30 hari, pokok di akhir"
     : "pokok + seluruh imbal di akhir";
+}
+
+/** Label satu baris jadwal: "Siklus ke-N" untuk siklus, "Pelunasan" untuk sisanya. */
+function labelJadwalImbal(jadwal: BarisJadwalImbal): string {
+  if (jadwal.jenis === "pelunasan") return "Pelunasan";
+  return `Siklus ke-${jadwal.siklus ?? jadwal.ke}`;
+}
+
+/**
+ * Status satu baris jadwal terhadap uang yang sudah dibayarkan.
+ *
+ * `imbalDibayarkan >= kumulatif` berarti kewajiban sampai baris itu sudah
+ * lunas; selain itu baris yang tanggalnya sudah lewat disebut "Saat jatuh
+ * tempo" (menunggu pencairan) dan sisanya "Akan datang".
+ */
+function statusJadwalImbal(
+  baris: BarisDepositoPendana,
+  jadwal: BarisJadwalImbal,
+  sekarang: number,
+): { label: string; kelas: string } {
+  if (baris.imbalDibayarkan >= jadwal.kumulatif) {
+    return {
+      label: "Sudah dibayar",
+      kelas: "border-success-border bg-success-soft text-success-foreground",
+    };
+  }
+  if (jadwal.tanggal <= sekarang) {
+    return {
+      label: "Saat jatuh tempo",
+      kelas: "border-amber-200 bg-amber-50 text-amber-900",
+    };
+  }
+  return {
+    label: "Akan datang",
+    kelas: "border-slate-200 bg-slate-50 text-slate-600",
+  };
+}
+
+/**
+ * Jadwal hanya ditampilkan untuk deposito ber-tenor yang sudah berjalan atau
+ * selesai. Setoran non-tenor tidak punya kewajiban imbal; setoran yang ditolak
+ * tidak boleh terlihat seperti deposito aktif; setoran yang masih menunggu
+ * verifikasi belum mulai berjalan.
+ */
+function tampilkanJadwalImbal(
+  baris: BarisDepositoPendana,
+  jadwal: readonly BarisJadwalImbal[],
+): boolean {
+  return (
+    baris.adalahDeposito &&
+    baris.tahap !== "ditolak" &&
+    (baris.tahap === "berjalan" || baris.tahap === "selesai") &&
+    jadwal.length > 0
+  );
 }
 
 function KartuAngka({
@@ -151,6 +238,10 @@ export function DepositoPendana({
       : `${r.jumlahUangMasuk} setoran terverifikasi sudah masuk${
           r.totalUangMasukDeposito > 0
             ? `; ${formatRupiah(r.totalUangMasukDeposito)} di antaranya deposito ber-tenor`
+            : ""
+        }${
+          r.totalUangMasukNonDeposito > 0
+            ? `; ${formatRupiah(r.totalUangMasukNonDeposito)} setoran lama tanpa tenor`
             : ""
         }`;
 
@@ -245,6 +336,10 @@ export function DepositoPendana({
           // Hari alokasi diutamakan dari tanggal yang ditetapkan admin; bila
           // belum diatur, server mengisi `mulaiPada` dari waktu kredit.
           const hariAlokasi = b.tanggalAlokasi ?? b.mulaiPada;
+          // Data warisan atau server lama bisa belum membawa jadwal; jangan
+          // sampai panel gagal hanya karena field baru belum ada.
+          const jadwalImbal = b.jadwalImbal ?? [];
+          const tampilJadwal = tampilkanJadwalImbal(b, jadwalImbal);
           return (
             <li
               key={b._id}
@@ -299,6 +394,48 @@ export function DepositoPendana({
                   </span>
                 )}
               </div>
+              {tampilJadwal && (
+                <div className="basis-full rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2">
+                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-600">
+                    Jadwal imbal
+                  </p>
+                  <ol className="mt-1.5 divide-y divide-slate-200 border-t border-slate-200">
+                    {jadwalImbal.map((j) => {
+                      const status = statusJadwalImbal(b, j, data.sekarang);
+                      return (
+                        <li
+                          key={j.ke}
+                          className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1.5 text-xs"
+                        >
+                          <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span className="tabular-nums text-slate-600">
+                              {tanggalRingkas(j.tanggal)}
+                            </span>
+                            <span className="font-medium text-navy">
+                              {labelJadwalImbal(j)}
+                            </span>
+                            {j.parsial && (
+                              <span className="rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-900">
+                                sebagian
+                              </span>
+                            )}
+                          </span>
+                          <span className="flex shrink-0 items-center gap-2">
+                            <span className="font-semibold tabular-nums text-navy">
+                              {formatRupiah(j.jumlah)}
+                            </span>
+                            <span
+                              className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${status.kelas}`}
+                            >
+                              {status.label}
+                            </span>
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </div>
+              )}
             </li>
           );
         })}
@@ -306,11 +443,13 @@ export function DepositoPendana({
 
       <p className="mt-2 max-w-3xl text-xs leading-5 text-muted-foreground">
         Proyeksi imbal memakai tarif tenor yang tersimpan saat setoran dan
-        mengikuti jadwal mesin deposito. Angka ini proyeksi, bukan jaminan.
-        Hari alokasi adalah tanggal mulai berjalan yang ditetapkan admin;
-        jatuh tempo dihitung dari hari alokasi ditambah tenor × 30 hari.
-        Deposito berjalan adalah pokok yang terkunci sampai jatuh tempo dan
-        belum dialokasikan ke pinjaman peminjam.
+        mengikuti jadwal mesin deposito. Jadwal pencairan imbal menampilkan
+        tanggal cair tiap siklus dan pelunasan saat jatuh tempo; status
+        "Sudah dibayar" mengikuti imbal yang sudah tercatat dibayarkan. Angka
+        ini proyeksi, bukan jaminan. Hari alokasi adalah tanggal mulai
+        berjalan yang ditetapkan admin; jatuh tempo dihitung dari hari alokasi
+        ditambah tenor × 30 hari. Deposito berjalan adalah pokok yang terkunci
+        sampai jatuh tempo dan belum dialokasikan ke pinjaman peminjam.
       </p>
     </section>
   );

@@ -93,6 +93,7 @@ import type * as minatPendana from "../minatPendana.js";
 import type * as monitoring from "../monitoring.js";
 import type * as nasabah from "../nasabah.js";
 import type * as notifikasi from "../notifikasi.js";
+import type * as notifikasiDeposito from "../notifikasiDeposito.js";
 import type * as notifikasiNasabah from "../notifikasiNasabah.js";
 import type * as otpWhatsapp from "../otpWhatsapp.js";
 import type * as paymentGuard from "../paymentGuard.js";
@@ -229,6 +230,7 @@ declare const fullApi: ApiFromModules<{
   monitoring: typeof monitoring;
   nasabah: typeof nasabah;
   notifikasi: typeof notifikasi;
+  notifikasiDeposito: typeof notifikasiDeposito;
   notifikasiNasabah: typeof notifikasiNasabah;
   otpWhatsapp: typeof otpWhatsapp;
   paymentGuard: typeof paymentGuard;

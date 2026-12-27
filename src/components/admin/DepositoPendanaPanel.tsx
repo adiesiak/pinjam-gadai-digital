@@ -7,10 +7,15 @@
  * melihat setoran lewat antrean pencocokan; setelah dikreditkan, deposito
  * berjalan dan proyeksi imbalnya tidak terlihat lagi.
  *
- * Dua hal yang diurus layar ini di luar ringkasan angka:
- *  - "Uang masuk dari pendana": seluruh setoran terverifikasi, termasuk setoran
- *    tanpa tenor yang tidak muncul sebagai deposito. Tanpa kartu ini, uang yang
- *    sudah masuk tetapi bukan deposito hilang dari pandangan pemilik.
+ * Tiga hal yang diurus layar ini di luar ringkasan angka:
+ *  - "Uang masuk dari pendana": seluruh setoran terverifikasi, dipecah menjadi
+ *    deposito ber-tenor dan setoran lama tanpa tenor. Setoran tanpa tenor tidak
+ *    muncul sebagai deposito; tanpa rincian ini, uang yang sudah masuk tetapi
+ *    bukan deposito hilang dari pandangan pemilik.
+ *  - "Jadwal imbal": tanggal dan nominal pencairan tiap siklus (tanggal 30 WIB)
+ *    serta pelunasan saat jatuh tempo, dengan status Lunas, Lewat, atau Akan
+ *    datang. Jadwal dihitung server dari mesin yang sama dengan pembayaran;
+ *    panel hanya menampilkan, tidak menghitung ulang nominal.
  *  - "Hari alokasi": tanggal deposito mulai berjalan. Jatuh tempo dihitung
  *    server dari hari alokasi + tenor x 30 hari, jadi admin bisa mengoreksi
  *    tanggal mulai tanpa menghitung ulang kewajiban di peramban. Hari alokasi
@@ -33,6 +38,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import {
   BATAS_BAWAH_HARI_ALOKASI,
   pesanHariAlokasiTidakValid,
+  type BarisJadwalImbal,
 } from "@/lib/depositoPendana";
 import { formatRupiah } from "@/lib/money";
 import {
@@ -170,6 +176,64 @@ const CARA_CAIR: Record<"bulanan" | "akhir", string> = {
   akhir: "Imbal di akhir",
 };
 
+/** Status tampilan satu baris jadwal imbal, bukan status pembayaran resmi. */
+export type StatusJadwalImbal = "lunas" | "lewat" | "akan-datang";
+
+/**
+ * Status satu baris jadwal imbal untuk admin.
+ *
+ * Aturannya sengaja sederhana dan tidak menghitung ulang nominal:
+ *  - "lunas" bila imbal yang sudah dibayar (`keuntunganDibayar`) sudah
+ *    mencapai kumulatif baris jadwal;
+ *  - "lewat" bila tanggal baris sudah lewat (`tanggal <= sekarang`) atau
+ *    server sudah menghitungnya sebagai hak yang seharusnya dibayar
+ *    (`keuntunganSeharusnya >= kumulatif`), tetapi belum lunas;
+ *  - "akan-datang" bila belum jatuh tempo.
+ *
+ * `keuntunganSeharusnya` dipakai sebagai penguat karena server menurunkannya
+ * dari baris jadwal yang sama, jadi status tetap selaras dengan angka
+ * tertunggak ketika jam peramban bergeser.
+ */
+function statusJadwalImbal(
+  baris: { keuntunganDibayar: number; keuntunganSeharusnya: number },
+  jadwal: Pick<BarisJadwalImbal, "tanggal" | "kumulatif">,
+  sekarang: number,
+): StatusJadwalImbal {
+  if (baris.keuntunganDibayar >= jadwal.kumulatif) return "lunas";
+  const sudahJatuhTempo =
+    jadwal.tanggal <= sekarang ||
+    baris.keuntunganSeharusnya >= jadwal.kumulatif;
+  if (sudahJatuhTempo) return "lewat";
+  return "akan-datang";
+}
+
+/** Label jenis satu baris jadwal: "Siklus N" atau "Pelunasan". */
+function labelBarisJadwal(
+  jadwal: Pick<BarisJadwalImbal, "jenis" | "siklus" | "ke" | "parsial">,
+): string {
+  if (jadwal.jenis === "pelunasan") return "Pelunasan";
+  const nomor = jadwal.siklus ?? jadwal.ke;
+  return jadwal.parsial ? `Siklus ${nomor} (sebagian)` : `Siklus ${nomor}`;
+}
+
+const LABEL_STATUS_JADWAL: Record<
+  StatusJadwalImbal,
+  { label: string; kelas: string }
+> = {
+  lunas: {
+    label: "Lunas",
+    kelas: "border-success-border bg-success-soft text-success-foreground",
+  },
+  lewat: {
+    label: "Lewat",
+    kelas: "border-amber-300 bg-amber-50 text-amber-900",
+  },
+  "akan-datang": {
+    label: "Akan datang",
+    kelas: "border-slate-200 bg-slate-50 text-slate-600",
+  },
+};
+
 function Kartu({
   judul,
   nilai,
@@ -193,6 +257,71 @@ function Kartu({
         {catatan}
       </p>
     </div>
+  );
+}
+
+/**
+ * Jadwal imbal satu deposito untuk kolom tabel admin.
+ *
+ * Nominal dan tanggal selalu dari `jadwalImbal` server; komponen ini hanya
+ * memilih label dan status tampilan. Daftar kosong (mis. setoran ditolak)
+ * ditulis sebagai keterangan, bukan baris palsu.
+ */
+function DaftarJadwalImbal({
+  nomorReferensi,
+  jadwal,
+  keuntunganDibayar,
+  keuntunganSeharusnya,
+  sekarang,
+}: {
+  nomorReferensi: string;
+  jadwal: BarisJadwalImbal[];
+  keuntunganDibayar: number;
+  keuntunganSeharusnya: number;
+  sekarang: number;
+}) {
+  if (jadwal.length === 0) {
+    return (
+      <p className="text-xs leading-5 text-muted-foreground">
+        Tidak ada jadwal imbal.
+      </p>
+    );
+  }
+  return (
+    <ol
+      aria-label={`Jadwal imbal ${nomorReferensi}`}
+      className="min-w-[19rem] space-y-1.5"
+    >
+      {jadwal.map((j) => {
+        const status = statusJadwalImbal(
+          { keuntunganDibayar, keuntunganSeharusnya },
+          j,
+          sekarang,
+        );
+        const tampilan = LABEL_STATUS_JADWAL[status];
+        return (
+          <li
+            key={j.ke}
+            className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs leading-5"
+          >
+            <span className="whitespace-nowrap tabular-nums text-slate-600">
+              {tanggal(j.tanggal)}
+            </span>
+            <span className="font-medium text-navy">
+              {labelBarisJadwal(j)}
+            </span>
+            <span className="ml-auto whitespace-nowrap font-semibold tabular-nums text-emerald-800">
+              {formatRupiah(j.jumlah)}
+            </span>
+            <span
+              className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-medium leading-4 ${tampilan.kelas}`}
+            >
+              {tampilan.label}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -300,12 +429,53 @@ export function DepositoPendanaPanel() {
         </div>
 
         <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          <Kartu
-            judul="Uang masuk dari pendana"
-            nilai={formatRupiah(data.ringkasan.totalUangMasuk)}
-            catatan={`${data.ringkasan.jumlahUangMasuk} setoran terverifikasi, termasuk setoran tanpa tenor`}
-            kelas="border-emerald-200 bg-emerald-50/50 text-emerald-800"
-          />
+          {/*
+            Total uang masuk tetap satu angka dari server; rincian di bawahnya
+            memisahkan deposito ber-tenor dari setoran lama tanpa tenor supaya
+            admin tidak mengira semua uang masuk punya kewajiban imbal.
+          */}
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 px-3.5 py-3 text-emerald-800 sm:col-span-2 lg:col-span-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em]">
+                Uang masuk dari pendana
+              </p>
+              <p className="text-lg font-semibold leading-tight tabular-nums">
+                {formatRupiah(data.ringkasan.totalUangMasuk)}
+              </p>
+            </div>
+            <p className="mt-0.5 text-xs leading-5 text-emerald-900">
+              {data.ringkasan.jumlahUangMasuk} setoran terverifikasi, termasuk
+              setoran tanpa tenor
+            </p>
+            <dl className="mt-2 grid gap-1.5 border-t border-emerald-200/80 pt-2 sm:grid-cols-2 sm:gap-x-4">
+              <div>
+                <dt className="text-xs font-medium text-emerald-900">
+                  Deposito ber-tenor
+                </dt>
+                <dd className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 text-xs leading-5 text-emerald-900">
+                  <span className="font-semibold tabular-nums">
+                    {formatRupiah(data.ringkasan.totalUangMasukDeposito)}
+                  </span>
+                  <span className="text-slate-600">
+                    {data.ringkasan.jumlahUangMasukDeposito} setoran
+                  </span>
+                </dd>
+              </div>
+              <div className="sm:border-l sm:border-emerald-200/80 sm:pl-4">
+                <dt className="text-xs font-medium text-emerald-900">
+                  Setoran lama (tanpa tenor)
+                </dt>
+                <dd className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 text-xs leading-5 text-emerald-900">
+                  <span className="font-semibold tabular-nums">
+                    {formatRupiah(data.ringkasan.totalUangMasukNonDeposito)}
+                  </span>
+                  <span className="text-slate-600">
+                    {data.ringkasan.jumlahUangMasukNonDeposito} setoran
+                  </span>
+                </dd>
+              </div>
+            </dl>
+          </div>
           <Kartu
             judul="Deposito aktif"
             nilai={`${data.ringkasan.jumlahDepositoAktif} deposito`}
@@ -380,7 +550,13 @@ export function DepositoPendanaPanel() {
           Proyeksi imbal = hak penuh selama tenor sesuai tarif yang tersimpan.
           Tertunggak = hak yang sudah lewat jadwal tetapi belum dibayar.
           Hari alokasi adalah tanggal deposito mulai berjalan; jatuh tempo
-          dihitung dari hari alokasi + tenor x 30 hari.
+          dihitung dari hari alokasi + tenor x 30 hari. Jadwal imbal memuat
+          tanggal, label Siklus atau Pelunasan, nominal, dan status tiap baris:
+          Lunas bila keuntungan yang sudah dibayar mencapai kumulatif baris,
+          Lewat bila tanggalnya sudah lewat tetapi belum lunas, dan Akan datang
+          bila belum jatuh tempo. Jadwal hanya untuk deposito ber-tenor;
+          setoran lama tanpa tenor tidak punya kewajiban imbal. Tanda sebagian
+          pada Siklus berarti porsi siklus pertama dihitung proporsional.
         </p>
 
         {data.baris.length === 0 ? (
@@ -389,7 +565,7 @@ export function DepositoPendanaPanel() {
           </p>
         ) : (
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[1180px] border-collapse text-left text-xs">
+            <table className="w-full min-w-[1500px] border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-200 text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
                   <th className="py-2 pr-3 font-medium">Deposito</th>
@@ -399,6 +575,7 @@ export function DepositoPendanaPanel() {
                   <th className="py-2 pr-3 font-medium">Status</th>
                   <th className="py-2 pr-3 font-medium">Hari alokasi</th>
                   <th className="py-2 pr-3 font-medium">Jatuh tempo</th>
+                  <th className="py-2 pr-3 font-medium">Jadwal imbal</th>
                   <th className="py-2 pr-3 text-right font-medium">
                     Proyeksi imbal
                   </th>
@@ -615,6 +792,20 @@ export function DepositoPendanaPanel() {
                         <span className="text-[11px] text-muted-foreground">
                           mulai {tanggal(mulai)}
                         </span>
+                      </td>
+                      <td className="py-2.5 pr-3 align-top">
+                        {/*
+                          `data.baris` dari server hanya berisi setoran ber-tenor,
+                          jadi jadwal selalu melekat pada baris deposito dan tidak
+                          pernah dibuat untuk setoran lama tanpa tenor.
+                        */}
+                        <DaftarJadwalImbal
+                          nomorReferensi={b.nomorReferensi}
+                          jadwal={b.jadwalImbal ?? []}
+                          keuntunganDibayar={b.keuntunganDibayar}
+                          keuntunganSeharusnya={b.keuntunganSeharusnya}
+                          sekarang={data.sekarang}
+                        />
                       </td>
                       <td className="whitespace-nowrap py-2.5 pr-3 text-right font-semibold tabular-nums text-navy">
                         {formatRupiah(b.keuntunganPenuh)}

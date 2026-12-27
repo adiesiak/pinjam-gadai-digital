@@ -35,12 +35,15 @@
 import { v } from "convex/values";
 
 import type { Doc, Id } from "./_generated/dataModel";
+import { internal } from "./_generated/api";
 import { internalMutation } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import {
   keuntunganPerSiklus,
   pesanHariAlokasiTidakValid,
   TARIF_PER_SIKLUS,
+  tanggalJatuhTempoDeposit,
+  type BarisJadwalImbal,
   type TenorDeposito,
 } from "../lib/depositoPendana";
 import { formatRupiah } from "../lib/money";
@@ -54,12 +57,6 @@ import {
   appendJournal,
 } from "./ledger";
 import { audit } from "./system";
-
-/** Satu siklus pembayaran keuntungan, dalam hari. */
-const HARI_PER_SIKLUS = 30;
-
-/** Satu hari dalam milidetik. */
-const SEHARI_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Judul untuk keuntungan yang dijanjikan pada satu setoran.
@@ -117,7 +114,7 @@ export { pesanHariAlokasiTidakValid };
 /** Jatuh tempo akhir tenor, dihitung ulang (bukan dari field yang mungkin kosong). */
 export function jatuhTempoDeposit(deposit: Doc<"deposits">): number {
   const tenor = deposit.tenorBulan ?? 1;
-  return mulaiBerjalan(deposit) + tenor * HARI_PER_SIKLUS * SEHARI_MS;
+  return tanggalJatuhTempoDeposit(mulaiBerjalan(deposit), tenor);
 }
 
 /**
@@ -217,37 +214,107 @@ export function siklusBerlalu(deposit: Doc<"deposits">, sekarang: number): numbe
 }
 
 /**
+ * Jadwal imbal SATU setoran ber-tenor — sumber yang sama dengan pembayaran.
+ *
+ * Aturan pemilik:
+ *   - imbal cair setiap TANGGAL 30 (kalender WIB; Februari = hari terakhir);
+ *   - siklus pertama PROPORSIONAL menurut hari yang benar-benar berjalan
+ *     ("masuk tanggal 20 berarti siklus pertama hanya dihitung 10 hari");
+ *   - siklus berikutnya dihitung penuh;
+ *   - total seluruh jadwal = hak penuh (`keuntunganPenuh`), dan sisa yang belum
+ *     terbayar saat jatuh tempo dilunasi pada baris `pelunasan`.
+ *
+ * Kenapa dijadwalkan per batas siklus, bukan akrual harian: batas siklus adalah
+ * tanggal 30, jadi hak yang sudah "vesting" hanya berubah pada tanggal itu dan
+ * pada jatuh tempo. Dengan begitu cron harian membayar tepat pada saat janji
+ * pemilik (cair tiap tanggal 30), bukan mencicil setiap hari.
+ *
+ * Baris pelunasan selalu jatuh pada `jatuhTempoDeposit` = mulai + tenor x 30
+ * hari. Batas siklus yang jatuh TEPAT pada tanggal itu tidak dibuat baris
+ * terpisah; seluruh sisanya digabung ke baris pelunasan supaya tidak ada dua
+ * pembayaran di tanggal yang sama.
+ */
+export function jadwalImbalDeposit(
+  deposit: Doc<"deposits">,
+): BarisJadwalImbal[] {
+  const tenor = deposit.tenorBulan ?? 0;
+  if (deposit.tenorBulan === undefined || tenor <= 0) return [];
+  const penuh = keuntunganPenuh(deposit);
+  const perSiklus = Math.floor(penuh / tenor);
+  const mulai = mulaiBerjalan(deposit);
+  const jatuhTempo = jatuhTempoDeposit(deposit);
+  if ((deposit.caraCairKeuntungan ?? "akhir") === "akhir") {
+    if (penuh <= 0) return [];
+    return [
+      {
+        ke: 1,
+        jenis: "pelunasan",
+        siklus: null,
+        tanggal: jatuhTempo,
+        jumlah: penuh,
+        kumulatif: penuh,
+        parsial: false,
+      },
+    ];
+  }
+  const baris: BarisJadwalImbal[] = [];
+  let kumulatif = 0;
+  let siklus = 1;
+  let batas = siklusBerikutnya(mulai);
+  while (siklus <= tenor && batas < jatuhTempo) {
+    const bagian =
+      siklus === 1 ? bagianSiklus(mulai, batas) : 1;
+    const target = Math.min(
+      penuh,
+      kumulatif + Math.floor(perSiklus * bagian),
+    );
+    const jumlah = target - kumulatif;
+    if (jumlah > 0) {
+      kumulatif = target;
+      baris.push({
+        ke: baris.length + 1,
+        jenis: "siklus",
+        siklus,
+        tanggal: batas,
+        jumlah,
+        kumulatif,
+        parsial: siklus === 1 && bagian < 1,
+      });
+    }
+    siklus += 1;
+    batas = siklusBerikutnya(batas);
+  }
+  const sisa = penuh - kumulatif;
+  if (sisa > 0) {
+    baris.push({
+      ke: baris.length + 1,
+      jenis: "pelunasan",
+      siklus: null,
+      tanggal: jatuhTempo,
+      jumlah: sisa,
+      kumulatif: penuh,
+      parsial: false,
+    });
+  }
+  return baris;
+}
+
+/**
  * Keuntungan yang SEHARUSNYA sudah dibayar pada `sekarang`.
  *
- * - cara `bulanan`: sebesar siklus yang sudah lewat.
- * - cara `akhir`  : nol sampai jatuh tempo, lalu seluruhnya.
+ * Diturunkan langsung dari `jadwalImbalDeposit`: jumlah baris yang tanggalnya
+ * sudah lewat. Dengan begitu jadwal yang ditampilkan ke pendana dan angka yang
+ * dibayar cron tidak mungkin berbeda rumus.
  */
 export function keuntunganSeharusnya(
   deposit: Doc<"deposits">,
   sekarang: number,
 ): number {
-  const tenor = deposit.tenorBulan ?? 1;
-  const penuh = keuntunganPenuh(deposit);
-  const perSiklus = tenor > 0 ? Math.floor(penuh / tenor) : 0;
-  if ((deposit.caraCairKeuntungan ?? "akhir") === "akhir") {
-    return sekarang >= jatuhTempoDeposit(deposit) ? penuh : 0;
+  let total = 0;
+  for (const baris of jadwalImbalDeposit(deposit)) {
+    if (baris.tanggal <= sekarang) total += baris.jumlah;
   }
-  if (sekarang >= jatuhTempoDeposit(deposit)) return penuh;
-
-  // PROPORSIONAL MENURUT HARI — aturan pemilik:
-  //   "pendanaan masuk tanggal 20 -> yang cair hanya 10 hari".
-  //
-  // Siklus mengikuti tanggal 30. Setoran yang masuk di tengah siklus hanya
-  // berhak atas hari yang benar-benar berjalan, bukan satu siklus penuh.
-  // Versi sebelumnya membayar `perSiklus * siklusLewat` sehingga setoran
-  // tanggal 20 tetap menerima imbal 30 hari — merugikan PINDAI.
-  const mulai = mulaiBerjalan(deposit);
-  if (sekarang <= mulai) return 0;
-  const bagian = bagianSiklus(mulai, sekarang);
-  const hariBerjalan = bagian * HARI_PER_SIKLUS;
-  const perHari = perSiklus / HARI_PER_SIKLUS;
-  const hasil = Math.floor(hariBerjalan * perHari);
-  return Math.min(penuh, hasil);
+  return Math.min(keuntunganPenuh(deposit), total);
 }
 
 /**
@@ -428,6 +495,9 @@ async function bayarSatu(
     keuntunganDibayarkan: sudah + kurang,
     // Jurnal terakhir dicatat supaya jejaknya bisa ditelusuri dari baris setoran.
     jurnalGroupId: deposit.jurnalGroupId ?? groupId,
+    // Field turunan diselaraskan setiap kali mesin menyentuh baris ini, supaya
+    // riwayat tidak menyimpan jatuh tempo yang berbeda dari yang dipakai mesin.
+    jatuhTempo: jatuhTempoDeposit(deposit),
   });
   return { total: kurang, dariKliring, dariSubsidi };
 }
@@ -465,6 +535,17 @@ export const bayarKeuntunganJatuhTempo = internalMutation({
       if (n.total > 0) {
         dibayar += n.total;
         jumlahSetoran += 1;
+        // Kabari pendana lewat WhatsApp. Dijadwalkan sebagai action supaya
+        // mutasi tetap atomik dan kegagalan gateway tidak membatalkan pembayaran.
+        await ctx.scheduler.runAfter(
+          0,
+          internal.notifikasiDeposito.kirimNotifikasiDeposito,
+          {
+            depositId: d._id,
+            peristiwa: "imbal_dibayar" as const,
+            jumlah: n.total,
+          },
+        );
       }
     }
     return { sekarang, jumlahSetoran, totalDibayar: dibayar, dariKliring, dariSubsidi };
@@ -493,15 +574,39 @@ export const lepasPokokJatuhTempo = internalMutation({
     let keuntunganSubsidi = 0;
     for (const d of semua) {
       if (sekarang < jatuhTempoDeposit(d)) continue;
+      // Pokok hanya dilepas SEKALI; penanda ini juga mencegah kabar WhatsApp
+      // jatuh tempo terkirim berulang setiap hari.
+      if (d.pokokDilepasPada !== undefined) continue;
       // Keuntungan terakhir (khusus cara "akhir") dibayar sebelum pokok dilepas.
       const sisa = await bayarSatu(ctx, d, sekarang);
       keuntunganTerakhir += sisa.total;
       keuntunganSubsidi += sisa.dariSubsidi;
+      if (sisa.total > 0) {
+        await ctx.scheduler.runAfter(
+          0,
+          internal.notifikasiDeposito.kirimNotifikasiDeposito,
+          {
+            depositId: d._id,
+            peristiwa: "imbal_dibayar" as const,
+            jumlah: sisa.total,
+          },
+        );
+      }
       await ctx.db.patch(d._id, {
         statusPencocokan: d.statusPencocokan ?? "dicocokkan",
         // Penanda selesai: dipakai daftar setoran & perhitungan saldo terkunci.
         catatanAdmin: d.catatanAdmin ?? undefined,
+        jatuhTempo: jatuhTempoDeposit(d),
+        pokokDilepasPada: sekarang,
       });
+      await ctx.scheduler.runAfter(
+        0,
+        internal.notifikasiDeposito.kirimNotifikasiDeposito,
+        {
+          depositId: d._id,
+          peristiwa: "jatuh_tempo" as const,
+        },
+      );
       dilepas += d.jumlah;
     }
     return { sekarang, dilepas, keuntunganTerakhir, keuntunganSubsidi };

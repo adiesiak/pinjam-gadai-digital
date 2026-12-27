@@ -234,7 +234,7 @@ export function AjukanPenempatan({ className }: { className?: string }) {
         () => mintaUrl({}),
         "Bukti transfer",
       );
-      await kirimSetoran({
+      const hasil = await kirimSetoran({
         jumlah: nominal,
         referensiTransfer: referensi.trim(),
         metodePembayaran: metode,
@@ -243,7 +243,9 @@ export function AjukanPenempatan({ className }: { className?: string }) {
         caraCairKeuntungan: caraCair,
         buktiPembayaranId,
       });
-      toast.success("Setoran dikirim. Admin mencocokkan mutasi lalu mengkreditkan saldo pendana.");
+      toast.success(
+        `Setoran dikirim dengan nomor referensi ${hasil.nomorReferensi} dan menunggu verifikasi admin. Simpan nomor referensi ini; admin mencocokkan mutasi lalu mengkreditkan saldo pendana.`,
+      );
       setBuka(false);
       reset();
     } catch (error) {

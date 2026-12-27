@@ -22,8 +22,10 @@ import { v } from "convex/values";
 
 import { mutation, query } from "./_generated/server";
 import { formatTanggalWIB } from "../lib/waktu";
+import { tanggalJatuhTempoDeposit } from "../lib/depositoPendana";
 import {
   jatuhTempoDeposit,
+  jadwalImbalDeposit,
   keuntunganPenuh,
   keuntunganSeharusnya,
   mulaiBerjalan,
@@ -37,8 +39,6 @@ import { audit } from "./system";
 
 /** Batas baris yang dikirim supaya panel tidak menarik seluruh riwayat. */
 const BATAS_BARIS = 200;
-const SATU_HARI_MS = 24 * 60 * 60 * 1000;
-const HARI_PER_SIKLUS = 30;
 
 /**
  * Daftar deposito untuk panel admin.
@@ -114,11 +114,20 @@ export const daftarDeposito = query({
         tertunggak: Math.max(0, seharusnya - sudahDibayar),
         /** Sisa hak yang belum dibayar (bagian yang memang belum jatuh tempo). */
         sisaHak: Math.max(0, penuh - Math.max(sudahDibayar, seharusnya)),
+        /** Jadwal pencairan imbal: tanggal 30 tiap siklus + pelunasan jatuh tempo. */
+        jadwalImbal:
+          d.status === "ditolak" ? [] : jadwalImbalDeposit(d),
       });
     }
 
     const aktif = baris.filter((b) => b.berjalan);
     const terverifikasi = semua.filter((d) => d.status === "terverifikasi");
+    const terverifikasiDeposito = terverifikasi.filter(
+      (d) => d.tenorBulan !== undefined,
+    );
+    const terverifikasiNonDeposito = terverifikasi.filter(
+      (d) => d.tenorBulan === undefined,
+    );
     const menunggu = semua.filter((d) => d.status === "menunggu_verifikasi");
     return {
       sekarang,
@@ -128,6 +137,18 @@ export const daftarDeposito = query({
         /** Uang masuk dari pendana: semua setoran terverifikasi, termasuk setoran lama non-deposito. */
         totalUangMasuk: terverifikasi.reduce((n, d) => n + d.jumlah, 0),
         jumlahUangMasuk: terverifikasi.length,
+        /** Rincian uang masuk: deposito ber-tenor. */
+        totalUangMasukDeposito: terverifikasiDeposito.reduce(
+          (n, d) => n + d.jumlah,
+          0,
+        ),
+        jumlahUangMasukDeposito: terverifikasiDeposito.length,
+        /** Rincian uang masuk: setoran lama tanpa tenor. */
+        totalUangMasukNonDeposito: terverifikasiNonDeposito.reduce(
+          (n, d) => n + d.jumlah,
+          0,
+        ),
+        jumlahUangMasukNonDeposito: terverifikasiNonDeposito.length,
         setoranMenunggu: menunggu.length,
         nominalMenunggu: menunggu.reduce((n, d) => n + d.jumlah, 0),
         jumlahDepositoAktif: aktif.length,
@@ -194,8 +215,10 @@ export const aturHariAlokasi = mutation({
     if (pesan !== null) throw new Error(pesan);
 
     const mulaiLama = mulaiBerjalan(d);
-    const jatuhTempo =
-      args.tanggalAlokasi + d.tenorBulan * HARI_PER_SIKLUS * SATU_HARI_MS;
+    const jatuhTempo = tanggalJatuhTempoDeposit(
+      args.tanggalAlokasi,
+      d.tenorBulan,
+    );
 
     await ctx.db.patch(args.depositId, {
       tanggalAlokasi: args.tanggalAlokasi,
@@ -231,6 +254,72 @@ export const aturHariAlokasi = mutation({
       seharusnyaDibayar,
       sudahDibayar,
       tertunggak: Math.max(0, seharusnyaDibayar - sudahDibayar),
+    };
+  },
+});
+
+/**
+ * Selaraskan `jatuhTempo` yang TERSIMPAN dengan rumus mesin deposito.
+ *
+ * Kenapa perlu: sebelum satu rumus dipakai bersama, baris hasil `requestDeposit`
+ * atau setoran lama bisa menyimpan jatuh tempo yang dihitung dengan cara
+ * berbeda dari `mulaiBerjalan + tenor x 30 hari`. Angka itu adalah field
+ * TURUNAN (bukan uang): penguncian pokok, jadwal imbal, dan cron selalu
+ * menghitung ulang, tetapi riwayat dan panel admin membaca field tersimpan.
+ *
+ * Idempoten: baris yang sudah cocok tidak disentuh; menjalankan dua kali tidak
+ * mengubah apa pun dan tidak menambah audit kedua kalinya.
+ */
+export const perbaikiJatuhTempoTersimpan = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const { userId: adminId, user: admin } = await requireAdminSession(ctx);
+    await requireBukanPratinjau(ctx);
+
+    const semua = await ctx.db.query("deposits").collect();
+    const berTenor = semua.filter((d) => d.tenorBulan !== undefined);
+    const rincian: Array<{
+      depositId: string;
+      nomorReferensi: string;
+      lama: number | null;
+      baru: number;
+    }> = [];
+
+    for (const d of berTenor) {
+      const benar = jatuhTempoDeposit(d);
+      if (d.jatuhTempo === benar) continue;
+      await ctx.db.patch(d._id, { jatuhTempo: benar });
+      rincian.push({
+        depositId: d._id,
+        nomorReferensi: d.nomorReferensi,
+        lama: d.jatuhTempo ?? null,
+        baru: benar,
+      });
+    }
+
+    if (rincian.length > 0) {
+      await audit(
+        ctx,
+        adminId,
+        admin.email ?? admin.name ?? "admin",
+        "deposit_jatuh_tempo_diselaraskan",
+        `deposits:${rincian.length}`,
+        `Jatuh tempo tersimpan diselaraskan untuk ${rincian.length} deposito: ` +
+          rincian
+            .map(
+              (b) =>
+                `${b.nomorReferensi} ${b.lama === null ? "kosong" : formatTanggalWIB(b.lama)} -> ${formatTanggalWIB(b.baru)}`,
+            )
+            .join("; ") +
+          ". Field turunan; saldo, jurnal, dan kewajiban imbal tidak berubah.",
+      );
+    }
+
+    return {
+      ok: true as const,
+      diperiksa: berTenor.length,
+      diperbaiki: rincian.length,
+      rincian,
     };
   },
 });

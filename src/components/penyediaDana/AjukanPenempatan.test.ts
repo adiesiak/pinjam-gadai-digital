@@ -90,6 +90,17 @@ cek(
   "setoran dikirim lewat mutation yang sudah teruji",
 );
 cek(
+  komponen.includes("const hasil = await kirimSetoran") &&
+    komponen.includes("hasil.nomorReferensi"),
+  "hasil requestDeposit ditangkap agar nomor referensi setoran tampil",
+);
+cek(
+  /toast\.success\([\s\S]{0,400}nomor referensi \$\{hasil\.nomorReferensi\}[\s\S]{0,200}menunggu verifikasi/.test(
+    komponen,
+  ),
+  "toast sukses menyebut nomor referensi dan status menunggu verifikasi",
+);
+cek(
   komponen.includes("api.alokasiDana.myDeposits"),
   "riwayat setoran dibaca dari akun, bukan disimpan di peramban",
 );

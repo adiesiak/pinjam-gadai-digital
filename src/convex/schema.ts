@@ -948,6 +948,13 @@ const schema = defineSchema(
      */
     waLogs: defineTable({
       loanId: v.optional(v.id("loans")),
+      /** Diisi untuk kabar deposito supaya klaim idempoten per setoran. */
+      depositId: v.optional(v.id("deposits")),
+      /**
+       * Kunci idempotensi satu peristiwa deposito, mis. "dikreditkan",
+       * "imbal:235000", "jatuh_tempo". Satu kunci hanya dikirim sekali.
+       */
+      kunci: v.optional(v.string()),
       /** Nomor tujuan (dipotong untuk privasi di UI admin). */
       nomorTujuan: v.string(),
       /** "pengingat" | "tes" — bisa diperluas. */
@@ -962,6 +969,8 @@ const schema = defineSchema(
       waktu: v.number(),
     })
       .index("by_loan", ["loanId"])
+      // Klaim kabar deposito: cari log per setoran, lalu cocokkan `kunci`.
+      .index("by_deposit", ["depositId"])
       // Dipakai job retensi harian: hapus baris lebih tua dari ambang admin.
       .index("by_waktu", ["waktu"]),
 
@@ -2117,6 +2126,13 @@ const schema = defineSchema(
        * memakai tarif menurut tenornya saat dihitung.
        */
       tarifPersenPerSiklus: v.optional(v.number()),
+      /**
+       * Penanda pokok sudah dilepas karena jatuh tempo (epoch ms).
+       *
+       * Dipakai supaya pelepasan pokok dan kabar WhatsApp "deposito jatuh
+       * tempo" tidak dijalankan berulang setiap hari oleh cron.
+       */
+      pokokDilepasPada: v.optional(v.number()),
     })
       .index("by_dana", ["danaId"])
       .index("by_status", ["status"]),

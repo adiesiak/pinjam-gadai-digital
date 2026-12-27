@@ -34,6 +34,26 @@ export const BATAS_BAWAH_HARI_ALOKASI = Date.UTC(2019, 11, 31, 17, 0, 0);
 /** Toleransi selisih jam perangkat admin saat membandingkan "hari ini". */
 export const TOLERANSI_HARI_ALOKASI_MS = 5 * 60_000;
 
+/** Satu hari dalam milidetik — dipakai semua perhitungan tenor deposito. */
+export const SEHARI_MS = 24 * 60 * 60 * 1000;
+
+/** Satu siklus imbal = 30 hari. */
+export const HARI_PER_SIKLUS_DEPOSITO = 30;
+
+/**
+ * Tanggal jatuh tempo SATU-SATUNYA rumus: hari mulai + tenor x 30 hari.
+ *
+ * Dipakai jalur pencatatan (`requestDeposit`, `catatSetoranManual`), mesin
+ * pembayaran, dan koreksi admin supaya `jatuhTempo` yang tersimpan tidak
+ * pernah berbeda dari yang dihitung ulang.
+ */
+export function tanggalJatuhTempoDeposit(
+  mulai: number,
+  tenorBulan: number,
+): number {
+  return mulai + tenorBulan * HARI_PER_SIKLUS_DEPOSITO * SEHARI_MS;
+}
+
 /**
  * Validasi hari alokasi yang dipakai jalur pencatatan, verifikasi setoran, dan
  * koreksi admin — satu rumus untuk server dan panel.
@@ -60,6 +80,54 @@ export function pesanHariAlokasiTidakValid(
   }
   return null;
 }
+
+/**
+ * Validasi tanggal transfer setoran — dipakai `requestDeposit` dan
+ * `catatSetoranManual` supaya kedua pintu menerapkan batas yang sama.
+ *
+ * Tanggal transfer boleh di masa lalu (admin bisa mencatat setoran yang baru
+ * terlihat di mutasi), tetapi tidak boleh sebelum lantai kewajaran data dan
+ * tidak boleh di masa depan. Lima menit toleransi hanya untuk selisih jam.
+ */
+export function pesanTanggalTransferTidakValid(
+  nilai: number,
+  sekarang: number,
+): string | null {
+  if (!Number.isSafeInteger(nilai) || nilai <= 0) {
+    return "Tanggal transfer tidak valid.";
+  }
+  if (nilai > sekarang + TOLERANSI_HARI_ALOKASI_MS) {
+    return "Tanggal transfer tidak boleh melewati hari ini.";
+  }
+  if (nilai < BATAS_BAWAH_HARI_ALOKASI) {
+    return "Tanggal transfer terlalu jauh di masa lalu.";
+  }
+  return null;
+}
+
+/**
+ * Satu baris jadwal imbal deposito.
+ *
+ * Bentuk ini murni data (tanpa Convex) supaya server dan layar memakai
+ * kontrak yang sama. `tanggal` adalah saat hak itu CAIR menurut mesin:
+ * tanggal 30 untuk baris siklus, dan jatuh tempo untuk baris pelunasan.
+ */
+export type BarisJadwalImbal = {
+  /** Urutan pembayaran pada jadwal, mulai 1. */
+  ke: number;
+  /** "siklus" = pencairan tanggal 30; "pelunasan" = sisa hak saat jatuh tempo. */
+  jenis: "siklus" | "pelunasan";
+  /** Nomor siklus 1..tenor; null untuk baris pelunasan. */
+  siklus: number | null;
+  /** Epoch ms. Untuk baris siklus = pukul 00.00 WIB tanggal 30. */
+  tanggal: number;
+  /** Nominal yang dibayarkan pada baris ini (bukan kumulatif). */
+  jumlah: number;
+  /** Total kumulatif sampai baris ini. */
+  kumulatif: number;
+  /** true bila porsi siklus pertama dihitung proporsional (< 30 hari). */
+  parsial: boolean;
+};
 
 /** Tenor deposito yang diterima sistem, dalam bulan. */
 export const TENOR_DEPOSITO = [1, 3, 6, 8, 12] as const;
@@ -217,6 +285,9 @@ export function proyeksiSemuaTenor(
  * platform, bukan sekadar persen yang muncul entah dari mana.
  */
 export function rincianSiklus(jumlah: number, tenor: TenorDeposito) {
+  // Rincian satu siklus sama untuk semua tenor; `tenor` dipertahankan di tanda
+  // tangan agar pemanggil yang menyebut tenor tidak perlu diubah.
+  void tenor;
   const nominal = Math.max(0, Math.floor(jumlah));
   const marjin = Math.floor((nominal * 30) / 100);
   const bagi = bagiMargin(marjin);

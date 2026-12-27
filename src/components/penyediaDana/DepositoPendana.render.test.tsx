@@ -15,6 +15,9 @@
  *  6. halaman ruang pendana benar-benar memasang panel ini dan membaca
  *     `api.alokasiDana.depositoSaya`, sementara blok "Dana tersalurkan
  *     (pinjaman + gadai)" tetap ada untuk admin dan pemantau.
+ *  7. jadwal imbal dari mesin deposito tampil untuk deposito berjalan/selesai,
+ *     dengan status lunas/jatuh tempo/akan datang, tanda "sebagian", dan tidak
+ *     pernah muncul untuk deposito ditolak, non-tenor, atau yang belum aktif.
  */
 import { readFileSync } from "node:fs";
 
@@ -68,11 +71,25 @@ const CAROLA: DataDepositoPendana = {
       imbalDibayarkan: 0,
       sisaImbal: 470_000,
       imbalSeharusnya: 0,
+      jadwalImbal: [
+        {
+          ke: 1,
+          jenis: "pelunasan",
+          siklus: null,
+          tanggal: JATUH_TEMPO,
+          jumlah: 470_000,
+          kumulatif: 470_000,
+          parsial: false,
+        },
+      ],
     },
   ],
   ringkasan: {
     totalUangMasuk: 2_500_000,
     totalUangMasukDeposito: 2_000_000,
+    jumlahUangMasukDeposito: 1,
+    totalUangMasukNonDeposito: 500_000,
+    jumlahUangMasukNonDeposito: 1,
     jumlahUangMasuk: 2,
     setoranMenunggu: 0,
     nominalMenunggu: 0,
@@ -117,6 +134,11 @@ ada(
 );
 ada(html, "Total diterima saat jatuh tempo", "label total diterima");
 ada(html, "Rp 2.470.000", "total pokok + sisa imbal tampil");
+ada(
+  html,
+  "Rp 500.000 setoran lama tanpa tenor",
+  "setoran lama tanpa tenor dijelaskan terpisah dari deposito ber-tenor",
+);
 
 // ===== Status dan rincian setoran =====
 ada(html, "DEP-20261226-WML5", "nomor referensi setoran tampil");
@@ -131,6 +153,9 @@ ada(
 );
 ada(html, "Berjalan", "status berjalan tampil");
 ada(html, "Proyeksi imbal", "rincian proyeksi per setoran tampil");
+ada(html, "Jadwal imbal", "jadwal imbal tampil untuk deposito berjalan");
+ada(html, ">Pelunasan</span>", "baris pelunasan tampil di jadwal imbal");
+ada(html, ">Akan datang</span>", "status akan datang tampil di jadwal imbal");
 ada(
   html,
   "bukan jaminan",
@@ -166,6 +191,9 @@ const kosong = renderToStaticMarkup(
         jatuhTempoTerdekat: null,
         totalUangMasuk: 0,
         totalUangMasukDeposito: 0,
+        jumlahUangMasukDeposito: 0,
+        totalUangMasukNonDeposito: 0,
+        jumlahUangMasukNonDeposito: 0,
         jumlahUangMasuk: 0,
         setoranMenunggu: 0,
         nominalMenunggu: 0,
@@ -207,6 +235,9 @@ const menunggu = renderToStaticMarkup(
         jatuhTempoTerdekat: null,
         totalUangMasuk: 0,
         totalUangMasukDeposito: 0,
+        jumlahUangMasukDeposito: 0,
+        totalUangMasukNonDeposito: 0,
+        jumlahUangMasukNonDeposito: 0,
         jumlahUangMasuk: 0,
         setoranMenunggu: 1,
         nominalMenunggu: 2_000_000,
@@ -223,6 +254,11 @@ ada(
   menunggu,
   "1 setoran menunggu verifikasi",
   "setoran menunggu verifikasi tidak dihitung sebagai uang masuk",
+);
+tidakAda(
+  menunggu,
+  "Jadwal imbal",
+  "setoran menunggu verifikasi belum menampilkan jadwal imbal",
 );
 
 // ===== Hari alokasi jatuh ke mulaiPada bila tanggalAlokasi belum diatur =====
@@ -248,6 +284,183 @@ ada(
     "hari alokasi memakai mulaiPada bila tanggalAlokasi kosong",
   );
 }
+
+// ===== Jadwal imbal: siklus bulanan, sebagian, dan tiga status =====
+const SEHARI = 24 * 60 * 60 * 1000;
+const BULANAN: DataDepositoPendana = {
+  sekarang: SEKARANG,
+  baris: [
+    {
+      ...CAROLA.baris[0],
+      _id: "dep-3",
+      nomorReferensi: "DEP-BULANAN-3",
+      tenorBulan: 3,
+      tarifPersenPerSiklus: 24,
+      caraCairKeuntungan: "bulanan",
+      proyeksiImbal: 400_000,
+      imbalDibayarkan: 100_000,
+      sisaImbal: 300_000,
+      imbalSeharusnya: 100_000,
+      jadwalImbal: [
+        {
+          ke: 1,
+          jenis: "siklus",
+          siklus: 1,
+          tanggal: SEKARANG - 20 * SEHARI,
+          jumlah: 100_000,
+          kumulatif: 100_000,
+          parsial: true,
+        },
+        {
+          ke: 2,
+          jenis: "siklus",
+          siklus: 2,
+          tanggal: SEKARANG - 2 * SEHARI,
+          jumlah: 100_000,
+          kumulatif: 200_000,
+          parsial: false,
+        },
+        {
+          ke: 3,
+          jenis: "siklus",
+          siklus: 3,
+          tanggal: SEKARANG + 10 * SEHARI,
+          jumlah: 100_000,
+          kumulatif: 300_000,
+          parsial: false,
+        },
+        {
+          ke: 4,
+          jenis: "pelunasan",
+          siklus: null,
+          tanggal: SEKARANG + 40 * SEHARI,
+          jumlah: 100_000,
+          kumulatif: 400_000,
+          parsial: false,
+        },
+      ],
+    },
+  ],
+  ringkasan: {
+    ...CAROLA.ringkasan,
+    jumlahAktif: 1,
+    pokokBerjalan: 2_000_000,
+    proyeksiImbal: 300_000,
+    totalProyeksiImbal: 400_000,
+    totalDiterima: 2_300_000,
+    imbalDibayarkan: 100_000,
+  },
+};
+const htmlBulanan = renderToStaticMarkup(<DepositoPendana data={BULANAN} />);
+ada(htmlBulanan, "Jadwal imbal", "jadwal imbal siklus bulanan tampil");
+ada(htmlBulanan, "Siklus ke-1", "baris siklus pertama tampil");
+ada(htmlBulanan, "Siklus ke-2", "baris siklus kedua tampil");
+ada(htmlBulanan, "Siklus ke-3", "baris siklus ketiga tampil");
+ada(htmlBulanan, ">Pelunasan</span>", "baris pelunasan ikut tampil");
+ada(htmlBulanan, ">sebagian</span>", "siklus proporsional ditandai sebagian");
+ada(
+  htmlBulanan,
+  ">Sudah dibayar</span>",
+  "baris yang sudah dibayar berstatus Sudah dibayar",
+);
+ada(
+  htmlBulanan,
+  ">Saat jatuh tempo</span>",
+  "baris yang lewat tanggal berstatus Saat jatuh tempo",
+);
+ada(htmlBulanan, ">Akan datang</span>", "baris mendatang berstatus Akan datang");
+tidakAda(htmlBulanan, "undefined", "jadwal imbal tanpa undefined");
+tidakAda(htmlBulanan, "NaN", "jadwal imbal tanpa NaN");
+
+// ===== Jadwal imbal untuk deposito selesai =====
+const selesai = renderToStaticMarkup(
+  <DepositoPendana
+    data={{
+      ...CAROLA,
+      baris: [
+        {
+          ...CAROLA.baris[0],
+          _id: "dep-4",
+          nomorReferensi: "DEP-SELESAI",
+          tahap: "selesai",
+          berjalan: false,
+          sisaHari: 0,
+          imbalDibayarkan: 470_000,
+          sisaImbal: 0,
+          imbalSeharusnya: 470_000,
+        },
+      ],
+    }}
+  />,
+);
+ada(selesai, "Jadwal imbal", "deposito selesai tetap menampilkan jadwal imbal");
+ada(
+  selesai,
+  ">Sudah dibayar</span>",
+  "jadwal deposito selesai berstatus Sudah dibayar",
+);
+
+// ===== Jadwal imbal tidak tampil untuk setoran ditolak / non-tenor =====
+const ditolak = renderToStaticMarkup(
+  <DepositoPendana
+    data={{
+      ...CAROLA,
+      baris: [
+        {
+          ...CAROLA.baris[0],
+          _id: "dep-5",
+          nomorReferensi: "DEP-DITOLAK",
+          tahap: "ditolak",
+          berjalan: false,
+          sisaHari: 0,
+          // Server boleh mengirim jadwal untuk setoran ditolak; UI tetap tidak
+          // boleh menampilkannya seolah deposito aktif.
+          jadwalImbal: CAROLA.baris[0].jadwalImbal,
+        },
+      ],
+    }}
+  />,
+);
+tidakAda(
+  ditolak,
+  "Jadwal imbal",
+  "deposito ditolak tidak menampilkan jadwal imbal",
+);
+tidakAda(
+  ditolak,
+  ">Pelunasan</span>",
+  "deposito ditolak tidak menampilkan baris jadwal",
+);
+
+const nonTenor = renderToStaticMarkup(
+  <DepositoPendana
+    data={{
+      ...CAROLA,
+      baris: [
+        {
+          ...CAROLA.baris[0],
+          _id: "dep-6",
+          nomorReferensi: "DEP-NON-TENOR",
+          tenorBulan: 0,
+          adalahDeposito: false,
+          tahap: null,
+          berjalan: false,
+          sisaHari: 0,
+          proyeksiImbal: 0,
+          sisaImbal: 0,
+          imbalSeharusnya: 0,
+          // Jangan biarkan jadwal warisan memaksa panel menampilkannya.
+          jadwalImbal: CAROLA.baris[0].jadwalImbal,
+        },
+      ],
+    }}
+  />,
+);
+tidakAda(
+  nonTenor,
+  "Jadwal imbal",
+  "setoran non-tenor tidak menampilkan jadwal imbal",
+);
 
 // ===== Halaman ruang pendana memasang panel ini =====
 const halaman = readFileSync("src/pages/PenyediaDana.tsx", "utf8");
@@ -317,6 +530,78 @@ cek(
   cek(
     heroPendana.includes('label="Proyeksi imbal deposito (perkiraan)"'),
     "hero pendana memuat proyeksi imbal deposito (perkiraan)",
+  );
+  cek(
+    heroPendana.includes("Saldo dompet") &&
+      heroPendana.includes("dompet.saldo") &&
+      heroPendana.includes("dompet.bisaDitarik") &&
+      heroPendana.includes("dompet.terkunciDeposito") &&
+      heroPendana.includes("dompet.tertahanPenarikan"),
+    "hero pendana menampilkan saldo dompet beserta rinciannya",
+  );
+}
+
+// ===== Pendana deposito-saja: blok pinjaman disembunyikan =====
+{
+  cek(
+    halaman.includes(
+      "const pendanaDepositoSaja = isPendana && punyaDeposito && tidakAdaPinjaman",
+    ) &&
+      halaman.includes("dompet?.posisiAlokasi ?? 0") &&
+      halaman.includes("totalUangMasukDeposito ?? 0"),
+    "kondisi pendana deposito-saja memakai dompet dan daftar pinjaman",
+  );
+  const labelPinjaman = halaman.indexOf(
+    'label="Proyeksi imbal pinjaman (perkiraan)"',
+  );
+  cek(
+    labelPinjaman !== -1 &&
+      halaman
+        .slice(Math.max(0, labelPinjaman - 300), labelPinjaman)
+        .includes("!pendanaDepositoSaja"),
+    "proyeksi imbal pinjaman disembunyikan untuk pendana deposito-saja",
+  );
+  const idxDaftar = halaman.indexOf("nomor={8}");
+  cek(
+    idxDaftar !== -1 &&
+      halaman
+        .slice(Math.max(0, idxDaftar - 400), idxDaftar)
+        .includes("!pendanaDepositoSaja"),
+    "daftar pinjaman disembunyikan untuk pendana deposito-saja",
+  );
+  const idxSedang = halaman.indexOf('aria-labelledby="judul-sedang-berjalan"');
+  cek(
+    idxSedang !== -1 &&
+      halaman
+        .slice(Math.max(0, idxSedang - 400), idxSedang)
+        .includes("!pendanaDepositoSaja"),
+    "section Sedang berjalan disembunyikan untuk pendana deposito-saja",
+  );
+  // Pengelola (admin/pemantau) tetap mendapat blok lama apa adanya.
+  const awalPengelola = halaman.indexOf(
+    'label="Dana tersalurkan (pinjaman + gadai)"',
+  );
+  const idxAdminKeuntungan = halaman.indexOf(
+    'label="Keuntungan dibukukan (pinjaman tunai)"',
+    awalPengelola,
+  );
+  cek(
+    awalPengelola !== -1 &&
+      idxAdminKeuntungan !== -1 &&
+      !halaman
+        .slice(Math.max(0, idxAdminKeuntungan - 300), idxAdminKeuntungan)
+        .includes("!pendanaDepositoSaja"),
+    "blok pemeriksaan admin dan pemantau tidak ikut disembunyikan",
+  );
+  cek(
+    halaman.includes("api.alokasiDana.myWallet") &&
+      /role === "dana"\s*\?\s*\{\}\s*:\s*\("skip" as const\)/.test(
+        halaman.slice(
+          halaman.indexOf("api.alokasiDana.myWallet"),
+          halaman.indexOf("api.alokasiDana.myWallet") + 200,
+        ),
+      ),
+    "dompet hanya dibaca untuk peran pendana, peran lain melewatinya",
   );
 }
 

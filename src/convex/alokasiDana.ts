@@ -1,5 +1,6 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { mutation, query, MutationCtx, QueryCtx } from "./_generated/server";
+import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { v } from "convex/values";
 import { ROLES } from "./schema";
@@ -22,7 +23,10 @@ import { hitungBiayaPencairan } from "../lib/withdrawal";
 import {
   CARA_CAIR,
   TARIF_PER_SIKLUS,
+  pesanTanggalTransferTidakValid,
   proyeksiSemuaTenor,
+  tanggalJatuhTempoDeposit,
+  type BarisJadwalImbal,
 } from "../lib/depositoPendana";
 import {
   JALUR_OTOMATIS_AKTIF,
@@ -51,6 +55,7 @@ import { rincianSaldoPendana } from "./saldoPendana";
 import { bolehTerimaSetoranBaru } from "./depositoPengaman";
 import {
   jatuhTempoDeposit,
+  jadwalImbalDeposit,
   keuntunganPenuh,
   keuntunganSeharusnya,
   mulaiBerjalan,
@@ -523,8 +528,12 @@ export const requestDeposit = mutation({
     if (ref.length > 120) {
       throw new Error("Nomor referensi terlalu panjang (maksimal 120 karakter).");
     }
-    if (!Number.isSafeInteger(args.tanggalTransfer) || args.tanggalTransfer > Date.now() + 5 * 60_000) {
-      throw new Error("Tanggal transfer tidak valid.");
+    const pesanTanggal = pesanTanggalTransferTidakValid(
+      args.tanggalTransfer,
+      Date.now(),
+    );
+    if (pesanTanggal !== null) {
+      throw new Error(pesanTanggal);
     }
     const metadata = await ctx.storage.getMetadata(args.buktiPembayaranId);
     if (!metadata || metadata.size > 5_000_000 ||
@@ -532,7 +541,9 @@ export const requestDeposit = mutation({
       throw new Error("Bukti harus berupa JPG, PNG, WebP, atau PDF maksimal 5 MB.");
     }
 
-    await ctx.db.insert("deposits", {
+    const nomorReferensi = referenceNumber("DEP");
+    const tenorBulan = args.tenorBulan ?? 1;
+    const depositId = await ctx.db.insert("deposits", {
       danaId: userId,
       jumlah: args.jumlah,
       referensiTransfer: ref,
@@ -542,17 +553,21 @@ export const requestDeposit = mutation({
       buktiPembayaranId: args.buktiPembayaranId,
       status: "menunggu_verifikasi",
       tenggatVerifikasi: Date.now() + TENGGAT_PROSES_MS,
-      nomorReferensi: referenceNumber("DEP"),
-      tenorBulan: args.tenorBulan ?? 1,
+      nomorReferensi,
+      tenorBulan,
       // Jatuh tempo memakai 30 hari per bulan (konvensi deposito, bukan kalender).
-      jatuhTempo: args.tanggalTransfer + (args.tenorBulan ?? 1) * 30 * 24 * 60 * 60 * 1000,
+      // Rumusnya SATU dengan mesin deposito (`tanggalJatuhTempoDeposit`).
+      jatuhTempo: tanggalJatuhTempoDeposit(args.tanggalTransfer, tenorBulan),
       // Bawaan "akhir": keuntungan ikut dibayar saat jatuh tempo.
       caraCairKeuntungan: args.caraCairKeuntungan ?? "akhir",
       keuntunganDibayarkan: 0,
       // Tarif yang DIJANJIKAN dibekukan di sini: mengubah kebijakan tarif nanti
       // tidak boleh mengubah hak pendana yang sudah menyetor.
-      tarifPersenPerSiklus: TARIF_PER_SIKLUS[args.tenorBulan ?? 1],
+      tarifPersenPerSiklus: TARIF_PER_SIKLUS[tenorBulan],
     });
+    // Nomor referensi dikembalikan supaya layar bisa menampilkannya di konfirmasi
+    // dan pendana bisa menyebutkannya saat menghubungi admin.
+    return { depositId, nomorReferensi };
   },
 });
 
@@ -620,12 +635,12 @@ export const catatSetoranManual = mutation({
     }
 
     validateSetoran(args.jumlah);
-    if (
-      !Number.isSafeInteger(args.tanggalTransfer) ||
-      args.tanggalTransfer <= 0 ||
-      args.tanggalTransfer > Date.now() + 5 * 60_000
-    ) {
-      throw new Error("Tanggal transfer tidak valid.");
+    const pesanTanggal = pesanTanggalTransferTidakValid(
+      args.tanggalTransfer,
+      Date.now(),
+    );
+    if (pesanTanggal !== null) {
+      throw new Error(pesanTanggal);
     }
     if (args.tanggalAlokasi !== undefined) {
       const pesanAlokasi = pesanHariAlokasiTidakValid(
@@ -671,7 +686,7 @@ export const catatSetoranManual = mutation({
     // waktu kredit; simpan nilai yang sama supaya yang tampil di riwayat tidak
     // berbeda dari yang dipakai cron.
     const mulai = args.tanggalAlokasi ?? sekarang;
-    const jatuhTempo = mulai + args.tenorBulan * 30 * 24 * 60 * 60 * 1000;
+    const jatuhTempo = tanggalJatuhTempoDeposit(mulai, args.tenorBulan);
     const groupId = await appendJournal(ctx, {
       jenis: "deposit",
       keterangan: `Setoran manual ${nomorReferensi} diterima - ${reference}`,
@@ -723,6 +738,14 @@ export const catatSetoranManual = mutation({
           : "") +
         `Saldo dompet pendana dikreditkan; jurnal tercatat.` +
         (catatan !== "" ? ` Catatan: ${catatan}` : ""),
+    );
+
+    // Kabari pendana lewat WhatsApp; dijadwalkan supaya kegagalan gateway tidak
+    // membatalkan kredit setoran yang sudah sah.
+    await ctx.scheduler.runAfter(
+      0,
+      internal.notifikasiDeposito.kirimNotifikasiDeposito,
+      { depositId, peristiwa: "dikreditkan" as const },
     );
 
     return { depositId, nomorReferensi };
@@ -835,6 +858,8 @@ type ProyeksiDepositoPendana = {
   imbalDibayarkan: number;
   sisaImbal: number;
   imbalSeharusnya: number;
+  /** Jadwal pencairan imbal per tanggal siklus + pelunasan jatuh tempo. */
+  jadwalImbal: BarisJadwalImbal[];
 };
 
 const SATU_HARI_MS = 24 * 60 * 60 * 1000;
@@ -855,6 +880,7 @@ function proyeksiDepositoPendana(
       imbalDibayarkan: 0,
       sisaImbal: 0,
       imbalSeharusnya: 0,
+      jadwalImbal: [],
     };
   }
   const penuh = keuntunganPenuh(d);
@@ -884,6 +910,7 @@ function proyeksiDepositoPendana(
     imbalDibayarkan: dibayar,
     sisaImbal: Math.max(0, penuh - dibayar),
     imbalSeharusnya: keuntunganSeharusnya(d, sekarang),
+    jadwalImbal: jadwalImbalDeposit(d),
   };
 }
 
@@ -924,6 +951,9 @@ export const depositoSaya = query({
     const terverifikasiDeposito = terverifikasi.filter(
       (d) => d.tenorBulan !== undefined,
     );
+    const terverifikasiNonDeposito = terverifikasi.filter(
+      (d) => d.tenorBulan === undefined,
+    );
     const menunggu = rows.filter((d) => d.status === "menunggu_verifikasi");
     return {
       sekarang,
@@ -940,6 +970,13 @@ export const depositoSaya = query({
           (n, d) => n + d.jumlah,
           0,
         ),
+        jumlahUangMasukDeposito: terverifikasiDeposito.length,
+        /** Setoran lama (tanpa tenor) yang sudah terverifikasi. */
+        totalUangMasukNonDeposito: terverifikasiNonDeposito.reduce(
+          (n, d) => n + d.jumlah,
+          0,
+        ),
+        jumlahUangMasukNonDeposito: terverifikasiNonDeposito.length,
         jumlahUangMasuk: terverifikasi.length,
         /** Setoran yang sudah diklaim tetapi belum dicocokkan admin. */
         setoranMenunggu: menunggu.length,

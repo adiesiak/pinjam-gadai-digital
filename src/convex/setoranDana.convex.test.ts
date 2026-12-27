@@ -20,6 +20,7 @@ import { describe, expect, it } from "vitest";
 
 import { api } from "./_generated/api";
 import { awalHariWIB } from "../lib/waktu";
+import { RISK_TEXT_VERSION } from "../lib/teksRisikoPendanaan";
 import schema from "./schema";
 import { modules } from "./test.setup";
 import { siapkanPengguna } from "./test.helpers";
@@ -101,6 +102,45 @@ describe("setoran dana — gerbang requestDeposit", () => {
       .catch((e: Error) => e.message);
 
     expect(galat).not.toMatch(/penyedia dana/i);
+  });
+
+  it("requestDeposit menolak tanggal transfer di masa depan atau terlalu jauh di masa lalu", async () => {
+    const t = convexTest(schema, modules);
+    await aktifkanSetoran(t);
+    const penyetor = await siapkanPengguna(t, "Penyetor Tanggal", {
+      email: "penyetor-tanggal@pindai.test",
+      role: "dana",
+    });
+    // Persetujuan risiko versi berlaku diperlukan sebelum validasi tanggal.
+    await t.run(async (ctx) => {
+      await ctx.db.insert("persetujuanRisikoPendana", {
+        userId: penyetor.userId,
+        versiTeks: RISK_TEXT_VERSION,
+        peran: "dana",
+        pernyataan: "Setuju untuk uji.",
+        disetujuiPada: Date.now(),
+      });
+    });
+    const buktiId = await t.run(async (ctx) =>
+      ctx.storage.store(new Blob(["bukti"], { type: "image/png" })),
+    );
+    const ajukan = (tanggalTransfer: number) =>
+      penyetor.sesi.mutation(api.alokasiDana.requestDeposit, {
+        jumlah: 1_000_000,
+        metodePembayaran: "transfer",
+        tanggalTransfer,
+        tenorBulan: 1,
+        caraCairKeuntungan: "akhir",
+        buktiPembayaranId: buktiId,
+      });
+
+    await expect(ajukan(Date.now() + 10 * 60_000)).rejects.toThrow(
+      /tidak boleh melewati hari ini/i,
+    );
+    await expect(ajukan(0)).rejects.toThrow(/Tanggal transfer tidak valid/i);
+    await expect(ajukan(Date.UTC(2010, 0, 1))).rejects.toThrow(
+      /terlalu jauh di masa lalu/i,
+    );
   });
 });
 

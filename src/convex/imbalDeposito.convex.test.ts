@@ -24,7 +24,7 @@
  *   → imbal per siklus Rp235.000; setelah 1 siklus dibayar Rp235.000.
  */
 import { convexTest } from "convex-test";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { api, internal } from "./_generated/api";
 import {
@@ -35,11 +35,12 @@ import {
 } from "./ledger";
 import schema from "./schema";
 import { modules } from "./test.setup";
-import { siapkanPengguna } from "./test.helpers";
+import { DATE_WIB_UJI, siapkanPengguna } from "./test.helpers";
 
-const SEHARI = 24 * 60 * 60 * 1000;
-const SIKLUS = 30 * SEHARI;
 const IMBAL = 235_000;
+/** Mulai tepat di tanggal siklus 30 Nov 2026; dibayar 30 Des 2026. */
+const MULAI_SIKLUS = DATE_WIB_UJI(2026, 11, 30, 0);
+const SEKARANG = DATE_WIB_UJI(2026, 12, 30, 10);
 
 /** Isi saldo akun sumber menjadi tepat `saldo` lewat jurnal yang seimbang. */
 async function isiAkun(
@@ -109,6 +110,14 @@ async function adminBaru(t: ReturnType<typeof convexTest>) {
 }
 
 describe("pembayaran imbal hasil — arah dan sumber dana", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(SEKARANG));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("pendana menerima penuh dan kewajiban bertambah sebesar imbal", async () => {
     const t = convexTest(schema, modules);
     const p = await siapkanPengguna(t, "Pendana Kewajiban", {
@@ -118,7 +127,7 @@ describe("pembayaran imbal hasil — arah dan sumber dana", () => {
     await t.run((ctx) => isiAkun(ctx, AKUN_DANA_CLEARING, 1_000_000));
     const id = await buatDeposito(t, {
       danaId: p.userId,
-      mulai: Date.now() - SIKLUS - SEHARI,
+      mulai: MULAI_SIKLUS,
       nomor: "DEP-KEWAJIBAN",
     });
 
@@ -157,7 +166,7 @@ describe("pembayaran imbal hasil — arah dan sumber dana", () => {
     await t.run((ctx) => isiAkun(ctx, AKUN_PLATFORM_SPREAD, 5_000_000));
     await buatDeposito(t, {
       danaId: p.userId,
-      mulai: Date.now() - SIKLUS - SEHARI,
+      mulai: MULAI_SIKLUS,
       nomor: "DEP-TURUN",
     });
 
@@ -184,7 +193,7 @@ describe("pembayaran imbal hasil — arah dan sumber dana", () => {
     await t.run((ctx) => isiAkun(ctx, AKUN_PLATFORM_SPREAD, 5_000_000));
     await buatDeposito(t, {
       danaId: p.userId,
-      mulai: Date.now() - SIKLUS - SEHARI,
+      mulai: MULAI_SIKLUS,
       nomor: "DEP-SEIMBANG-BARU",
     });
 
@@ -218,7 +227,7 @@ describe("pembayaran imbal hasil — arah dan sumber dana", () => {
     await t.run((ctx) => isiAkun(ctx, AKUN_DANA_CLEARING, 1_000_000));
     await buatDeposito(t, {
       danaId: p.userId,
-      mulai: Date.now() - SIKLUS - SEHARI,
+      mulai: MULAI_SIKLUS,
       nomor: "DEP-IDEM-BARU",
     });
 
@@ -244,7 +253,7 @@ describe("pembayaran imbal hasil — arah dan sumber dana", () => {
     await t.run((ctx) => isiAkun(ctx, AKUN_PLATFORM_SPREAD, 5_000_000));
     await buatDeposito(t, {
       danaId: p.userId,
-      mulai: Date.now() - SIKLUS - SEHARI,
+      mulai: MULAI_SIKLUS,
       nomor: "DEP-PANEL-BARU",
     });
 

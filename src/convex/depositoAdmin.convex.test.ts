@@ -11,16 +11,18 @@
  *  6. Akun non-admin tidak bisa membuka panel.
  */
 import { convexTest } from "convex-test";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { api, internal } from "./_generated/api";
 import { AKUN_DANA_CLEARING, appendJournal, akunDompetDana } from "./ledger";
 import schema from "./schema";
 import { modules } from "./test.setup";
-import { siapkanPengguna } from "./test.helpers";
+import { DATE_WIB_UJI, siapkanPengguna } from "./test.helpers";
 
 const SEHARI = 24 * 60 * 60 * 1000;
-const SIKLUS = 30 * SEHARI;
+/** Mulai tepat di tanggal siklus 30 Nov 2026; dibayar 30 Des 2026. */
+const MULAI_SIKLUS = DATE_WIB_UJI(2026, 11, 30, 0);
+const SEKARANG = DATE_WIB_UJI(2026, 12, 30, 10);
 
 async function setoran(
   t: ReturnType<typeof convexTest>,
@@ -67,6 +69,14 @@ async function setoran(
 }
 
 describe("panel admin deposito", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(SEKARANG));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("hanya setoran ber-tenor yang tampil sebagai deposito", async () => {
     const t = convexTest(schema, modules);
     const admin = await siapkanPengguna(t, "Admin Dep", {
@@ -97,9 +107,19 @@ describe("panel admin deposito", () => {
     // termasuk setoran lama tanpa tenor), terpisah dari pokok yang terkunci.
     expect(hasil.ringkasan.totalUangMasuk).toBe(1_500_000);
     expect(hasil.ringkasan.jumlahUangMasuk).toBe(2);
+    // Uang masuk DIPISAH: deposito ber-tenor vs setoran lama tanpa tenor.
+    expect(hasil.ringkasan.totalUangMasukDeposito).toBe(1_000_000);
+    expect(hasil.ringkasan.jumlahUangMasukDeposito).toBe(1);
+    expect(hasil.ringkasan.totalUangMasukNonDeposito).toBe(500_000);
+    expect(hasil.ringkasan.jumlahUangMasukNonDeposito).toBe(1);
     const baru = hasil.baris.find((b) => b.nomorReferensi === "DEP-BARU");
     expect(baru?.mulaiPada).toBeTypeOf("number");
     expect(baru?.tanggalAlokasi).toBeNull();
+    // Jadwal imbal disertakan untuk tiap deposito ber-tenor.
+    expect((baru?.jadwalImbal.length ?? 0)).toBeGreaterThan(0);
+    expect(
+      baru?.jadwalImbal.reduce((n, j) => n + j.jumlah, 0),
+    ).toBe(baru?.keuntunganPenuh);
   });
 
   it("menandai berjalan dan menghitung pokok terkunci", async () => {
@@ -151,10 +171,10 @@ describe("panel admin deposito", () => {
     await setoran(t, {
       danaId: p.userId,
       jumlah: 1_000_000,
-      tenorBulan: 3,
-      caraCair: "bulanan",
-      mulai: Date.now() - SIKLUS - SEHARI,
-      nomor: "DEP-TUNGGAK",
+       tenorBulan: 3,
+       caraCair: "bulanan",
+       mulai: MULAI_SIKLUS,
+       nomor: "DEP-TUNGGAK",
     });
 
     // Sebelum cron: satu siklus belum dibayar.
@@ -212,11 +232,11 @@ describe("panel admin deposito", () => {
     });
     await setoran(t, {
       danaId: p.userId,
-      jumlah: 1_000_000,
-      tenorBulan: 3,
-      caraCair: "bulanan",
-      mulai: Date.now() - SIKLUS - SEHARI,
-      nomor: "DEP-KLIRING",
+       jumlah: 1_000_000,
+       tenorBulan: 3,
+       caraCair: "bulanan",
+       mulai: MULAI_SIKLUS,
+       nomor: "DEP-KLIRING",
     });
     await t.mutation(internal.depositoMesin.bayarKeuntunganJatuhTempo, {});
 
@@ -247,6 +267,55 @@ describe("panel admin deposito", () => {
         .reduce((n, e) => n + e.jumlah, 0);
     });
     expect(masukSetoran).toBe(1_000_000);
+  });
+
+  it("perbaikiJatuhTempoTersimpan menyelaraskan field turunan secara idempoten", async () => {
+    const t = convexTest(schema, modules);
+    const admin = await siapkanPengguna(t, "Admin Perbaiki JT", {
+      email: "admin-perbaiki-jt@pindai.test",
+      role: "admin",
+    });
+    const p = await siapkanPengguna(t, "Pendana Perbaiki JT", {
+      email: "pendana-perbaiki-jt@pindai.test",
+      role: "dana",
+    });
+    const id = await setoran(t, {
+      danaId: p.userId,
+      jumlah: 1_000_000,
+      tenorBulan: 1,
+      caraCair: "akhir",
+      mulai: MULAI_SIKLUS,
+      nomor: "DEP-JT-BASI",
+    });
+    // Simulasikan baris lama yang menyimpan jatuh tempo dengan rumus berbeda.
+    const basi = MULAI_SIKLUS + 31 * SEHARI;
+    await t.run((ctx) => ctx.db.patch(id, { jatuhTempo: basi }));
+
+    const pertama = await admin.sesi.mutation(
+      api.depositoAdmin.perbaikiJatuhTempoTersimpan,
+      {},
+    );
+    expect(pertama.diperbaiki).toBe(1);
+    expect(pertama.rincian[0]).toMatchObject({
+      nomorReferensi: "DEP-JT-BASI",
+      lama: basi,
+      baru: MULAI_SIKLUS + 30 * SEHARI,
+    });
+    const sesudah = await t.run((ctx) => ctx.db.get(id));
+    expect(sesudah?.jatuhTempo).toBe(MULAI_SIKLUS + 30 * SEHARI);
+
+    // Idempoten: menjalankan lagi tidak mengubah apa pun.
+    const kedua = await admin.sesi.mutation(
+      api.depositoAdmin.perbaikiJatuhTempoTersimpan,
+      {},
+    );
+    expect(kedua.diperbaiki).toBe(0);
+    expect(kedua.rincian).toEqual([]);
+
+    // Non-admin tidak boleh menjalankan koreksi data.
+    await expect(
+      p.sesi.mutation(api.depositoAdmin.perbaikiJatuhTempoTersimpan, {}),
+    ).rejects.toThrow();
   });
 
   it("akun non-admin tidak bisa membuka panel", async () => {

@@ -11,7 +11,7 @@
  *  7. Ledger tetap seimbang setelah semua pembayaran.
  */
 import { convexTest } from "convex-test";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { api, internal } from "./_generated/api";
 import {
@@ -22,7 +22,7 @@ import {
 import { rincianSaldoPendana } from "./saldoPendana";
 import schema from "./schema";
 import { modules } from "./test.setup";
-import { siapkanPengguna } from "./test.helpers";
+import { DATE_WIB_UJI, siapkanPengguna } from "./test.helpers";
 
 const SEHARI = 24 * 60 * 60 * 1000;
 /** 30 hari: satu siklus penuh. */
@@ -145,13 +145,26 @@ describe("mesin deposito — penguncian pokok", () => {
 });
 
 describe("mesin deposito — pembayaran keuntungan", () => {
+  // Waktu dikunci ke 30 Desember 2026 10.00 WIB supaya tanggal siklus (30)
+  // tidak bergantung pada hari saat tes dijalankan.
+  const SEKARANG = DATE_WIB_UJI(2026, 12, 30, 10);
+  const MULAI_SIKLUS = DATE_WIB_UJI(2026, 11, 30, 0);
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(SEKARANG));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("cara bulanan membayar bertahap, bukan sekaligus", async () => {
     const t = convexTest(schema, modules);
     const p = await siapkanPengguna(t, "Pendana Bulanan", {
       email: "bulanan@pindai.test",
       role: "dana",
     });
-    const mulai = Date.now() - SIKLUS - SEHARI; // lewat 1 siklus penuh
+    // Mulai tepat di tanggal siklus 30 Nov: siklus pertama (30 Des) penuh.
+    const mulai = MULAI_SIKLUS;
     const id = await buatSetoran(t, {
       danaId: p.userId,
       jumlah: 1_000_000,
@@ -183,7 +196,7 @@ describe("mesin deposito — pembayaran keuntungan", () => {
       jumlah: 1_000_000,
       tenorBulan: 3,
       caraCair: "bulanan",
-      mulai: Date.now() - SIKLUS - SEHARI,
+      mulai: MULAI_SIKLUS,
     });
 
     await t.mutation(internal.depositoMesin.bayarKeuntunganJatuhTempo, {});
@@ -271,7 +284,7 @@ describe("mesin deposito — pembayaran keuntungan", () => {
       jumlah: 1_000_000,
       tenorBulan: 3,
       caraCair: "bulanan",
-      mulai: Date.now() - SIKLUS - SEHARI,
+      mulai: MULAI_SIKLUS,
     });
     await t.mutation(internal.depositoMesin.bayarKeuntunganJatuhTempo, {});
 
