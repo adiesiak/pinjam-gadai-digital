@@ -56,6 +56,7 @@ import {
   CATATAN_INTERNAL_SINGKAT,
 } from "@/lib/teksRisikoPendanaan";
 import { AjukanPenempatan } from "@/components/penyediaDana/AjukanPenempatan";
+import { DepositoPendana } from "@/components/penyediaDana/DepositoPendana";
 import { PenarikanSaldoPendana } from "@/components/penyediaDana/PenarikanSaldoPendana";
 import { BagianLaporan } from "@/pages/penyedia-dana/bagian-laporan";
 import { TabLokasi } from "@/pages/penyedia-dana/tab-lokasi";
@@ -2093,6 +2094,13 @@ function IsiRuang() {
     api.penyediaDana.daftarPengajuan,
     user === undefined || !bolehLihat ? ("skip" as const) : {},
   );
+  // Posisi deposito berjalan + proyeksi imbalnya. Mesin deposito terpisah dari
+  // rekap pinjaman/gadai, jadi dibaca lewat query sendiri dan tidak dicampur ke
+  // "Dana tersalurkan". Hanya peran `dana` yang boleh membaca posisi pribadinya.
+  const depositoSaya = useQuery(
+    api.alokasiDana.depositoSaya,
+    user !== undefined && role === "dana" ? {} : ("skip" as const),
+  );
   // Pinjaman dipisah supaya ruang kerja pendana jelas: pengajuan baru yang
   // BELUM didanai, posisi yang SUDAH didanai (berjalan), riwayat lunas, dan
   // pengajuan yang DITOLAK (tidak dilanjutkan) ke tab sendiri agar tidak
@@ -2510,6 +2518,36 @@ function IsiRuang() {
                       tanda="tersalurkan"
                     />
                   )}
+                  {/*
+                   * Deposito berjalan berdiri sebagai baris sendiri: pokoknya
+                   * terkunci sampai jatuh tempo dan imbalnya dibayar mesin
+                   * deposito, bukan dari pelunasan pinjaman. Karena itu ia tidak
+                   * ditambahkan ke "Dana tersalurkan (pinjaman + gadai)".
+                   */}
+                  {isPendana &&
+                    depositoSaya !== undefined &&
+                    depositoSaya.ringkasan.jumlahAktif > 0 && (
+                      <>
+                        <BarisAngka
+                          label="Deposito berjalan (pokok terkunci)"
+                          nilai={rupiah(depositoSaya.ringkasan.pokokBerjalan)}
+                          detail={`${depositoSaya.ringkasan.jumlahAktif} deposito berjalan; dihitung terpisah dari pinjaman dan gadai`}
+                          tanda="berjalan"
+                          catatanRisiko="Pokok terkunci sampai jatuh tempo. Belum dialokasikan ke pinjaman peminjam."
+                        />
+                        <BarisAngka
+                          label="Proyeksi imbal deposito (perkiraan)"
+                          nilai={rupiah(depositoSaya.ringkasan.proyeksiImbal)}
+                          detail={
+                            depositoSaya.ringkasan.jatuhTempoTerdekat !== null
+                              ? `sisa hak imbal yang belum dibayar; jatuh tempo terdekat ${tanggalRingkas(depositoSaya.ringkasan.jatuhTempoTerdekat)}`
+                              : "sisa hak imbal yang belum dibayar"
+                          }
+                          tanda="perkiraan"
+                          catatanRisiko="Proyeksi, bukan jaminan. Mengikuti tarif tenor yang tersimpan saat setoran."
+                        />
+                      </>
+                    )}
                 </dl>
               </div>
 
@@ -2658,6 +2696,16 @@ function IsiRuang() {
                   })}
                 </ul>
               </section>
+            )}
+
+            {/* Posisi deposito berjalan: pokok yang dikunci + proyeksi imbal
+                dari mesin deposito. Diletakkan sebelum kartu tambah penempatan
+                supaya pendana yang baru menyetor melihat posisinya lebih dulu,
+                bukan hanya riwayat setoran. */}
+            {isPendana && (
+              <BatasBagian nama="deposito pendana">
+                <DepositoPendana data={depositoSaya} />
+              </BatasBagian>
             )}
 
             {/* Satu-satunya jalan pendana menambah penempatan dari ruangnya

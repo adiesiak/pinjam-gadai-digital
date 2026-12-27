@@ -176,6 +176,12 @@ export function AturanPerhitungan({
             pokok pada pinjaman yang masih berjalan. Dana ini bisa terlambat kembali atau tidak
             kembali sama sekali.
           </p>
+          <p className="mt-2">
+            <strong>Deposito berjangka</strong> (setoran ber-tenor) dihitung terpisah dan tidak
+            masuk angka Dana tersalurkan: pokoknya terkunci sampai jatuh tempo dan belum
+            dialokasikan ke pinjaman peminjam. Proyeksi imbal deposito memakai tarif tenor yang
+            tersimpan saat setoran, ditampilkan sebagai perkiraan, dan bukan jaminan.
+          </p>
         </>
       ),
     },

@@ -50,6 +50,12 @@ import { buatSiklusUntukAlokasi } from "./siklusPendana";
 import { rincianSaldoPendana } from "./saldoPendana";
 import { bolehTerimaSetoranBaru } from "./depositoPengaman";
 import {
+  jatuhTempoDeposit,
+  keuntunganPenuh,
+  keuntunganSeharusnya,
+  tarifTersimpan,
+} from "./depositoMesin";
+import {
   jatuhTempoSiklus,
   potonganPutaran,
   sisaHariSiklus,
@@ -752,6 +758,7 @@ export const myDeposits = query({
   args: {},
   handler: async (ctx) => {
     const { userId } = await requireDana(ctx);
+    const sekarang = Date.now();
     const rows = await ctx.db
       .query("deposits")
       .withIndex("by_dana", (q) => q.eq("danaId", userId))
@@ -775,7 +782,136 @@ export const myDeposits = query({
         caraCairKeuntungan: d.caraCairKeuntungan ?? "akhir",
         keuntunganDibayarkan: d.keuntunganDibayarkan ?? 0,
         tarifPersenPerSiklus: d.tarifPersenPerSiklus ?? TARIF_PER_SIKLUS[d.tenorBulan ?? 1],
+        ...proyeksiDepositoPendana(d, sekarang),
       }));
+  },
+});
+
+/**
+ * Proyeksi imbal satu setoran deposito untuk pemiliknya.
+ *
+ * Hanya setoran yang MEMILIH tenor (`tenorBulan` tersimpan) yang merupakan
+ * deposito. Setoran lama tanpa tenor hanya menambah saldo dan tidak punya
+ * kewajiban imbal, jadi baris warisan mengembalikan `null` untuk angka
+ * proyeksinya — bukan 0 yang bisa disalahartikan sebagai "imbalnya nol".
+ *
+ * Angkanya memakai fungsi mesin deposito yang SAMA dengan pembayaran imbal
+ * (`keuntunganPenuh`, `jatuhTempoDeposit`, `keuntunganSeharusnya`), supaya
+ * proyeksi di halaman tidak bisa berbeda dari kewajiban yang dibayar.
+ */
+type ProyeksiDepositoPendana = {
+  adalahDeposito: boolean;
+  tahap: "menunggu" | "berjalan" | "selesai" | "ditolak" | null;
+  berjalan: boolean;
+  mulaiPada: number | null;
+  sisaHari: number;
+  proyeksiImbal: number;
+  imbalDibayarkan: number;
+  sisaImbal: number;
+  imbalSeharusnya: number;
+};
+
+const SATU_HARI_MS = 24 * 60 * 60 * 1000;
+
+function proyeksiDepositoPendana(
+  d: Doc<"deposits">,
+  sekarang: number,
+): ProyeksiDepositoPendana {
+  if (d.tenorBulan === undefined) {
+    return {
+      adalahDeposito: false,
+      tahap: null,
+      berjalan: false,
+      mulaiPada: null,
+      sisaHari: 0,
+      proyeksiImbal: 0,
+      imbalDibayarkan: 0,
+      sisaImbal: 0,
+      imbalSeharusnya: 0,
+    };
+  }
+  const penuh = keuntunganPenuh(d);
+  const dibayar = d.keuntunganDibayarkan ?? 0;
+  const jatuhTempo = jatuhTempoDeposit(d);
+  const dikreditkan =
+    d.status === "terverifikasi" && d.dikreditkanPada !== undefined;
+  const berjalan = dikreditkan && sekarang < jatuhTempo;
+  const tahap =
+    d.status === "ditolak"
+      ? "ditolak"
+      : d.status === "menunggu_verifikasi"
+        ? "menunggu"
+        : berjalan
+          ? "berjalan"
+          : "selesai";
+  return {
+    adalahDeposito: true,
+    tahap,
+    berjalan,
+    mulaiPada: d.dikreditkanPada ?? d.tanggalTransfer ?? d._creationTime,
+    sisaHari: berjalan
+      ? Math.max(0, Math.ceil((jatuhTempo - sekarang) / SATU_HARI_MS))
+      : 0,
+    proyeksiImbal: penuh,
+    imbalDibayarkan: dibayar,
+    sisaImbal: Math.max(0, penuh - dibayar),
+    imbalSeharusnya: keuntunganSeharusnya(d, sekarang),
+  };
+}
+
+/**
+ * Posisi deposito milik pendana yang sedang masuk, untuk panel "Deposito &
+ * proyeksi imbal" di ruang pendana.
+ *
+ * Yang dijumlahkan hanya deposito yang SEDANG BERJALAN (sudah dikreditkan dan
+ * belum jatuh tempo). Deposito yang masih menunggu verifikasi belum mengunci
+ * pokok; yang sudah lewat tenor tampil di daftar tetapi tidak lagi dihitung
+ * sebagai pokok berjalan.
+ */
+export const depositoSaya = query({
+  args: {},
+  handler: async (ctx) => {
+    const { userId } = await requireDana(ctx);
+    const sekarang = Date.now();
+    const rows = await ctx.db
+      .query("deposits")
+      .withIndex("by_dana", (q) => q.eq("danaId", userId))
+      .collect();
+    const baris = rows
+      .filter((d) => d.tenorBulan !== undefined)
+      .sort((a, b) => b._creationTime - a._creationTime)
+      .map((d) => ({
+        _id: d._id,
+        nomorReferensi: d.nomorReferensi,
+        jumlah: d.jumlah,
+        tenorBulan: d.tenorBulan ?? 1,
+        tarifPersenPerSiklus: tarifTersimpan(d),
+        caraCairKeuntungan: d.caraCairKeuntungan ?? "akhir",
+        dikreditkanPada: d.dikreditkanPada ?? null,
+        jatuhTempo: jatuhTempoDeposit(d),
+        ...proyeksiDepositoPendana(d, sekarang),
+      }));
+    const aktif = baris.filter((b) => b.berjalan);
+    return {
+      sekarang,
+      baris,
+      ringkasan: {
+        jumlahAktif: aktif.length,
+        /** Pokok deposito yang sedang dikunci sampai jatuh tempo. */
+        pokokBerjalan: aktif.reduce((n, b) => n + b.jumlah, 0),
+        /** Sisa hak imbal yang belum dibayar; inilah proyeksi imbal di layar. */
+        proyeksiImbal: aktif.reduce((n, b) => n + b.sisaImbal, 0),
+        /** Total hak imbal seluruh tenor untuk deposito yang sedang berjalan. */
+        totalProyeksiImbal: aktif.reduce((n, b) => n + b.proyeksiImbal, 0),
+        /** Pokok + sisa imbal yang akan diterima saat jatuh tempo. */
+        totalDiterima: aktif.reduce((n, b) => n + b.jumlah + b.sisaImbal, 0),
+        imbalDibayarkan: baris.reduce((n, b) => n + b.imbalDibayarkan, 0),
+        jatuhTempoTerdekat:
+          aktif.length === 0
+            ? null
+            : Math.min(...aktif.map((b) => b.jatuhTempo)),
+      },
+    };
   },
 });
 

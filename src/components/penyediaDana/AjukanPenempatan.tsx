@@ -55,6 +55,7 @@ import {
 import { formatRupiah, kelompokkanDigit } from "@/lib/money";
 import { unggahDokumen } from "@/lib/unggahDokumen";
 import { cn } from "@/lib/utils";
+import { tanggalRingkas } from "@/pages/penyedia-dana/format";
 
 type MetodeSetoran = "transfer" | "qris";
 type StatusSetoran = "menunggu_verifikasi" | "terverifikasi" | "ditolak";
@@ -405,6 +406,31 @@ export function AjukanPenempatan({ className }: { className?: string }) {
                     Bukti sudah dicocokkan dan menunggu kredit saldo.
                   </p>
                 ) : null}
+                {d.adalahDeposito &&
+                  d.status !== "ditolak" &&
+                  d.proyeksiImbal > 0 && (
+                  <p className="basis-full flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-5 text-slate-600">
+                    <span>
+                      Proyeksi imbal{" "}
+                      <strong className="font-semibold tabular-nums text-navy">
+                        {formatRupiah(d.proyeksiImbal)}
+                      </strong>
+                    </span>
+                    {d.jatuhTempo !== null && (
+                      <span>
+                        · jatuh tempo {tanggalRingkas(d.jatuhTempo)}
+                        {d.berjalan && d.sisaHari > 0
+                          ? ` (${d.sisaHari} hari lagi)`
+                          : ""}
+                      </span>
+                    )}
+                    {d.berjalan && (
+                      <span className="font-medium text-emerald-800">
+                        · berjalan
+                      </span>
+                    )}
+                  </p>
+                )}
                 {d.catatanAdmin !== null && d.catatanAdmin.trim() !== "" && (
                   <p className="basis-full text-[11px] leading-5 text-slate-600">
                     Catatan admin: {d.catatanAdmin}

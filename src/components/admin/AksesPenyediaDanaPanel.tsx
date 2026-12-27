@@ -6,6 +6,7 @@ import {
   GitCompareArrows,
   Info,
   KeyRound,
+  Landmark,
   Loader2,
   MailPlus,
   MessageCircle,
@@ -37,6 +38,7 @@ import { PratinjauAktifPanel } from "./PratinjauAktifPanel";
 import { RekonsiliasiPendana } from "./RekonsiliasiPendana";
 import { RekonsiliasiSetoranPendana } from "./RekonsiliasiSetoranPendana";
 import { PenarikanPendanaPanel } from "./PenarikanPendanaPanel";
+import { DepositoPendanaPanel } from "./DepositoPendanaPanel";
 
 /**
  * PENDANA — enam tab utama, satu tempat.
@@ -496,6 +498,9 @@ export function AksesPenyediaDanaPanel() {
         <TabsTrigger value="setoran-manual" className="gap-2 text-xs sm:text-sm">
           <Coins className="size-3.5" /> Catat Setoran Manual
         </TabsTrigger>
+        <TabsTrigger value="deposito" className="gap-2 text-xs sm:text-sm">
+          <Landmark className="size-3.5" /> Deposito Pendana
+        </TabsTrigger>
         <TabsTrigger value="penarikan" className="gap-2 text-xs sm:text-sm">
           <Banknote className="size-3.5" /> Penarikan Pendana
         </TabsTrigger>
@@ -521,6 +526,9 @@ export function AksesPenyediaDanaPanel() {
       </TabsContent>
       <TabsContent value="setoran-manual" className="mt-0">
         <CatatSetoranManual />
+      </TabsContent>
+      <TabsContent value="deposito" className="mt-0">
+        <DepositoPendanaPanel />
       </TabsContent>
       <TabsContent value="penarikan" className="mt-0">
         <PenarikanPendanaPanel />
