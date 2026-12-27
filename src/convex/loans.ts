@@ -2657,8 +2657,16 @@ export async function danaiPinjamanInti(
 export const aturTanggalCair = mutation({
   args: {
     loanId: v.id("loans"),
-    /** Tanggal pencairan baru; tengah malam lokal dari input tanggal. */
+    /** Tanggal pencairan baru; tengah malam WIB dari input tanggal. */
     tanggalCair: v.number(),
+    /**
+     * Alasan koreksi — wajib dan ikut jejak audit.
+     *
+     * Tanggal pencairan menggeser seluruh jatuh tempo; tanpa alasan yang
+     * tercatat, perubahan ini tidak bisa ditelusuri saat nasabah bertanya
+     * mengapa tagihannya bergeser.
+     */
+    alasan: v.string(),
   },
   handler: async (ctx, args) => {
     const adminId = await requireAdmin(ctx);
@@ -2725,33 +2733,73 @@ export const aturTanggalCair = mutation({
     const pesan = pesanTanggalCairTidakValid(loan, args.tanggalCair, sekarang);
     if (pesan !== null) throw new Error(pesan);
 
+    const alasan = args.alasan.trim();
+    if (alasan.length < 5 || alasan.length > 300) {
+      throw new Error(
+        "Alasan koreksi wajib diisi (5 sampai 300 karakter).",
+      );
+    }
+
     if (args.tanggalCair === loan.didanaiPada) {
       return {
         ok: true as const,
         didanaiPada: loan.didanaiPada,
         jumlahAngsuran: angsuran.length,
+        jatuhTempoPertama: null,
+        pengingatDihapus: 0,
       };
     }
 
     const loanBaru = { ...loan, didanaiPada: args.tanggalCair };
     const jadwal = jadwalAngsuranPinjaman(loanBaru);
-    // Baris lama dihapus lalu diganti: belum ada pembayaran yang menempel, jadi
-    // tidak ada riwayat yang hilang. Nomor angsuran tetap 1..n.
-    for (const row of angsuran) {
-      await ctx.db.delete(row._id);
-    }
-    for (const baris of jadwal) {
-      await ctx.db.insert("angsuran", {
-        userId: loan.userId,
-        loanId: loan._id,
-        nomor: baris.nomor,
-        jatuhTempoPada: baris.jatuhTempoPada,
-        pokok: baris.pokok,
-        bunga: baris.bunga,
-        biayaAdmin: baris.biayaAdmin,
-        total: baris.total,
-        status: "belum_dibayar",
-      });
+    // PENTING: baris angsuran diperbarui DI TEMPAT bila nomornya sama.
+    //
+    // Sebelumnya semua baris dihapus lalu disisipkan ulang. Akibatnya id
+    // angsuran berubah: pengingat yang sudah terjadwal (`pengingatAngsuran`
+    // menunjuk angsuranId) menjadi yatim dan bukti bayar lama yang menunjuk
+    // angsuranId kehilangan sasaran. Karena itu:
+    //   1. cocokkan baris lama dengan jadwal baru menurut `nomor`;
+    //   2. perbarui nominal & jatuh tempo di tempat, id tetap;
+    //   3. hapus pengingat lama milik baris yang jatuh temponya bergeser,
+    //      supaya cron tidak mengirim tagihan bertanggal lama;
+    //   4. hanya bila bentuk jadwal berubah (jumlah/nomor berbeda) baris
+    //      dihapus lalu disisipkan ulang.
+    const lamaPerNomor = new Map(angsuran.map((row) => [row.nomor, row]));
+    const bentukSama =
+      lamaPerNomor.size === angsuran.length &&
+      jadwal.every((baris) => lamaPerNomor.has(baris.nomor));
+    let pengingatDihapus = 0;
+
+    if (bentukSama) {
+      for (const baris of jadwal) {
+        const lama = lamaPerNomor.get(baris.nomor)!;
+        await ctx.db.patch(lama._id, {
+          jatuhTempoPada: baris.jatuhTempoPada,
+          pokok: baris.pokok,
+          bunga: baris.bunga,
+          biayaAdmin: baris.biayaAdmin,
+          total: baris.total,
+        });
+        pengingatDihapus += await hapusPengingatAngsuran(ctx, lama._id);
+      }
+    } else {
+      for (const row of angsuran) {
+        pengingatDihapus += await hapusPengingatAngsuran(ctx, row._id);
+        await ctx.db.delete(row._id);
+      }
+      for (const baris of jadwal) {
+        await ctx.db.insert("angsuran", {
+          userId: loan.userId,
+          loanId: loan._id,
+          nomor: baris.nomor,
+          jatuhTempoPada: baris.jatuhTempoPada,
+          pokok: baris.pokok,
+          bunga: baris.bunga,
+          biayaAdmin: baris.biayaAdmin,
+          total: baris.total,
+          status: "belum_dibayar",
+        });
+      }
     }
     await ctx.db.patch(args.loanId, { didanaiPada: args.tanggalCair });
 
@@ -2764,16 +2812,44 @@ export const aturTanggalCair = mutation({
       loan.nomorReferensi,
       `${loan.namaLengkap} — tanggal pencairan ${formatTanggalWIB(loan.didanaiPada)} → ` +
         `${formatTanggalWIB(args.tanggalCair)}. ${jadwal.length} angsuran disusun ulang; ` +
-        `jatuh tempo pertama ${formatTanggalWIB(jadwal[0]!.jatuhTempoPada)}.`,
+        `jatuh tempo pertama ${formatTanggalWIB(jadwal[0]!.jatuhTempoPada)}. ` +
+        `Alasan: ${alasan}.` +
+        (pengingatDihapus > 0
+          ? ` ${pengingatDihapus} pengingat lama dihapus.`
+          : ""),
     );
+
+    // Peminjam memegang rincian resmi berisi jadwal. Setelah tanggal berubah,
+    // jadwal di tangannya sudah salah — kirim ulang paksa lewat penjadwal agar
+    // kegagalan gateway tidak membatalkan koreksi yang sah.
+    await ctx.scheduler.runAfter(0, internal.rincianKirim.kirimRincianOtomatis, {
+      loanId: args.loanId,
+      olehUserId: adminId,
+      paksa: true,
+    });
 
     return {
       ok: true as const,
       didanaiPada: args.tanggalCair,
       jumlahAngsuran: jadwal.length,
+      jatuhTempoPertama: jadwal[0]?.jatuhTempoPada ?? null,
+      pengingatDihapus,
     };
   },
 });
+
+/** Hapus semua pengingat milik satu baris angsuran; kembalikan jumlahnya. */
+async function hapusPengingatAngsuran(
+  ctx: MutationCtx,
+  angsuranId: Id<"angsuran">,
+): Promise<number> {
+  const rows = await ctx.db
+    .query("pengingatAngsuran")
+    .withIndex("by_angsuran", (q) => q.eq("angsuranId", angsuranId))
+    .collect();
+  for (const row of rows) await ctx.db.delete(row._id);
+  return rows.length;
+}
 
 async function setPawnStatus(
   ctx: MutationCtx,

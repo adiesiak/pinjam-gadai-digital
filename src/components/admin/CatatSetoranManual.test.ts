@@ -159,13 +159,22 @@ cek(
   "pratinjau jatuh tempo memakai hari alokasi, bukan waktu sekarang",
 );
 cek(
-  komponen.includes("setTanggalAlokasi(hariIni())"),
+  /setTanggalAlokasi\(hariIni\)/.test(komponen) &&
+    /useState\(\(\) => msKeTanggalInput\(Date\.now\(\)\)\)/.test(komponen),
   "reset mengembalikan hari alokasi ke hari ini",
 );
 cek(
   komponen.includes("BATAS_BAWAH_HARI_ALOKASI") &&
     !komponen.includes("tidak boleh sebelum tanggal dana diterima"),
   "batas hari alokasi hanya valid, tidak melewati hari ini, dan tidak sebelum 2020 (bukan tanggal transfer)",
+);
+cek(
+  komponen.includes('from "@/lib/waktu"') &&
+    komponen.includes("tanggalKeMsWIB") &&
+    komponen.includes("msKeTanggalInput") &&
+    !/function tanggalKeMs\b/.test(komponen) &&
+    !/function hariIni\b/.test(komponen),
+  "form memakai helper kalender WIB bersama, bukan pembaca tanggal lokal perangkat",
 );
 cek(
   komponen.includes("<Tooltip") &&

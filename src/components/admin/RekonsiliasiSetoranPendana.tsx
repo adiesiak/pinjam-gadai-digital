@@ -19,8 +19,20 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import {
+  BATAS_BAWAH_HARI_ALOKASI,
+  pesanHariAlokasiTidakValid,
+} from "@/lib/depositoPendana";
 import { formatRupiah } from "@/lib/money";
-import { formatTanggalWIB } from "@/lib/waktu";
+import {
+  formatTanggalWIB,
+  msKeTanggalInput,
+  tanggalKeMsWIB,
+} from "@/lib/waktu";
+
+/** Satu siklus deposito pendana: 30 hari, sama dengan `depositoMesin`. */
+const HARI_PER_SIKLUS = 30;
+const SEHARI_MS = 86_400_000;
 
 type BarisSetoran = {
   _id: Id<"deposits">;
@@ -32,6 +44,8 @@ type BarisSetoran = {
   emailDana: string | null;
   buktiUrl: string | null;
   fileContentType: string | null;
+  tenorBulan: number | null;
+  adalahDeposito: boolean;
 };
 
 type BarisKredit = {
@@ -44,13 +58,147 @@ type BarisKredit = {
   buktiUrl: string | null;
   fileContentType: string | null;
   emailDana: string | null;
+  tanggalTransfer: number | null;
+  tenorBulan: number | null;
+  adalahDeposito: boolean;
 };
+
+/**
+ * Tanggal `YYYY-MM-DD` untuk isian hari alokasi.
+ *
+ * Default mengikuti tanggal transfer (kalender WIB) bila ada dan masih sah
+ * menurut batas hari alokasi; bila tidak, hari ini WIB. `sekarang` dikirim
+ * sebagai argumen supaya pemanggil dan tes memakai acuan waktu yang sama.
+ */
+export function tanggalAlokasiAwal(
+  tanggalTransfer: number | null,
+  sekarang: number,
+): string {
+  if (tanggalTransfer !== null) {
+    const calon = tanggalKeMsWIB(msKeTanggalInput(tanggalTransfer));
+    if (
+      calon !== null &&
+      calon >= BATAS_BAWAH_HARI_ALOKASI &&
+      calon <= sekarang
+    ) {
+      return msKeTanggalInput(tanggalTransfer);
+    }
+  }
+  return msKeTanggalInput(sekarang);
+}
+
+export type HasilBacaHariAlokasi =
+  | { ok: true; ms: number | null }
+  | { ok: false; pesan: string };
+
+/**
+ * Baca dan validasi hari alokasi dari draf form sebelum mutation dipanggil.
+ *
+ * Aturannya sama dengan server lewat `pesanHariAlokasiTidakValid`: angka
+ * valid, tidak melewati hari ini, dan tidak sebelum 1 Januari 2020. Setoran
+ * non-tenor tidak punya hari alokasi; hasilnya `ms: null` supaya argumen
+ * `tanggalAlokasi` tidak ikut dikirim (server menolaknya).
+ */
+export function bacaHariAlokasi(
+  adalahDeposito: boolean,
+  tanggal: string,
+  sekarang: number,
+): HasilBacaHariAlokasi {
+  if (!adalahDeposito) return { ok: true, ms: null };
+  const ms = tanggalKeMsWIB(tanggal);
+  const pesan = pesanHariAlokasiTidakValid(ms ?? Number.NaN, sekarang);
+  if (pesan !== null || ms === null) {
+    return {
+      ok: false,
+      pesan: pesan ?? "Hari alokasi harus tanggal yang valid.",
+    };
+  }
+  return { ok: true, ms };
+}
+
+/**
+ * Jatuh tempo menurut rumus server (`jatuhTempoDeposit`): hari alokasi +
+ * tenor x 30 hari. Mengembalikan `null` bila tanggal belum terbaca.
+ */
+export function pratinjauJatuhTempo(
+  tenorBulan: number,
+  alokasiMs: number | null,
+): number | null {
+  if (alokasiMs === null) return null;
+  return alokasiMs + tenorBulan * HARI_PER_SIKLUS * SEHARI_MS;
+}
+
+/** Tambahkan jatuh tempo baru ke pesan sukses hanya bila server mengirim angka. */
+export function denganJatuhTempo(
+  pesan: string,
+  jatuhTempo: number | null,
+): string {
+  return typeof jatuhTempo === "number" && Number.isFinite(jatuhTempo)
+    ? `${pesan} Jatuh tempo baru: ${formatTanggalWIB(jatuhTempo)}.`
+    : pesan;
+}
 
 function metodeLabel(metode: BarisSetoran["metodePembayaran"]): string {
   if (metode === "qris") return "QRIS";
   if (metode === "transfer") return "Transfer bank";
   if (metode === "tunai") return "Tunai";
   return "Metode tidak dicatat";
+}
+
+/**
+ * Isian hari alokasi untuk setoran ber-tenor.
+ *
+ * Hanya dirender bila setoran adalah deposito ber-tenor; setoran non-tenor
+ * tidak punya hari alokasi dan server menolak argumennya. Pratinjau jatuh
+ * tempo memakai rumus yang sama dengan server: hari alokasi + tenor x 30 hari.
+ */
+function IsianHariAlokasi({
+  id,
+  petunjukId,
+  tenorBulan,
+  nilai,
+  onUbah,
+  disabled,
+}: {
+  id: string;
+  petunjukId: string;
+  tenorBulan: number;
+  nilai: string;
+  onUbah: (nilai: string) => void;
+  disabled: boolean;
+}) {
+  // Batas atas input adalah hari ini WIB. Dihitung sekali saat isian dipasang
+  // supaya render tetap murni dan tidak memanggil jam sistem berulang kali.
+  const [maksHariIni] = useState(() => msKeTanggalInput(Date.now()));
+  const alokasiMs = tanggalKeMsWIB(nilai);
+  const jatuhTempoMs = pratinjauJatuhTempo(tenorBulan, alokasiMs);
+  const pratinjau =
+    jatuhTempoMs === null
+      ? "Jatuh tempo = hari alokasi + tenor x 30 hari."
+      : `Jatuh tempo = hari alokasi + tenor x 30 hari, yaitu ${formatTanggalWIB(
+          jatuhTempoMs,
+        )}.`;
+
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>Hari alokasi (mulai berjalan)</Label>
+      <Input
+        id={id}
+        type="date"
+        className="h-11 min-h-11 tabular-nums sm:h-11"
+        value={nilai}
+        min="2020-01-01"
+        max={maksHariIni}
+        aria-describedby={petunjukId}
+        disabled={disabled}
+        onChange={(event) => onUbah(event.target.value)}
+      />
+      <p id={petunjukId} className="text-xs leading-5 text-muted-foreground">
+        Tenor {tenorBulan} bulan. {pratinjau} Hari alokasi boleh lebih awal dari
+        tanggal transfer, tetapi tidak melewati hari ini.
+      </p>
+    </div>
+  );
 }
 
 /**
@@ -78,6 +226,9 @@ function KartuSetoran({
   const [konfirmasiTolak, setKonfirmasiTolak] = useState(false);
   const [busy, setBusy] = useState<"cocok" | "lama" | "tolak" | null>(null);
   const [galat, setGalat] = useState<string | null>(null);
+  const [tanggalAlokasi, setTanggalAlokasi] = useState(() =>
+    tanggalAlokasiAwal(row.tanggalTransfer, Date.now()),
+  );
 
   const simpanCocok = async (event: FormEvent) => {
     event.preventDefault();
@@ -96,15 +247,28 @@ function KartuSetoran({
       setGalat("Centang konfirmasi bahwa mutasi bank sudah diperiksa.");
       return;
     }
+    const alokasi = bacaHariAlokasi(
+      row.adalahDeposito,
+      tanggalAlokasi,
+      Date.now(),
+    );
+    if (!alokasi.ok) {
+      setGalat(alokasi.pesan);
+      return;
+    }
     setBusy("cocok");
     try {
-      await cocokkan({
+      const hasil = await cocokkan({
         depositId: row._id,
         referensiMutasi: ref,
         jumlahMutasi: nominal,
+        ...(alokasi.ms !== null ? { tanggalAlokasi: alokasi.ms } : {}),
       });
       toast.success(
-        "Setoran dicocokkan dan saldo pendana dikreditkan. Jurnal tercatat di Audit Trail.",
+        denganJatuhTempo(
+          "Setoran dicocokkan dan saldo pendana dikreditkan. Jurnal tercatat di Audit Trail.",
+          hasil.jatuhTempo,
+        ),
       );
     } catch (err) {
       setGalat(err instanceof Error ? err.message : "Bukti gagal dicocokkan.");
@@ -125,11 +289,27 @@ function KartuSetoran({
       setGalat("Centang konfirmasi bahwa mutasi bank sudah diperiksa.");
       return;
     }
+    const alokasi = bacaHariAlokasi(
+      row.adalahDeposito,
+      tanggalAlokasi,
+      Date.now(),
+    );
+    if (!alokasi.ok) {
+      setGalat(alokasi.pesan);
+      return;
+    }
     setBusy("lama");
     try {
-      await kreditLama({ depositId: row._id, referensiMutasi: ref });
+      const hasil = await kreditLama({
+        depositId: row._id,
+        referensiMutasi: ref,
+        ...(alokasi.ms !== null ? { tanggalAlokasi: alokasi.ms } : {}),
+      });
       toast.success(
-        "Setoran lama dikreditkan. Saldo pendana dan jurnal sudah diperbarui.",
+        denganJatuhTempo(
+          "Setoran lama dikreditkan. Saldo pendana dan jurnal sudah diperbarui.",
+          hasil.jatuhTempo,
+        ),
       );
     } catch (err) {
       setGalat(err instanceof Error ? err.message : "Setoran gagal dikreditkan.");
@@ -235,6 +415,18 @@ function KartuSetoran({
               className="tabular-nums"
             />
           </div>
+          {row.adalahDeposito && (
+            <div className="sm:col-span-2">
+              <IsianHariAlokasi
+                id={`alokasi-setoran-${row._id}`}
+                petunjukId={`alokasi-setoran-petunjuk-${row._id}`}
+                tenorBulan={row.tenorBulan ?? 1}
+                nilai={tanggalAlokasi}
+                onUbah={setTanggalAlokasi}
+                disabled={busy !== null}
+              />
+            </div>
+          )}
           <label className="flex min-h-11 items-start gap-2 py-1 text-[11px] leading-5 text-slate-700 sm:col-span-2">
             <input
               type="checkbox"
@@ -297,6 +489,16 @@ function KartuSetoran({
               disabled={busy !== null}
               className="bg-white"
             />
+            {row.adalahDeposito && (
+              <IsianHariAlokasi
+                id={`alokasi-lama-${row._id}`}
+                petunjukId={`alokasi-lama-petunjuk-${row._id}`}
+                tenorBulan={row.tenorBulan ?? 1}
+                nilai={tanggalAlokasi}
+                onUbah={setTanggalAlokasi}
+                disabled={busy !== null}
+              />
+            )}
             <label className="flex min-h-11 items-start gap-2 py-1 text-[11px] leading-5 text-emerald-950">
               <input
                 type="checkbox"
@@ -393,6 +595,9 @@ function KartuKreditSetoran({ row }: { row: BarisKredit }) {
   const [setuju, setSetuju] = useState(false);
   const [busy, setBusy] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
+  const [tanggalAlokasi, setTanggalAlokasi] = useState(() =>
+    tanggalAlokasiAwal(row.tanggalTransfer, Date.now()),
+  );
 
   async function kirim(event: FormEvent) {
     event.preventDefault();
@@ -401,11 +606,26 @@ function KartuKreditSetoran({ row }: { row: BarisKredit }) {
       setGalat("Centang konfirmasi bahwa mutasi bank sudah diperiksa.");
       return;
     }
+    const alokasi = bacaHariAlokasi(
+      row.adalahDeposito,
+      tanggalAlokasi,
+      Date.now(),
+    );
+    if (!alokasi.ok) {
+      setGalat(alokasi.pesan);
+      return;
+    }
     setBusy(true);
     try {
-      await kredit({ depositId: row._id });
+      const hasil = await kredit({
+        depositId: row._id,
+        ...(alokasi.ms !== null ? { tanggalAlokasi: alokasi.ms } : {}),
+      });
       toast.success(
-        `Setoran ${row.nomorReferensi} dikreditkan. Saldo pendana dan jurnal sudah diperbarui.`,
+        denganJatuhTempo(
+          `Setoran ${row.nomorReferensi} dikreditkan. Saldo pendana dan jurnal sudah diperbarui.`,
+          hasil.jatuhTempo,
+        ),
       );
     } catch (err) {
       setGalat(err instanceof Error ? err.message : "Setoran gagal dikreditkan.");
@@ -450,6 +670,16 @@ function KartuKreditSetoran({ row }: { row: BarisKredit }) {
       )}
 
       <form onSubmit={kirim} className="mt-2 space-y-2">
+        {row.adalahDeposito && (
+          <IsianHariAlokasi
+            id={`alokasi-kredit-${row._id}`}
+            petunjukId={`alokasi-kredit-petunjuk-${row._id}`}
+            tenorBulan={row.tenorBulan ?? 1}
+            nilai={tanggalAlokasi}
+            onUbah={setTanggalAlokasi}
+            disabled={busy}
+          />
+        )}
         <label className="flex min-h-11 items-start gap-2 py-1 text-[11px] leading-5 text-slate-700">
           <input
             type="checkbox"
@@ -516,6 +746,8 @@ export function RekonsiliasiSetoranPendana() {
     emailDana: row.emailDana,
     buktiUrl: row.buktiUrl,
     fileContentType: row.fileContentType,
+    tenorBulan: row.tenorBulan,
+    adalahDeposito: row.adalahDeposito,
   }));
   const tanpaBukti: BarisSetoran[] = lama.map((row) => ({
     _id: row._id,
@@ -527,6 +759,8 @@ export function RekonsiliasiSetoranPendana() {
     emailDana: row.emailDana,
     buktiUrl: row.buktiUrl,
     fileContentType: null,
+    tenorBulan: row.tenorBulan,
+    adalahDeposito: row.adalahDeposito,
   }));
   const semua = [...denganBukti, ...tanpaBukti];
   const totalMenunggu = semua.length + siapKredit.length;

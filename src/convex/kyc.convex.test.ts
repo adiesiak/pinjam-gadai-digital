@@ -33,6 +33,7 @@ import { VERSI_ATURAN_KYC } from "../lib/kycAturan";
 import { KYC_STATUS } from "../lib/kycStatus";
 import { VERSI_ATURAN_AUTO_KYC } from "../lib/kycAutoApproval";
 import { VERSI_PERSETUJUAN_KYC } from "../lib/persetujuanKyc";
+import { tanggalWIB } from "../lib/waktu";
 import { buatPengguna, siapkanPengguna, type KonteksUji, type SesiUji } from "./test.helpers";
 import { modules } from "./test.setup";
 
@@ -1232,10 +1233,14 @@ describe("keputusan otomatis KYC", () => {
  *    orang lain, dan antrean petugas tidak pernah memuat URL.
  */
 
-/** Tanggal `YYYY-MM-DD` menurut zona waktu server — sama dengan `rentangTanggal`. */
+/**
+ * Tanggal `YYYY-MM-DD` kalender WIB — sama dengan `rentangTanggal`.
+ *
+ * Saringan tanggal KYC memakai hari WIB (00.00 WIB), jadi tes harus
+ * membangun tanggal acuan dengan kalender yang sama, bukan zona runner.
+ */
 function tanggalLokal(d: Date): string {
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  return tanggalWIB(d.getTime());
 }
 
 describe("konsol pemeriksaan KYC di panel petugas", () => {

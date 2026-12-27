@@ -53,6 +53,11 @@ import {
   type TenorDeposito,
 } from "@/lib/depositoPendana";
 import { formatRupiah, kelompokkanDigit } from "@/lib/money";
+import {
+  formatTanggalWIB,
+  msKeTanggalInput,
+  tanggalKeMsWIB,
+} from "@/lib/waktu";
 import { unggahDokumen } from "@/lib/unggahDokumen";
 import { cn } from "@/lib/utils";
 import { tanggalRingkas } from "@/pages/penyedia-dana/format";
@@ -138,18 +143,15 @@ export function validasiSetoran(isian: {
   return null;
 }
 
-/** Tanggal `YYYY-MM-DD` dari input tanggal, dibaca sebagai tengah malam lokal. */
+/**
+ * Tanggal input dibaca sebagai 00.00 WIB, bukan tengah malam perangkat.
+ *
+ * Server mencatat `tanggalTransfer` apa adanya sedangkan siklus dan audit
+ * memakai kalender WIB; pendana yang membuka aplikasi dari zona lain tidak
+ * boleh menggeser tanggal setorannya satu hari.
+ */
 function tanggalKeMs(nilai: string): number {
-  const [tahun, bulan, hari] = nilai.split("-").map(Number);
-  if (!tahun || !bulan || !hari) return Number.NaN;
-  return new Date(tahun, bulan - 1, hari).getTime();
-}
-
-function hariIni(): string {
-  const kini = new Date();
-  const bulan = String(kini.getMonth() + 1).padStart(2, "0");
-  const hari = String(kini.getDate()).padStart(2, "0");
-  return `${kini.getFullYear()}-${bulan}-${hari}`;
+  return tanggalKeMsWIB(nilai) ?? Number.NaN;
 }
 
 export function AjukanPenempatan({ className }: { className?: string }) {
@@ -167,6 +169,9 @@ export function AjukanPenempatan({ className }: { className?: string }) {
   const [metode, setMetode] = useState<MetodeSetoran>("transfer");
   const [tenor, setTenor] = useState<TenorDeposito>(1);
   const [caraCair, setCaraCair] = useState<CaraCairKeuntungan>("akhir");
+  // "Hari ini" dikunci saat form dipasang: nilai awal, reset, dan batas atas
+  // input memakai acuan yang sama dan render tidak memanggil jam sistem.
+  const [hariIni] = useState(() => msKeTanggalInput(Date.now()));
   const [tanggal, setTanggal] = useState(hariIni);
   const [referensi, setReferensi] = useState("");
   const [bukti, setBukti] = useState<File | null>(null);
@@ -198,7 +203,7 @@ export function AjukanPenempatan({ className }: { className?: string }) {
     setMetode("transfer");
     setTenor(1);
     setCaraCair("akhir");
-    setTanggal(hariIni());
+    setTanggal(hariIni);
     setReferensi("");
     setBukti(null);
   };
@@ -559,10 +564,11 @@ export function AjukanPenempatan({ className }: { className?: string }) {
                       Jatuh tempo
                     </dt>
                     <dd className="font-semibold tabular-nums text-navy">
-                      {new Date(proyeksiTerpilih.jatuhTempo).toLocaleDateString(
-                        "id-ID",
-                        { day: "numeric", month: "short", year: "numeric" },
-                      )}
+                      {formatTanggalWIB(proyeksiTerpilih.jatuhTempo, {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })}
                     </dd>
                   </div>
                   <p className="col-span-2 text-[11px] leading-5 text-muted-foreground sm:col-span-4">
@@ -602,7 +608,7 @@ export function AjukanPenempatan({ className }: { className?: string }) {
                   type="date"
                   className="mt-1"
                   value={tanggal}
-                  max={hariIni()}
+                  max={hariIni}
                   onChange={(e) => setTanggal(e.target.value)}
                 />
               </div>

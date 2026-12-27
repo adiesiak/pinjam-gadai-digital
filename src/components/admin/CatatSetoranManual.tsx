@@ -52,6 +52,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import {
+  BATAS_BAWAH_HARI_ALOKASI,
   CARA_CAIR,
   TENOR_DEPOSITO,
   hitungProyeksi,
@@ -59,17 +60,15 @@ import {
   type TenorDeposito,
 } from "@/lib/depositoPendana";
 import { formatRupiah, kelompokkanDigit } from "@/lib/money";
+import {
+  formatTanggalWIB,
+  msKeTanggalInput,
+  tanggalKeMsWIB,
+} from "@/lib/waktu";
 
 /** Batas setoran mengikuti server (`alokasiDana.MIN_SETORAN` / `MAX_ALOKASI`). */
 export const MIN_SETORAN_MANUAL = 1_000_000;
 export const MAKS_SETORAN_MANUAL = 500_000_000;
-
-/**
- * Batas bawah hari alokasi, sama dengan `depositoMesin.BATAS_BAWAH_HARI_ALOKASI`
- * (1 Januari 2020 WIB). Ditegakkan juga di sini supaya admin mendapat pesan
- * cepat sebelum permintaan menyentuh server.
- */
-const BATAS_BAWAH_HARI_ALOKASI = Date.UTC(2019, 11, 31, 17, 0, 0);
 
 type MetodeSetoranManual = "transfer" | "tunai";
 
@@ -117,7 +116,7 @@ export function validasiSetoranManual(isian: IsianSetoranManual): string | null 
   // pencatatan. Karena itu sengaja TIDAK dibandingkan dengan tanggal transfer:
   // uang bisa mulai bekerja lebih awal dari hari admin mencatatnya. Batasnya
   // hanya angka valid, tidak melewati hari ini (toleransi 5 menit untuk selisih
-  // jam perangkat), dan tidak sebelum 1 Januari 2020, sama seperti server.
+  // jam perangkat), dan tidak sebelum 1 Januari 2020 WIB, sama seperti server.
   if (
     !Number.isSafeInteger(isian.tanggalAlokasi) ||
     isian.tanggalAlokasi <= 0
@@ -143,23 +142,15 @@ export function validasiSetoranManual(isian: IsianSetoranManual): string | null 
   return null;
 }
 
-/** Tanggal `YYYY-MM-DD` dari input tanggal, dibaca sebagai tengah malam lokal. */
-function tanggalKeMs(nilai: string): number {
-  const [tahun, bulan, hari] = nilai.split("-").map(Number);
-  if (!tahun || !bulan || !hari) return Number.NaN;
-  return new Date(tahun, bulan - 1, hari).getTime();
-}
-
-function hariIni(): string {
-  const kini = new Date();
-  const bulan = String(kini.getMonth() + 1).padStart(2, "0");
-  const hari = String(kini.getDate()).padStart(2, "0");
-  return `${kini.getFullYear()}-${bulan}-${hari}`;
-}
-
 const LABEL_CARA_CAIR: Record<CaraCairKeuntungan, string> = {
   bulanan: "Bulanan (tiap siklus 30 hari)",
   akhir: "Di akhir tenor (pokok + imbal sekaligus)",
+};
+
+const OPSI_TANGGAL_SINGKAT: Intl.DateTimeFormatOptions = {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
 };
 
 export function CatatSetoranManual() {
@@ -169,8 +160,10 @@ export function CatatSetoranManual() {
   const [danaId, setDanaId] = useState<string>("");
   const [jumlah, setJumlah] = useState("");
   const [metode, setMetode] = useState<MetodeSetoranManual>("transfer");
-  const [tanggal, setTanggal] = useState(hariIni);
-  const [tanggalAlokasi, setTanggalAlokasi] = useState(hariIni);
+  const [tanggal, setTanggal] = useState(() => msKeTanggalInput(Date.now()));
+  const [tanggalAlokasi, setTanggalAlokasi] = useState(() =>
+    msKeTanggalInput(Date.now()),
+  );
   const [referensiMutasi, setReferensiMutasi] = useState("");
   const [tenorBulan, setTenorBulan] = useState<TenorDeposito>(1);
   const [caraCair, setCaraCair] = useState<CaraCairKeuntungan>("akhir");
@@ -179,13 +172,17 @@ export function CatatSetoranManual() {
   const [mengirim, setMengirim] = useState(false);
 
   const nominal = Number(jumlah.replace(/\D/g, "")) || 0;
+  // "Hari ini" dikunci saat form dipasang supaya render tetap murni; batas atas
+  // input dan reset memakai nilai yang sama.
+  const [hariIni] = useState(() => msKeTanggalInput(Date.now()));
+  const tanggalMs = tanggalKeMsWIB(tanggal);
   // Pratinjau jatuh tempo mengikuti hari alokasi, bukan jam saat formulir
   // dibuka. Bila hari alokasi belum diisi, pratinjau disembunyikan dan
   // validasi yang menahan kiriman.
-  const alokasiMs = tanggalKeMs(tanggalAlokasi);
+  const alokasiMs = tanggalKeMsWIB(tanggalAlokasi);
   const proyeksi = useMemo(
     () =>
-      nominal > 0 && Number.isFinite(alokasiMs)
+      nominal > 0 && alokasiMs !== null
         ? hitungProyeksi(nominal, tenorBulan, alokasiMs)
         : null,
     [nominal, tenorBulan, alokasiMs],
@@ -195,8 +192,8 @@ export function CatatSetoranManual() {
     setDanaId("");
     setJumlah("");
     setMetode("transfer");
-    setTanggal(hariIni());
-    setTanggalAlokasi(hariIni());
+    setTanggal(hariIni);
+    setTanggalAlokasi(hariIni);
     setReferensiMutasi("");
     setTenorBulan(1);
     setCaraCair("akhir");
@@ -210,8 +207,8 @@ export function CatatSetoranManual() {
       danaId,
       jumlah: nominal,
       metode,
-      tanggal: tanggalKeMs(tanggal),
-      tanggalAlokasi: alokasiMs,
+      tanggal: tanggalMs ?? Number.NaN,
+      tanggalAlokasi: alokasiMs ?? Number.NaN,
       referensiMutasi,
       tenorBulan,
       caraCair,
@@ -223,13 +220,16 @@ export function CatatSetoranManual() {
       toast.error(galat);
       return;
     }
+    if (tanggalMs === null || alokasiMs === null) {
+      return;
+    }
     setMengirim(true);
     try {
       const hasil = await catat({
         danaId: danaId as Id<"users">,
         jumlah: nominal,
         metodePembayaran: metode,
-        tanggalTransfer: tanggalKeMs(tanggal),
+        tanggalTransfer: tanggalMs,
         tanggalAlokasi: alokasiMs,
         referensiMutasi: referensiMutasi.trim(),
         tenorBulan,
@@ -370,7 +370,7 @@ export function CatatSetoranManual() {
                 type="date"
                 className="mt-1"
                 value={tanggal}
-                max={hariIni()}
+                max={hariIni}
                 onChange={(e) => setTanggal(e.target.value)}
               />
             </div>
@@ -401,7 +401,7 @@ export function CatatSetoranManual() {
                 className="mt-1 h-11 tabular-nums"
                 value={tanggalAlokasi}
                 min="2020-01-01"
-                max={hariIni()}
+                max={hariIni}
                 onChange={(e) => setTanggalAlokasi(e.target.value)}
               />
             </div>
@@ -483,11 +483,9 @@ export function CatatSetoranManual() {
                   Hari alokasi
                 </dt>
                 <dd className="font-semibold tabular-nums text-navy">
-                  {new Date(alokasiMs).toLocaleDateString("id-ID", {
-                    day: "numeric",
-                    month: "short",
-                    year: "numeric",
-                  })}
+                  {alokasiMs === null
+                    ? null
+                    : formatTanggalWIB(alokasiMs, OPSI_TANGGAL_SINGKAT)}
                 </dd>
               </div>
               <div>
@@ -495,11 +493,10 @@ export function CatatSetoranManual() {
                   Jatuh tempo
                 </dt>
                 <dd className="font-semibold tabular-nums text-navy">
-                  {new Date(proyeksi.jatuhTempo).toLocaleDateString("id-ID", {
-                    day: "numeric",
-                    month: "short",
-                    year: "numeric",
-                  })}
+                  {formatTanggalWIB(
+                    proyeksi.jatuhTempo,
+                    OPSI_TANGGAL_SINGKAT,
+                  )}
                 </dd>
               </div>
             </dl>

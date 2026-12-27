@@ -347,8 +347,17 @@ type HasilKirimRincian = {
  * hanya karena gateway sedang tidak bisa dihubungi.
  */
 export const kirimRincianOtomatis = internalAction({
-  args: { loanId: v.id("loans"), olehUserId: v.id("users") },
-  handler: async (ctx, { loanId, olehUserId }): Promise<HasilKirimRincian> => {
+  args: {
+    loanId: v.id("loans"),
+    olehUserId: v.id("users"),
+    /**
+     * Kirim ulang meski rincian otomatis sebelumnya sudah berhasil. Dipakai
+     * setelah koreksi tanggal pencairan: jadwal peminjam berubah dan ia harus
+     * memegang rincian baru.
+     */
+    paksa: v.optional(v.boolean()),
+  },
+  handler: async (ctx, { loanId, olehUserId, paksa }): Promise<HasilKirimRincian> => {
     const data = await ctx.runQuery(internal.rincianPinjaman._dataKirim, { loanId });
     if (data === null) {
       return { ok: false, kanal: null, respon: "Pinjaman tidak ditemukan." };
@@ -365,6 +374,7 @@ export const kirimRincianOtomatis = internalAction({
         kanal: "whatsapp",
         tujuan: nomor,
         olehUserId,
+        ...(paksa === true ? { paksa: true } : {}),
       });
       if (!siap.ok) {
         return { ok: true, kanal: "whatsapp", respon: "Rincian sudah dikirim otomatis sebelumnya." };
@@ -391,6 +401,7 @@ export const kirimRincianOtomatis = internalAction({
         kanal: "email",
         tujuan: email,
         olehUserId,
+        ...(paksa === true ? { paksa: true } : {}),
       });
       if (!siap.ok) {
         return { ok: true, kanal: "email", respon: "Rincian sudah dikirim otomatis sebelumnya." };

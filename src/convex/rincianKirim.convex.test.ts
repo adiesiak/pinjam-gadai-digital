@@ -172,4 +172,66 @@ describe("kiriman rincian otomatis", () => {
       if (simpanKey !== undefined) process.env.VLY_INTEGRATION_KEY = simpanKey;
     }
   });
+
+  it("paksa: true mengirim ulang rincian walau kiriman otomatis sebelumnya sudah berhasil", async () => {
+    const gateway = pasangGatewayWa();
+    try {
+      const t = convexTest(schema, modules);
+      const rani = await siapkanPengguna(t, "Rani Paksa", {
+        email: "rani-paksa@pindai.test",
+        role: "peminjam",
+      });
+      const admin = await siapkanPengguna(t, "Super Admin", {
+        email: "admin-paksa@pindai.test",
+        role: "admin",
+      });
+      await seedGatewayWa(t);
+      const loanId = await t.run((ctx) =>
+        ctx.db.insert("loans", {
+          userId: rani.userId,
+          pokokPinjaman: 500_000,
+          tujuan: "Modal usaha",
+          namaLengkap: "Rani Paksa",
+          nomorRekening: "1234567890",
+          nomorWhatsApp: NOMOR_UJI,
+          status: "didanai",
+          nomorReferensi: "PNJ-PAKSA",
+          tenorHari: 30,
+          diajukanPada: Date.now() - 2 * 86_400_000,
+          didanaiPada: Date.now() - 86_400_000,
+        }),
+      );
+
+      // Kiriman pertama sukses dan tercatat.
+      const pertama = await t.action(internal.rincianKirim.kirimRincianOtomatis, {
+        loanId,
+        olehUserId: admin.userId,
+      });
+      expect(pertama.ok).toBe(true);
+      expect(gateway.lampiran()).toHaveLength(1);
+
+      // Tanpa paksa, kiriman otomatis kedua tidak mengirim apa-apa.
+      const biasa = await t.action(internal.rincianKirim.kirimRincianOtomatis, {
+        loanId,
+        olehUserId: admin.userId,
+      });
+      expect(biasa.ok).toBe(true);
+      expect(biasa.respon).toMatch(/sudah dikirim otomatis/i);
+      expect(gateway.lampiran()).toHaveLength(1);
+
+      // Dengan paksa, rincian baru dikirim walau yang lama sudah terkirim.
+      const paksa = await t.action(internal.rincianKirim.kirimRincianOtomatis, {
+        loanId,
+        olehUserId: admin.userId,
+        paksa: true,
+      });
+      expect(paksa.ok).toBe(true);
+      expect(gateway.lampiran()).toHaveLength(2);
+      const log = await t.run((ctx) => ctx.db.query("rincianKirimLog").collect());
+      expect(log).toHaveLength(2);
+      expect(log.every((l) => l.status === "terkirim")).toBe(true);
+    } finally {
+      gateway.pulihkan();
+    }
+  });
 });

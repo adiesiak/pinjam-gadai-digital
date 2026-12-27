@@ -14,7 +14,7 @@
  *  - tanpa `tanggalCair`, perilaku lama (waktu sekarang) tidak berubah.
  */
 import { convexTest } from "convex-test";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
@@ -256,6 +256,7 @@ describe("tanggal pencairan pinjaman ditentukan admin", () => {
     const hasil = await admin.sesi.mutation(api.loans.aturTanggalCair, {
       loanId,
       tanggalCair: tanggalBaru,
+      alasan: "Tanggal transfer bank sebenarnya 3 hari lalu",
     });
     expect(hasil.ok).toBe(true);
     expect(hasil.didanaiPada).toBe(tanggalBaru);
@@ -286,6 +287,7 @@ describe("tanggal pencairan pinjaman ditentukan admin", () => {
     const sama = await admin.sesi.mutation(api.loans.aturTanggalCair, {
       loanId,
       tanggalCair: tanggalBaru,
+      alasan: "Tanggal transfer bank sebenarnya 3 hari lalu",
     });
     expect(sama.jumlahAngsuran).toBe(3);
 
@@ -294,6 +296,7 @@ describe("tanggal pencairan pinjaman ditentukan admin", () => {
       peminjam.sesi.mutation(api.loans.aturTanggalCair, {
         loanId,
         tanggalCair: tanggalAwal,
+        alasan: "Uji akses non-admin",
       }),
     ).rejects.toThrow(/Super Admin/i);
 
@@ -302,8 +305,122 @@ describe("tanggal pencairan pinjaman ditentukan admin", () => {
       admin.sesi.mutation(api.loans.aturTanggalCair, {
         loanId,
         tanggalCair: Date.now() + 2 * SEHARI,
+        alasan: "Uji tanggal masa depan",
       }),
     ).rejects.toThrow(/tidak boleh melewati hari ini/i);
+  });
+
+  it("aturTanggalCair memperbarui angsuran di tempat, menghapus pengingat lama, dan meminta rincian ulang", async () => {
+    const t = convexTest(schema, modules);
+    const admin = await siapkanPengguna(t, "Admin In Place", {
+      email: "admin-inplace@pindai.test",
+      role: "admin",
+    });
+    const peminjam = await siapkanPengguna(t, "Peminjam In Place", {
+      email: "peminjam-inplace@pindai.test",
+      role: "peminjam",
+    });
+    const pendana = await siapkanPengguna(t, "Pendana In Place", {
+      email: "pendana-inplace@pindai.test",
+      role: "dana",
+    });
+    const tanggalAwal = awalHariWIB(Date.now() - 10 * SEHARI);
+    const tanggalBaru = awalHariWIB(Date.now() - 4 * SEHARI);
+    const loanId = await buatPinjaman(t, {
+      userId: peminjam.userId,
+      pendanaId: pendana.userId,
+      nomorReferensi: "PGD-CAIR-INPLACE",
+      status: "didanai",
+      diajukanPada: Date.now() - 15 * SEHARI,
+      didanaiPada: tanggalAwal,
+      tenorBulan: 3,
+    });
+
+    const { idAngsuran, idPengingat } = await t.run(async (ctx) => {
+      const ids: Id<"angsuran">[] = [];
+      for (const nomor of [1, 2, 3]) {
+        ids.push(
+          await ctx.db.insert("angsuran", {
+            userId: peminjam.userId,
+            loanId,
+            nomor,
+            jatuhTempoPada: tanggalAwal + nomor * 30 * SEHARI,
+            pokok: 333_333,
+            bunga: 100_000,
+            biayaAdmin: 0,
+            total: 433_333,
+            status: "belum_dibayar",
+          }),
+        );
+      }
+      const pengingat = await ctx.db.insert("pengingatAngsuran", {
+        angsuranId: ids[0]!,
+        loanId,
+        userId: peminjam.userId,
+        tanggal: awalHariWIB(Date.now() - 3 * SEHARI),
+        jenis: "h_minus_3",
+        sisaHari: 3,
+        jumlahKewajiban: 433_333,
+        percobaan: 1,
+        waktu: Date.now() - 3 * SEHARI,
+      });
+      return { idAngsuran: ids, idPengingat: pengingat };
+    });
+
+    // Timer palsu dipasang SEBELUM mutation: penjadwal memasang timer untuk
+    // kiriman rincian, dan timer itu harus ikut dikendalikan di sini.
+    vi.useFakeTimers();
+    const hasil = await admin.sesi.mutation(api.loans.aturTanggalCair, {
+      loanId,
+      tanggalCair: tanggalBaru,
+      alasan: "Salah input tanggal transfer, dikoreksi dari mutasi bank",
+    });
+    expect(hasil.ok).toBe(true);
+    expect(hasil.jumlahAngsuran).toBe(3);
+    expect(hasil.jatuhTempoPertama).toBe(tanggalBaru + 30 * SEHARI);
+    expect(hasil.pengingatDihapus).toBe(1);
+
+    // Id angsuran TIDAK berubah: rujukan pengingat/bukti bayar tetap sah.
+    const angsuran = await ambilAngsuran(t, loanId);
+    expect(angsuran.map((a) => a._id).sort()).toEqual([...idAngsuran].sort());
+    expect(
+      angsuran.sort((a, b) => a.nomor - b.nomor).map((a) => a.jatuhTempoPada),
+    ).toEqual([
+      tanggalBaru + 30 * SEHARI,
+      tanggalBaru + 60 * SEHARI,
+      tanggalBaru + 90 * SEHARI,
+    ]);
+
+    // Pengingat bertanggal lama dihapus agar cron tidak menagih tanggal lama.
+    const pengingat = await t.run((ctx) =>
+      ctx.db.query("pengingatAngsuran").collect(),
+    );
+    expect(pengingat.find((p) => p._id === idPengingat)).toBeUndefined();
+
+    // Alasan tersimpan di audit.
+    const audit = await t.run(async (ctx) => {
+      const rows = await ctx.db.query("auditLog").collect();
+      return rows.find((r) => r.aksi === "loan_tanggal_cair_diubah");
+    });
+    expect(audit?.detail ?? "").toContain("Alasan:");
+    expect(audit?.detail ?? "").toContain("mutasi bank");
+
+    // Alasan wajib.
+    await expect(
+      admin.sesi.mutation(api.loans.aturTanggalCair, {
+        loanId,
+        tanggalCair: tanggalAwal,
+        alasan: "  ",
+      }),
+    ).rejects.toThrow(/Alasan koreksi wajib diisi/i);
+
+    // Rincian dijadwalkan ulang ke peminjam. Penjadwal memakai timer; percepat
+    // dengan timer palsu seperti tes rincianKirim.
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    vi.useRealTimers();
+    const log = await t.run((ctx) => ctx.db.query("rincianKirimLog").collect());
+    expect(log.length).toBeGreaterThanOrEqual(1);
+    expect(log.every((l) => l.otomatis === true)).toBe(true);
   });
 
   it("aturTanggalCair menolak pinjaman yang sudah dibayar sebagian, punya alokasi aktif, atau belum didanai", async () => {
@@ -349,6 +466,7 @@ describe("tanggal pencairan pinjaman ditentukan admin", () => {
       admin.sesi.mutation(api.loans.aturTanggalCair, {
         loanId: dibayarSebagianId,
         tanggalCair: tanggalBaru,
+        alasan: "Uji angsuran sudah dibayar",
       }),
     ).rejects.toThrow(/sudah ada angsuran yang dibayar/i);
 
@@ -374,6 +492,7 @@ describe("tanggal pencairan pinjaman ditentukan admin", () => {
       admin.sesi.mutation(api.loans.aturTanggalCair, {
         loanId: dialokasikanId,
         tanggalCair: tanggalBaru,
+        alasan: "Uji alokasi aktif",
       }),
     ).rejects.toThrow(/alokasi dana aktif/i);
 
@@ -388,6 +507,7 @@ describe("tanggal pencairan pinjaman ditentukan admin", () => {
       admin.sesi.mutation(api.loans.aturTanggalCair, {
         loanId: belumCairId,
         tanggalCair: tanggalBaru,
+        alasan: "Uji belum didanai",
       }),
     ).rejects.toThrow(/sudah berstatus Disalurkan/i);
   });

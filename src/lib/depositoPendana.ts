@@ -28,6 +28,39 @@ import { TENOR_PENDANA_HARI, bagiHasilPendana } from "./imbalPendana";
 import { bagiMargin } from "./kebijakanPinjaman";
 import type { Rupiah } from "./money";
 
+/** Batas bawah yang masih wajar untuk hari alokasi (1 Januari 2020 WIB). */
+export const BATAS_BAWAH_HARI_ALOKASI = Date.UTC(2019, 11, 31, 17, 0, 0);
+
+/** Toleransi selisih jam perangkat admin saat membandingkan "hari ini". */
+export const TOLERANSI_HARI_ALOKASI_MS = 5 * 60_000;
+
+/**
+ * Validasi hari alokasi yang dipakai jalur pencatatan, verifikasi setoran, dan
+ * koreksi admin — satu rumus untuk server dan panel.
+ *
+ * Pemilik menentukan sendiri kapan uang mulai bekerja, termasuk hari yang lebih
+ * awal daripada tanggal pencatatan: hari alokasi adalah tanggal yang
+ * DITETAPKAN, bukan tanggal sistem mencatat. Karena itu batasnya hanya dua:
+ * tidak boleh di masa depan (ia menandai hari yang sudah berjalan, bukan
+ * jadwal) dan tidak boleh sebelum lantai kewajaran data. Toleransi lima menit
+ * memberi ruang untuk selisih jam perangkat admin.
+ */
+export function pesanHariAlokasiTidakValid(
+  nilai: number,
+  sekarang: number,
+): string | null {
+  if (!Number.isSafeInteger(nilai) || nilai <= 0) {
+    return "Hari alokasi harus tanggal yang valid.";
+  }
+  if (nilai > sekarang + TOLERANSI_HARI_ALOKASI_MS) {
+    return "Hari alokasi tidak boleh melewati hari ini.";
+  }
+  if (nilai < BATAS_BAWAH_HARI_ALOKASI) {
+    return "Hari alokasi terlalu jauh di masa lalu.";
+  }
+  return null;
+}
+
 /** Tenor deposito yang diterima sistem, dalam bulan. */
 export const TENOR_DEPOSITO = [1, 3, 6, 8, 12] as const;
 export type TenorDeposito = (typeof TENOR_DEPOSITO)[number];

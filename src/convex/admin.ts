@@ -24,6 +24,7 @@ import { hitungBiayaPencairan } from "../lib/withdrawal";
 import { rincianSaldoPendana } from "./saldoPendana";
 import { JournalSpec } from "./ledger";
 import { formatRupiah } from "../lib/money";
+import { formatTanggalWIB } from "../lib/waktu";
 import { periksaBerkasIdentitasStorage } from "./berkasIdentitas";
 import { namaHurufBesar, namaTampil } from "../lib/nama";
 import { CONTRACT_TERMS_VERSION } from "../lib/contract";
@@ -71,6 +72,7 @@ import {
   ringkasJurnalYatim,
   subjekAkun,
 } from "../lib/ledgerYatim";
+import { jatuhTempoDeposit, pesanHariAlokasiTidakValid } from "./depositoMesin";
 
 /** Gerbang admin — semua query/mutation di file ini dijaga. */
 async function requireAdmin(ctx: QueryCtx) {
@@ -978,6 +980,10 @@ export const adminOverview = query({
             pokokPinjaman: l.pokokPinjaman,
             pokokDiajukan: l.pokokDiajukan ?? l.pokokPinjaman,
             persenBunga: l.persenBunga ?? null,
+            // Snapshot tarif skema bulanan: pratinjau dampak koreksi tanggal
+            // pencairan di dialog review memakai fungsi jadwal yang sama dengan
+            // engine, jadi angkanya harus dari tarif asli pinjaman ini.
+            tarifBulanan: l.tarifBulanan ?? null,
             // Tarif matriks asal pinjaman berpromo — dasar hak penyedia dana.
             promoBungaPersenNormal: l.promoBungaPersenNormal ?? null,
             promoBungaNama: l.promoBungaNama ?? null,
@@ -1693,7 +1699,11 @@ export const pendingDepositEvidence = query({
         fileContentType: metadata?.contentType ?? null,
         emailDana: akunDana?.email ?? null,
         tenorBulan: deposit.tenorBulan ?? 1,
-        jatuhTempo: deposit.jatuhTempo ?? null,
+        adalahDeposito: deposit.tenorBulan !== undefined,
+        jatuhTempo:
+          deposit.tenorBulan !== undefined
+            ? jatuhTempoDeposit(deposit)
+            : (deposit.jatuhTempo ?? null),
       });
     }
     return result;
@@ -1725,6 +1735,12 @@ export const pendingDeposits = query({
         jumlahMutasi: d.jumlahMutasi ?? null,
         buktiUrl: d.buktiPembayaranId ? await tautanBerkas(d.buktiPembayaranId) : null,
         emailDana: akunDana?.email ?? null,
+        tenorBulan: d.tenorBulan ?? null,
+        adalahDeposito: d.tenorBulan !== undefined,
+        jatuhTempo:
+          d.tenorBulan !== undefined
+            ? jatuhTempoDeposit(d)
+            : (d.jatuhTempo ?? null),
       });
     }
     return result;
@@ -1777,6 +1793,13 @@ export const pendingDepositCredits = query({
           : null,
         fileContentType: metadata?.contentType ?? null,
         emailDana: akunDana?.email ?? null,
+        tanggalTransfer: d.tanggalTransfer ?? null,
+        tenorBulan: d.tenorBulan ?? null,
+        adalahDeposito: d.tenorBulan !== undefined,
+        jatuhTempo:
+          d.tenorBulan !== undefined
+            ? jatuhTempoDeposit(d)
+            : (d.jatuhTempo ?? null),
       });
     }
     return result;
@@ -1943,6 +1966,39 @@ export const rejectWithdrawal = mutation({
 });
 
 /**
+ * Atribut kredit setoran ber-tenor yang berkaitan dengan hari alokasi.
+ *
+ * Admin boleh menetapkan hari alokasi saat verifikasi/kredit. Bila diisi,
+ * jatuh tempo dihitung dari tanggal itu; bila tidak, mesin memakai waktu kredit
+ * (`dikreditkanPada`). `jatuhTempo` tersimpan ikut diselaraskan dengan aturan
+ * mesin agar angka di riwayat tidak berbeda dari yang dipakai cron.
+ */
+function atributHariAlokasiKredit(
+  deposit: Doc<"deposits">,
+  tanggalAlokasi: number | undefined,
+  sekarang: number,
+): { tanggalAlokasi?: number; jatuhTempo?: number } {
+  if (tanggalAlokasi !== undefined) {
+    if (deposit.tenorBulan === undefined) {
+      throw new Error(
+        "Setoran ini bukan deposito ber-tenor; hari alokasi tidak berlaku.",
+      );
+    }
+    const pesan = pesanHariAlokasiTidakValid(tanggalAlokasi, sekarang);
+    if (pesan !== null) throw new Error(pesan);
+  }
+  if (deposit.tenorBulan === undefined) return {};
+  return {
+    ...(tanggalAlokasi !== undefined ? { tanggalAlokasi } : {}),
+    jatuhTempo: jatuhTempoDeposit({
+      ...deposit,
+      ...(tanggalAlokasi !== undefined ? { tanggalAlokasi } : {}),
+      dikreditkanPada: sekarang,
+    }),
+  };
+}
+
+/**
  * Cocokkan bukti setoran MANUAL lalu kreditkan saldo pendana.
  *
  * Referensi mutasi dan nominal harus sama persis. Kredit dan perubahan status
@@ -1953,6 +2009,8 @@ export const matchDepositEvidence = mutation({
     depositId: v.id("deposits"),
     referensiMutasi: v.string(),
     jumlahMutasi: v.number(),
+    /** Hari alokasi pilihan admin; kosong = mulai saat dikreditkan. */
+    tanggalAlokasi: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const { userId, user: admin } = await requireAdmin(ctx);
@@ -1973,6 +2031,11 @@ export const matchDepositEvidence = mutation({
       throw new Error("Nominal setoran pada baris ini tidak valid.");
     }
     const sekarang = Date.now();
+    const atributAlokasi = atributHariAlokasiKredit(
+      deposit,
+      args.tanggalAlokasi,
+      sekarang,
+    );
     const groupId = await appendJournal(ctx, {
       jenis: "deposit",
       keterangan: `Setoran manual ${deposit.nomorReferensi} diterima · ${reference}`,
@@ -1992,6 +2055,7 @@ export const matchDepositEvidence = mutation({
       dikreditkanPada: sekarang,
       dikreditkanOleh: userId,
       jurnalGroupId: groupId,
+      ...atributAlokasi,
     });
     await audit(
       ctx,
@@ -1999,8 +2063,15 @@ export const matchDepositEvidence = mutation({
       admin.email ?? admin.name ?? "admin",
       "setoran_dana_dikreditkan",
       deposit.nomorReferensi,
-      `${reference} · ${args.jumlahMutasi}; saldo pendana dikreditkan dan jurnal dicatat.`,
+      `${reference} · ${args.jumlahMutasi}; saldo pendana dikreditkan dan jurnal dicatat.` +
+        (args.tanggalAlokasi !== undefined
+          ? ` Hari alokasi ${formatTanggalWIB(args.tanggalAlokasi)}.`
+          : ""),
     );
+    return {
+      ok: true as const,
+      jatuhTempo: atributAlokasi.jatuhTempo ?? null,
+    };
   },
 });
 
@@ -2009,6 +2080,8 @@ export const creditLegacyDeposit = mutation({
   args: {
     depositId: v.id("deposits"),
     referensiMutasi: v.string(),
+    /** Hari alokasi pilihan admin; kosong = mulai saat dikreditkan. */
+    tanggalAlokasi: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const { userId, user: admin } = await requireAdmin(ctx);
@@ -2031,6 +2104,11 @@ export const creditLegacyDeposit = mutation({
       throw new Error("Nominal setoran pada baris ini tidak valid.");
     }
     const sekarang = Date.now();
+    const atributAlokasi = atributHariAlokasiKredit(
+      deposit,
+      args.tanggalAlokasi,
+      sekarang,
+    );
     const groupId = await appendJournal(ctx, {
       jenis: "deposit",
       keterangan: `Setoran lama ${deposit.nomorReferensi} dikreditkan · ${reference}`,
@@ -2050,6 +2128,7 @@ export const creditLegacyDeposit = mutation({
       dikreditkanPada: sekarang,
       dikreditkanOleh: userId,
       jurnalGroupId: groupId,
+      ...atributAlokasi,
     });
     await audit(
       ctx,
@@ -2057,8 +2136,15 @@ export const creditLegacyDeposit = mutation({
       admin.email ?? admin.name ?? "admin",
       "setoran_lama_dikreditkan",
       deposit.nomorReferensi,
-      `${reference}; saldo pendana dikreditkan tanpa bukti unggahan.`,
+      `${reference}; saldo pendana dikreditkan tanpa bukti unggahan.` +
+        (args.tanggalAlokasi !== undefined
+          ? ` Hari alokasi ${formatTanggalWIB(args.tanggalAlokasi)}.`
+          : ""),
     );
+    return {
+      ok: true as const,
+      jatuhTempo: atributAlokasi.jatuhTempo ?? null,
+    };
   },
 });
 
@@ -2068,7 +2154,11 @@ export const creditLegacyDeposit = mutation({
  * yang boleh lewat; mencegah kredit ganda saat admin menekan tombol dua kali.
  */
 export const creditMatchedDeposit = mutation({
-  args: { depositId: v.id("deposits") },
+  args: {
+    depositId: v.id("deposits"),
+    /** Hari alokasi pilihan admin; kosong = mulai saat dikreditkan. */
+    tanggalAlokasi: v.optional(v.number()),
+  },
   handler: async (ctx, args) => {
     const { userId, user: admin } = await requireAdmin(ctx);
     const deposit = await ctx.db.get(args.depositId);
@@ -2085,6 +2175,11 @@ export const creditMatchedDeposit = mutation({
       throw new Error("Nominal setoran pada baris ini tidak valid.");
     }
     const sekarang = Date.now();
+    const atributAlokasi = atributHariAlokasiKredit(
+      deposit,
+      args.tanggalAlokasi,
+      sekarang,
+    );
     const groupId = await appendJournal(ctx, {
       jenis: "deposit",
       keterangan: `Setoran ${deposit.nomorReferensi} dikreditkan dari pencocokan lama · ${deposit.referensiMutasi ?? "tanpa referensi"}`,
@@ -2099,6 +2194,7 @@ export const creditMatchedDeposit = mutation({
       dikreditkanPada: sekarang,
       dikreditkanOleh: userId,
       jurnalGroupId: groupId,
+      ...atributAlokasi,
     });
     await audit(
       ctx,
@@ -2106,8 +2202,15 @@ export const creditMatchedDeposit = mutation({
       admin.email ?? admin.name ?? "admin",
       "setoran_dana_dikreditkan",
       deposit.nomorReferensi,
-      "Pencocokan lama dikreditkan; jurnal dan saldo pendana diperbarui.",
+      "Pencocokan lama dikreditkan; jurnal dan saldo pendana diperbarui." +
+        (args.tanggalAlokasi !== undefined
+          ? ` Hari alokasi ${formatTanggalWIB(args.tanggalAlokasi)}.`
+          : ""),
     );
+    return {
+      ok: true as const,
+      jatuhTempo: atributAlokasi.jatuhTempo ?? null,
+    };
   },
 });
 

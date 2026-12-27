@@ -29,6 +29,7 @@ import {
   type FilterKyc,
 } from "./kycAdmin";
 import { KYC_STATUS, type StatusKyc } from "./kycStatus";
+import { tanggalKeMsWIB } from "./waktu";
 
 let passed = 0;
 let failed = 0;
@@ -49,10 +50,9 @@ function ok(syarat: boolean, label: string) {
   }
 }
 
-const HARI = 24 * 60 * 60 * 1000;
-const TGL_1 = new Date(2026, 9, 1, 10, 0, 0).getTime(); // 1 Okt 2026 10:00
-const TGL_5 = new Date(2026, 9, 5, 9, 30, 0).getTime();
-const TGL_10 = new Date(2026, 9, 10, 23, 0, 0).getTime();
+const TGL_1 = tanggalKeMsWIB("2026-10-01")! + 10 * 3_600_000; // 1 Okt 2026 10:00 WIB
+const TGL_5 = tanggalKeMsWIB("2026-10-05")! + 9 * 3_600_000 + 30 * 60_000;
+const TGL_10 = tanggalKeMsWIB("2026-10-10")! + 23 * 3_600_000;
 
 function baris(over: Partial<BarisSaringKyc> = {}): BarisSaringKyc {
   return {
@@ -93,16 +93,16 @@ function filter(over: Partial<FilterKyc> = {}): FilterKyc {
 // ===== 2. Rentang tanggal: inklusif, dan tanggal palsu ditolak =====
 {
   const rentang = rentangTanggal("2026-10-01", "2026-10-05");
-  eq(rentang.dari, new Date(2026, 9, 1).getTime(), "batas bawah = awal hari");
+  eq(rentang.dari, tanggalKeMsWIB("2026-10-01"), "batas bawah = awal hari WIB");
   eq(
     rentang.sampai,
-    new Date(2026, 9, 5).getTime() + HARI - 1,
-    "batas atas = akhir hari yang dipilih (inklusif)",
+    tanggalKeMsWIB("2026-10-05", true),
+    "batas atas = akhir hari WIB yang dipilih (inklusif)",
   );
   ok(cocokTanggal(TGL_1, rentang.dari, rentang.sampai), "hari pertama ikut");
   ok(cocokTanggal(TGL_5, rentang.dari, rentang.sampai), "hari terakhir ikut");
   ok(
-    !cocokTanggal(new Date(2026, 9, 6).getTime(), rentang.dari, rentang.sampai),
+    !cocokTanggal(tanggalKeMsWIB("2026-10-06")!, rentang.dari, rentang.sampai),
     "hari setelah rentang tidak ikut",
   );
 

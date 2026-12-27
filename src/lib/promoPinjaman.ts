@@ -5,7 +5,7 @@
  * WIB ke milidetik. Server tetap memeriksa ulang lewat `periksaIsiPromo`, jadi
  * panel hanya perlu menampilkan pesan yang sama, bukan aturan kedua.
  */
-import { OFFSET_WIB_MS, tanggalWIB } from "./waktu";
+import { msKeTanggalInput, tanggalKeMsWIB } from "./waktu";
 
 export const PENEMPATAN_PROMO = [
   { id: "beranda", label: "Beranda publik" },
@@ -114,38 +114,10 @@ export function penempatanSah(nilai: string): nilai is PenempatanPromo {
   return PENEMPATAN_PROMO.some((p) => p.id === nilai);
 }
 
-/**
- * Tanggal `YYYY-MM-DD` dari `<input type="date">` menjadi milidetik WIB.
- *
- * `akhirHari` dipakai untuk tanggal selesai supaya kampanye masih tampil pada
- * hari terakhirnya, bukan berhenti pukul 00.00.
- */
-export function tanggalKeMsWIB(tanggal: string, akhirHari = false): number | null {
-  const cocok = /^(\d{4})-(\d{2})-(\d{2})$/.exec(tanggal.trim());
-  if (cocok === null) return null;
-
-  const tahun = Number(cocok[1]);
-  const bulan = Number(cocok[2]);
-  const hari = Number(cocok[3]);
-  const utc = Date.UTC(tahun, bulan - 1, hari);
-  const cek = new Date(utc);
-  // Date.UTC membetulkan 31 Februari menjadi 3 Maret; tanggal seperti itu harus
-  // ditolak, bukan disimpan sebagai hari lain.
-  if (
-    cek.getUTCFullYear() !== tahun ||
-    cek.getUTCMonth() !== bulan - 1 ||
-    cek.getUTCDate() !== hari
-  ) {
-    return null;
-  }
-
-  return utc - OFFSET_WIB_MS + (akhirHari ? 86_399_999 : 0);
-}
-
-/** Nilai untuk `<input type="date">` dari milidetik. */
-export function msKeTanggalInput(ms: number): string {
-  return tanggalWIB(ms);
-}
+// Konversi tanggal input ke WIB kini tinggal di `lib/waktu` supaya dipakai
+// bersama panel promo (batas kampanye) dan tanggal alokasi/pencairan. Ekspor
+// ulang dipertahankan agar pemanggil lama tidak berubah.
+export { msKeTanggalInput, tanggalKeMsWIB };
 
 function bagianTanggal(ms: number): { hari: string; bulan: string; tahun: string } {
   const bagian = new Intl.DateTimeFormat("id-ID", {

@@ -212,7 +212,26 @@ export const aturHariAlokasi = mutation({
         `${formatTanggalWIB(jatuhTempo)}.`,
     );
 
-    return { ok: true as const, jatuhTempo, mulaiPada: args.tanggalAlokasi };
+    // Dampak langsung koreksi hari alokasi: bila hari dimundurkan melewati
+    // tanggal siklus, satu/lebih siklus menjadi tertunggak dan cron harian
+    // (07.05 WIB) akan membayarnya pada proses berikutnya. Angka ini dikirim
+    // agar UI bisa menunjukkan akibatnya, bukan sekadar "tersimpan".
+    const sesudah = {
+      ...d,
+      tanggalAlokasi: args.tanggalAlokasi,
+      jatuhTempo,
+    };
+    const seharusnyaDibayar = keuntunganSeharusnya(sesudah, sekarang);
+    const sudahDibayar = d.keuntunganDibayarkan ?? 0;
+    return {
+      ok: true as const,
+      jatuhTempo,
+      mulaiPada: args.tanggalAlokasi,
+      siklusBerlaku: siklusBerlaku(sesudah, sekarang),
+      seharusnyaDibayar,
+      sudahDibayar,
+      tertunggak: Math.max(0, seharusnyaDibayar - sudahDibayar),
+    };
   },
 });
 

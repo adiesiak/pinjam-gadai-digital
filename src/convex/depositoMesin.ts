@@ -37,8 +37,14 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
-import { keuntunganPerSiklus, TARIF_PER_SIKLUS, type TenorDeposito } from "../lib/depositoPendana";
+import {
+  keuntunganPerSiklus,
+  pesanHariAlokasiTidakValid,
+  TARIF_PER_SIKLUS,
+  type TenorDeposito,
+} from "../lib/depositoPendana";
 import { formatRupiah } from "../lib/money";
+import { OFFSET_WIB_MS } from "../lib/waktu";
 import {
   AKUN_DANA_CLEARING,
   AKUN_IMBAL_DEPOSITO,
@@ -104,34 +110,9 @@ export function mulaiBerjalan(deposit: Doc<"deposits">): number {
   );
 }
 
-/** Batas bawah yang masih wajar untuk hari alokasi (1 Januari 2020 WIB). */
-const BATAS_BAWAH_HARI_ALOKASI = Date.UTC(2019, 11, 31, 17, 0, 0);
-
-/**
- * Validasi hari alokasi yang dipakai jalur pencatatan dan koreksi admin.
- *
- * Pemilik menentukan sendiri kapan uang mulai bekerja, termasuk hari yang lebih
- * awal daripada tanggal pencatatan: hari alokasi adalah tanggal yang
- * DITETAPKAN, bukan tanggal sistem mencatat. Karena itu batasnya hanya dua:
- * tidak boleh di masa depan (ia menandai hari yang sudah berjalan, bukan
- * jadwal) dan tidak boleh sebelum lantai kewajaran data. Toleransi lima menit
- * memberi ruang untuk selisih jam perangkat admin.
- */
-export function pesanHariAlokasiTidakValid(
-  nilai: number,
-  sekarang: number,
-): string | null {
-  if (!Number.isSafeInteger(nilai) || nilai <= 0) {
-    return "Hari alokasi harus tanggal yang valid.";
-  }
-  if (nilai > sekarang + 5 * 60_000) {
-    return "Hari alokasi tidak boleh melewati hari ini.";
-  }
-  if (nilai < BATAS_BAWAH_HARI_ALOKASI) {
-    return "Hari alokasi terlalu jauh di masa lalu.";
-  }
-  return null;
-}
+// Validasi hari alokasi kini tinggal di `lib/depositoPendana` supaya panel admin
+// dan server memakai batas yang sama persis. Ekspor ulang menjaga pemanggil lama.
+export { pesanHariAlokasiTidakValid };
 
 /** Jatuh tempo akhir tenor, dihitung ulang (bukan dari field yang mungkin kosong). */
 export function jatuhTempoDeposit(deposit: Doc<"deposits">): number {
@@ -146,7 +127,7 @@ export function jatuhTempoDeposit(deposit: Doc<"deposits">): number {
  * dan setoran yang sudah lewat tenor tidak terus bertambah.
  */
 /**
- * Tanggal 30 setiap bulan — hari pembayaran imbal hasil.
+ * Tanggal 30 setiap bulan (kalender WIB) — hari pembayaran imbal hasil.
  *
  * Kenapa tanggal tetap, bukan "30 hari sejak setoran": pendana yang menyetor
  * di hari berbeda akan menerima imbal di hari berbeda pula, sehingga laporan
@@ -158,34 +139,44 @@ export function jatuhTempoDeposit(deposit: Doc<"deposits">): number {
  * Imbal dihitung PROPORSIONAL terhadap hari yang benar-benar berjalan, bukan
  * penuh — pendana yang masuk tanggal 25 hanya mendapat 5/30 bagian untuk
  * siklus pertama.
+ *
+ * PENTING: batas siklus dihitung dari KALENDER WIB, bukan zona waktu runtime
+ * server. Convex berjalan di UTC; memakai getter `new Date(...)` biasa membuat
+ * siklus tutup pukul 07.00 WIB (tengah malam UTC), bukan 00.00 WIB — berbeda
+ * dari tanggal yang dibaca admin dan bisa menggeser hari pembayaran.
  */
 export const TANGGAL_SIKLUS = 30;
 
-/** Awal siklus (tanggal-30) yang memuat `waktu`, dalam waktu lokal WIB. */
-function awalSiklus(waktu: number): number {
-  const t = new Date(waktu);
-  const tahun = t.getFullYear();
-  const bulan = t.getMonth();
-  // Tanggal 30 pada bulan berjalan; bila bulan lebih pendek, hari terakhirnya.
-  const hariTerakhir = new Date(tahun, bulan + 1, 0).getDate();
-  const tanggal = Math.min(TANGGAL_SIKLUS, hariTerakhir);
-  const calon = new Date(tahun, bulan, tanggal);
-  if (waktu >= calon.getTime()) return calon.getTime();
-  // Belum lewat tanggal siklus bulan ini -> siklus dimulai bulan lalu.
-  const hariTerakhirLalu = new Date(tahun, bulan, 0).getDate();
-  const tanggalLalu = Math.min(TANGGAL_SIKLUS, hariTerakhirLalu);
-  return new Date(tahun, bulan - 1, tanggalLalu).getTime();
+/** Epoch ms pukul 00.00 WIB pada tanggal kalender (tahun, bulan 0..11, tanggal). */
+function msTanggalSiklusWIB(tahun: number, bulan: number, tanggal: number): number {
+  return Date.UTC(tahun, bulan, tanggal) - OFFSET_WIB_MS;
 }
 
-/** Siklus berikutnya setelah `waktu` (tanggal-30 bulan berikutnya). */
+/** Awal siklus (tanggal-30) yang memuat `waktu`, dalam kalender WIB. */
+function awalSiklus(waktu: number): number {
+  const t = new Date(waktu + OFFSET_WIB_MS);
+  const tahun = t.getUTCFullYear();
+  const bulan = t.getUTCMonth();
+  // Tanggal 30 pada bulan berjalan; bila bulan lebih pendek, hari terakhirnya.
+  const hariTerakhir = new Date(Date.UTC(tahun, bulan + 1, 0)).getUTCDate();
+  const tanggal = Math.min(TANGGAL_SIKLUS, hariTerakhir);
+  const calon = msTanggalSiklusWIB(tahun, bulan, tanggal);
+  if (waktu >= calon) return calon;
+  // Belum lewat tanggal siklus bulan ini -> siklus dimulai bulan lalu.
+  const hariTerakhirLalu = new Date(Date.UTC(tahun, bulan, 0)).getUTCDate();
+  const tanggalLalu = Math.min(TANGGAL_SIKLUS, hariTerakhirLalu);
+  return msTanggalSiklusWIB(tahun, bulan - 1, tanggalLalu);
+}
+
+/** Siklus berikutnya setelah `waktu` (tanggal-30 bulan berikutnya), kalender WIB. */
 export function siklusBerikutnya(waktu: number): number {
   const awal = awalSiklus(waktu);
-  const t = new Date(awal);
-  const tahun = t.getFullYear();
-  const bulan = t.getMonth();
-  const hariTerakhir = new Date(tahun, bulan + 2, 0).getDate();
+  const t = new Date(awal + OFFSET_WIB_MS);
+  const tahun = t.getUTCFullYear();
+  const bulan = t.getUTCMonth();
+  const hariTerakhir = new Date(Date.UTC(tahun, bulan + 2, 0)).getUTCDate();
   const tanggal = Math.min(TANGGAL_SIKLUS, hariTerakhir);
-  return new Date(tahun, bulan + 1, tanggal).getTime();
+  return msTanggalSiklusWIB(tahun, bulan + 1, tanggal);
 }
 
 /**

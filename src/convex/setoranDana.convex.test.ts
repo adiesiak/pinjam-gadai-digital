@@ -19,6 +19,7 @@ import { convexTest } from "convex-test";
 import { describe, expect, it } from "vitest";
 
 import { api } from "./_generated/api";
+import { awalHariWIB } from "../lib/waktu";
 import schema from "./schema";
 import { modules } from "./test.setup";
 import { siapkanPengguna } from "./test.helpers";
@@ -140,6 +141,10 @@ describe("setoran dana — pencatatan & pencocokan", () => {
     const baris = antrean.find((x) => x._id === depositId);
     expect(baris).toBeDefined();
     expect(baris?.jumlah).toBe(500_000);
+    // Antrean membawa status deposito supaya panel tahu kapan isian hari
+    // alokasi harus ditampilkan.
+    expect(baris?.adalahDeposito).toBe(true);
+    expect(baris?.tenorBulan).toBe(1);
 
     // Setoran tanpa bukti memakai jalur kredit khususnya (bukan pencocokan
     // berbukti, yang memang mewajibkan berkas). Inilah jalur yang tersedia
@@ -177,6 +182,11 @@ describe("setoran dana — pencatatan & pencocokan", () => {
       });
     });
 
+    const antrean = await admin.sesi.query(api.admin.pendingDeposits, {});
+    const baris = antrean.find((x) => x._id === depositId);
+    expect(baris?.adalahDeposito).toBe(false);
+    expect(baris?.tenorBulan).toBeNull();
+
     // Jalur kredit lama menolak baris yang sudah punya status pencocokan,
     // dan menolak nominal yang tidak sah.
     await expect(
@@ -185,5 +195,158 @@ describe("setoran dana — pencatatan & pencocokan", () => {
         referensiMutasi: "MUTASI-KETAT",
       }),
     ).resolves.toBeDefined();
+  });
+
+  it("kredit setoran ber-tenor menyimpan hari alokasi dan jatuh tempo dihitung dari hari itu", async () => {
+    const t = convexTest(schema, modules);
+    await aktifkanSetoran(t);
+    const admin = await siapkanPengguna(t, "Admin Alokasi", {
+      email: "admin-alokasi@pindai.test",
+      role: "admin",
+    });
+    const penyetor = await siapkanPengguna(t, "Penyetor Alokasi", {
+      email: "penyetor-alokasi@pindai.test",
+      role: "dana",
+    });
+    const SEHARI = 24 * 60 * 60 * 1000;
+    const hariAlokasi = awalHariWIB(Date.now() - 5 * SEHARI);
+
+    const depositId = await t.run((ctx) =>
+      ctx.db.insert("deposits", {
+        danaId: penyetor.userId,
+        jumlah: 1_000_000,
+        referensiTransfer: "UJI-ALOKASI",
+        status: "menunggu_verifikasi",
+        metodePembayaran: "transfer",
+        jalur: "manual",
+        tanggalTransfer: Date.now() - 6 * SEHARI,
+        nomorReferensi: "DEP-UJI-ALOKASI",
+        tenorBulan: 3,
+        caraCairKeuntungan: "akhir",
+        keuntunganDibayarkan: 0,
+        tarifPersenPerSiklus: 23.5,
+      }),
+    );
+
+    const hasil = await admin.sesi.mutation(api.admin.creditLegacyDeposit, {
+      depositId,
+      referensiMutasi: "MUTASI-ALOKASI-001",
+      tanggalAlokasi: hariAlokasi,
+    });
+    expect(hasil.jatuhTempo).toBe(hariAlokasi + 3 * 30 * SEHARI);
+
+    const baris = await t.run((ctx) => ctx.db.get(depositId));
+    expect(baris?.tanggalAlokasi).toBe(hariAlokasi);
+    expect(baris?.jatuhTempo).toBe(hariAlokasi + 3 * 30 * SEHARI);
+    // Waktu kredit tetap waktu sebenarnya, bukan dimundurkan ke hari alokasi.
+    expect(baris?.dikreditkanPada).toBeGreaterThan(Date.now() - 60_000);
+
+    const audit = await t.run(async (ctx) => {
+      const rows = await ctx.db.query("auditLog").collect();
+      return rows.find((r) => r.aksi === "setoran_lama_dikreditkan");
+    });
+    expect(audit?.detail ?? "").toContain("Hari alokasi");
+  });
+
+  it("kredit setoran ber-tenor TANPA hari alokasi memakai waktu kredit sebagai mulai", async () => {
+    const t = convexTest(schema, modules);
+    await aktifkanSetoran(t);
+    const admin = await siapkanPengguna(t, "Admin Tanpa Alokasi", {
+      email: "admin-tanpa-alokasi@pindai.test",
+      role: "admin",
+    });
+    const penyetor = await siapkanPengguna(t, "Penyetor Tanpa Alokasi", {
+      email: "penyetor-tanpa-alokasi@pindai.test",
+      role: "dana",
+    });
+    const SEHARI = 24 * 60 * 60 * 1000;
+
+    const depositId = await t.run((ctx) =>
+      ctx.db.insert("deposits", {
+        danaId: penyetor.userId,
+        jumlah: 2_000_000,
+        referensiTransfer: "UJI-NO-ALOKASI",
+        status: "menunggu_verifikasi",
+        metodePembayaran: "transfer",
+        jalur: "manual",
+        tanggalTransfer: Date.now() - 2 * SEHARI,
+        nomorReferensi: "DEP-UJI-NO-ALOKASI",
+        tenorBulan: 1,
+        caraCairKeuntungan: "akhir",
+        keuntunganDibayarkan: 0,
+        tarifPersenPerSiklus: 23.5,
+      }),
+    );
+
+    await admin.sesi.mutation(api.admin.creditLegacyDeposit, {
+      depositId,
+      referensiMutasi: "MUTASI-NO-ALOKASI",
+    });
+
+    const baris = await t.run((ctx) => ctx.db.get(depositId));
+    expect(baris?.tanggalAlokasi).toBeUndefined();
+    expect(baris?.jatuhTempo).toBe((baris?.dikreditkanPada ?? 0) + 30 * SEHARI);
+  });
+
+  it("hari alokasi ditolak untuk setoran non-deposito dan tanggal masa depan", async () => {
+    const t = convexTest(schema, modules);
+    await aktifkanSetoran(t);
+    const admin = await siapkanPengguna(t, "Admin Tolak Alokasi", {
+      email: "admin-tolak-alokasi2@pindai.test",
+      role: "admin",
+    });
+    const penyetor = await siapkanPengguna(t, "Penyetor Tolak Alokasi", {
+      email: "penyetor-tolak-alokasi@pindai.test",
+      role: "dana",
+    });
+    const SEHARI = 24 * 60 * 60 * 1000;
+
+    const nonTenor = await t.run((ctx) =>
+      ctx.db.insert("deposits", {
+        danaId: penyetor.userId,
+        jumlah: 500_000,
+        referensiTransfer: "UJI-NON-TENOR",
+        status: "menunggu_verifikasi",
+        metodePembayaran: "transfer",
+        jalur: "manual",
+        tanggalTransfer: Date.now(),
+        nomorReferensi: "DEP-UJI-NON-TENOR",
+      }),
+    );
+    await expect(
+      admin.sesi.mutation(api.admin.creditLegacyDeposit, {
+        depositId: nonTenor,
+        referensiMutasi: "MUTASI-NON-TENOR",
+        tanggalAlokasi: awalHariWIB(Date.now() - SEHARI),
+      }),
+    ).rejects.toThrow(/bukan deposito ber-tenor/i);
+
+    const berTenor = await t.run((ctx) =>
+      ctx.db.insert("deposits", {
+        danaId: penyetor.userId,
+        jumlah: 1_000_000,
+        referensiTransfer: "UJI-MASA-DEPAN",
+        status: "menunggu_verifikasi",
+        metodePembayaran: "transfer",
+        jalur: "manual",
+        tanggalTransfer: Date.now(),
+        nomorReferensi: "DEP-UJI-MASA-DEPAN",
+        tenorBulan: 1,
+        caraCairKeuntungan: "akhir",
+        keuntunganDibayarkan: 0,
+        tarifPersenPerSiklus: 23.5,
+      }),
+    );
+    await expect(
+      admin.sesi.mutation(api.admin.creditLegacyDeposit, {
+        depositId: berTenor,
+        referensiMutasi: "MUTASI-MASA-DEPAN",
+        tanggalAlokasi: Date.now() + 2 * SEHARI,
+      }),
+    ).rejects.toThrow(/tidak boleh melewati hari ini/i);
+    // Tidak ada perubahan status saat validasi gagal.
+    expect((await t.run((ctx) => ctx.db.get(berTenor)))?.status).toBe(
+      "menunggu_verifikasi",
+    );
   });
 });

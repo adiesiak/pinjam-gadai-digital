@@ -347,11 +347,43 @@ describe("depositoSaya — panel Deposito & proyeksi imbal", () => {
       danaId: dana.userId,
       ...dasar({ referensiMutasi: "MUTASI-ATUR-002" }),
     });
-    await expect(
-      dana.sesi.mutation(api.depositoAdmin.aturHariAlokasi, {
+      await expect(
+        dana.sesi.mutation(api.depositoAdmin.aturHariAlokasi, {
+          depositId: setoran.depositId,
+          tanggalAlokasi: hari,
+        }),
+      ).rejects.toThrow(/Super Admin/i);
+    });
+
+    it("aturHariAlokasi mengembalikan dampak siklus yang langsung tertunggak saat hari dimundurkan", async () => {
+      const t = convexTest(schema, modules);
+      const admin = await siapkanPengguna(t, "Admin Dampak Alokasi", {
+        email: "admin-dampak-alokasi@pindai.test",
+        role: "admin",
+      });
+      const dana = await siapkanPengguna(t, "Pendana Dampak Alokasi", {
+        email: "dana-dampak-alokasi@pindai.test",
+        role: "dana",
+      });
+      const setoran = await admin.sesi.mutation(api.alokasiDana.catatSetoranManual, {
+        danaId: dana.userId,
+        ...dasar({ referensiMutasi: "MUTASI-DAMPAK-001" }),
+      });
+
+      // Mundurkan 40 hari: melewati satu tanggal siklus (tanggal 30), jadi satu
+      // siklus menjadi hak pendana dan akan dibayar cron berikutnya.
+      const hariLalu = awalHariWIB(Date.now() - 40 * SEHARI);
+      const hasil = await admin.sesi.mutation(api.depositoAdmin.aturHariAlokasi, {
         depositId: setoran.depositId,
-        tanggalAlokasi: hari,
-      }),
-    ).rejects.toThrow(/Super Admin/i);
+        tanggalAlokasi: hariLalu,
+      });
+      expect(hasil.ok).toBe(true);
+      expect(hasil.jatuhTempo).toBe(hariLalu + 30 * SEHARI);
+      expect(hasil.siklusBerlaku).toBeGreaterThanOrEqual(1);
+      expect(hasil.seharusnyaDibayar).toBeGreaterThan(0);
+      expect(hasil.sudahDibayar).toBe(0);
+      expect(hasil.tertunggak).toBe(hasil.seharusnyaDibayar);
+      // Jangkar awal 30 hari sebelum jatuh tempo (setoran masuk 30 hari lalu).
+      expect(hasil.tertunggak).toBe(470_000);
+    });
   });
-});

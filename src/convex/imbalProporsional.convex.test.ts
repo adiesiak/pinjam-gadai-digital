@@ -10,20 +10,21 @@
  */
 import { describe, expect, it } from "vitest";
 
+import { DATE_WIB_UJI } from "./test.helpers";
 import { bagianSiklus, siklusBerikutnya } from "./depositoMesin";
 
 function wib(tahun: number, bulan: number, tanggal: number, jam = 0): number {
-  return new Date(tahun, bulan - 1, tanggal, jam, 0, 0).getTime();
+  return DATE_WIB_UJI(tahun, bulan, tanggal, jam);
 }
 
-/** Jumlah hari (pecahan) satu siklus penuh dari awal siklus `waktu`. */
+/** Jumlah hari (pecahan) satu siklus penuh dari awal siklus `waktu`, kalender WIB. */
 function panjangSiklus(waktu: number): number {
-  const awal = new Date(waktu);
-  const tahun = awal.getFullYear();
-  const bulan = awal.getMonth();
-  const hariTerakhir = new Date(tahun, bulan + 1, 0).getDate();
+  const awal = new Date(waktu + 7 * 60 * 60 * 1000);
+  const tahun = awal.getUTCFullYear();
+  const bulan = awal.getUTCMonth();
+  const hariTerakhir = new Date(Date.UTC(tahun, bulan + 1, 0)).getUTCDate();
   const tanggal = Math.min(30, hariTerakhir);
-  const mulai = new Date(tahun, bulan, tanggal).getTime();
+  const mulai = Date.UTC(tahun, bulan, tanggal) - 7 * 60 * 60 * 1000;
   const akhir = siklusBerikutnya(mulai);
   return (akhir - mulai) / (24 * 60 * 60 * 1000);
 }

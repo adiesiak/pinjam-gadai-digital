@@ -20,6 +20,7 @@
  */
 import { KYC_STATUS, LABEL_STATUS_KYC, type StatusKyc } from "./kycStatus";
 import { cocokCari } from "./saringanPengajuan";
+import { tanggalKeMsWIB } from "./waktu";
 
 /* ==========================================================================
  * Saringan "hasil pemeriksaan"
@@ -89,22 +90,15 @@ export function hasilDariTeks(nilai: string | null | undefined): FilterHasilKyc 
  * Rentang tanggal
  * ========================================================================== */
 
-/** Tanggal tunggal `YYYY-MM-DD` → awal hari (00:00) di zona waktu server. */
+/**
+ * Tanggal tunggal `YYYY-MM-DD` → awal hari (00.00) menurut kalender WIB.
+ *
+ * Convex berjalan di UTC; `new Date(tahun, bulan - 1, hari)` akan memulai
+ * "hari ini" pukul 07.00 WIB sehingga pengajuan dini hari hilang dari saringan.
+ * WIB adalah kalender yang dibaca petugas.
+ */
 function awalHari(teks: string): number | null {
-  const cocok = /^(\d{4})-(\d{2})-(\d{2})$/.exec(teks.trim());
-  if (cocok === null) return null;
-  const tahun = Number(cocok[1]);
-  const bulan = Number(cocok[2]);
-  const hari = Number(cocok[3]);
-  if (bulan < 1 || bulan > 12 || hari < 1 || hari > 31) return null;
-  const ms = new Date(tahun, bulan - 1, hari).getTime();
-  // Tanggal yang "meluber" (mis. 2026-02-31 jadi 3 Maret) ditolak, bukan
-  // dibulatkan diam-diam: penyaring tanggal tidak boleh menampilkan hari lain.
-  const balik = new Date(ms);
-  if (balik.getFullYear() !== tahun || balik.getMonth() !== bulan - 1 || balik.getDate() !== hari) {
-    return null;
-  }
-  return ms;
+  return tanggalKeMsWIB(teks);
 }
 
 /**

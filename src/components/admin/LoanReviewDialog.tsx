@@ -66,6 +66,8 @@ import { LoanKycPanel } from "./LoanKycPanel";
 import { PanelDataDiriNasabah } from "./PanelDataDiriNasabah";
 import { PenampilDokumen } from "./PenampilDokumen";
 import {
+  ALASAN_KOREKSI_MAKS,
+  ALASAN_KOREKSI_MIN,
   BidangTanggalPencairan,
   KotakAksiAdmin,
   KotakMetrikPengajuan,
@@ -148,6 +150,12 @@ export function LoanReviewDialog({
   const [tanggalCair, setTanggalCair] = useState<string>(() =>
     tanggalCairAwal(row?.didanaiPada),
   );
+  /**
+   * Alasan koreksi tanggal pencairan (wajib 5..300 karakter, ikut audit).
+   * Direset saat dialog berpindah baris supaya alasan pinjaman sebelumnya
+   * tidak terbawa ke pinjaman berikutnya.
+   */
+  const [alasanKoreksi, setAlasanKoreksi] = useState("");
   // Pratinjau pesan WhatsApp yang akan dikirim — admin melihat persis isinya
   // sebelum menekan tombol, termasuk kalimat persetujuan sebagian.
   const pratinjau = useQuery(
@@ -242,6 +250,7 @@ export function LoanReviewDialog({
     setKonfirmasiHapus(false);
     setPelunasanTerbuka(false);
     setTanggalCair(tanggalCairAwal(row?.didanaiPada));
+    setAlasanKoreksi("");
   }
 
   if (row === null) return null;
@@ -470,22 +479,50 @@ export function LoanReviewDialog({
    * Simpan koreksi tanggal pencairan untuk pinjaman berstatus Disalurkan.
    *
    * Server menyusun ulang jadwal angsuran dari tanggal baru dan menolak bila
-   * sudah ada angsuran dibayar/sebagian, alokasi dana aktif, atau jadwal
-   * perpanjangan. Galat server sengaja dibiarkan tampil di kotak galat dialog
-   * (`error`) agar sebab dan langkah pemulihannya terbaca.
+   * sudah ada angsuran dibayar/sebagian, alokasi dana aktif, jadwal
+   * perpanjangan, atau alasan di luar 5..300 karakter. Alasan wajib ikut dikirim
+   * dan dicatat di audit; panel sudah memvalidasinya di klien, pemeriksaan di
+   * sini menjaga jalur lain (mis. Enter pada isian) tetap aman. Galat server
+   * sengaja dibiarkan tampil di kotak galat dialog (`error`) agar sebab dan
+   * langkah pemulihannya terbaca.
    */
   const simpanKoreksiTanggalCair = async () => {
+    // Pinjaman tanpa tanggal tercatat tidak punya acuan untuk disusun ulang;
+    // panel sudah menampilkan alasannya, dan guard ini mencegah pengiriman.
+    if (didanaiPadaSah(row.didanaiPada) === null) {
+      setError(
+        "Tanggal pencairan belum tercatat pada pinjaman ini; koreksi tidak dapat dilakukan.",
+      );
+      return;
+    }
+    const alasan = alasanKoreksi.trim();
+    if (alasan.length < ALASAN_KOREKSI_MIN || alasan.length > ALASAN_KOREKSI_MAKS) {
+      setError(
+        `Alasan koreksi wajib diisi (${ALASAN_KOREKSI_MIN} sampai ${ALASAN_KOREKSI_MAKS} karakter).`,
+      );
+      return;
+    }
     const tanggalCairMs = ambilTanggalCair();
     if (tanggalCairMs === null) return;
+    if (tanggalCairMs === didanaiPadaSah(row.didanaiPada)) {
+      setError("Tanggal pencairan belum berubah; pilih tanggal yang berbeda.");
+      return;
+    }
     setBusy("tanggal-cair");
     setError(null);
     try {
       const hasil = await aturTanggalCair({
         loanId: row._id,
         tanggalCair: tanggalCairMs,
+        alasan,
       });
       toast.success(
-        `Tanggal pencairan disimpan: ${formatDate(hasil.didanaiPada)}. ${hasil.jumlahAngsuran} angsuran disusun ulang mengikuti tanggal baru.`,
+        `Tanggal pencairan disimpan: ${formatDate(hasil.didanaiPada)}. ` +
+          `${hasil.jumlahAngsuran} angsuran disusun ulang mengikuti tanggal baru` +
+          (hasil.jatuhTempoPertama !== null
+            ? `; jatuh tempo pertama ${formatDate(hasil.jatuhTempoPertama)}`
+            : "") +
+          `. Alasan: ${alasan}. Rincian dan jadwal baru dikirim ke peminjam.`,
       );
       onClose();
     } catch (err) {
@@ -675,9 +712,19 @@ export function LoanReviewDialog({
           angsuran dibayar) tampil di kotak galat di atas. */}
       {row.status === "didanai" && (
         <PanelTanggalPencairan
+          key={row._id}
           nilai={tanggalCair}
           onUbah={setTanggalCair}
           onSimpan={() => void simpanKoreksiTanggalCair()}
+          alasan={alasanKoreksi}
+          onUbahAlasan={setAlasanKoreksi}
+          pinjaman={{
+            pokokPinjaman: row.pokokPinjaman,
+            ...(row.tenorHari === null ? {} : { tenorHari: row.tenorHari }),
+            ...(row.tenorBulan === null ? {} : { tenorBulan: row.tenorBulan }),
+            ...(row.persenBunga === null ? {} : { persenBunga: row.persenBunga }),
+            tarifBulanan: row.tarifBulanan ?? null,
+          }}
           sibuk={busy !== null}
           sedangMenyimpan={busy === "tanggal-cair"}
           hariIni={tanggalHariIni}

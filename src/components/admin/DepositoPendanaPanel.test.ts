@@ -105,14 +105,44 @@ cek(
   "tiap baris punya input tanggal dan tombol Simpan",
 );
 cek(
-  panel.includes("h-11") && panel.includes("max={hariIni()}"),
+  panel.includes("h-11") &&
+    panel.includes("max={hariIni}") &&
+    panel.includes("min={BATAS_BAWAH_INPUT}"),
   "kontrol hari alokasi memakai target sentuh 44px dan membatasi tanggal",
 );
 cek(
-  panel.includes('min="2020-01-01"') &&
-    panel.includes("BATAS_BAWAH_HARI_ALOKASI") &&
+  panel.includes("BATAS_BAWAH_HARI_ALOKASI") &&
+    panel.includes("msKeTanggalInput(BATAS_BAWAH_HARI_ALOKASI)") &&
     !panel.includes("tanggalTransfer"),
   "hari alokasi tidak boleh sebelum 1 Januari 2020 dan tidak dibatasi tanggal transfer",
+);
+cek(
+  panel.includes('from "@/lib/waktu"') &&
+    panel.includes("tanggalKeMsWIB") &&
+    panel.includes("msKeTanggalInput") &&
+    !/function tanggalKeMs\b/.test(panel) &&
+    !/function msKeTanggalInput\b/.test(panel),
+  "komponen memakai helper kalender WIB bersama, bukan salinan lokal",
+);
+cek(
+  panel.includes("teksKonfirmasiHariAlokasi") &&
+    panel.includes("konfirmasiAlokasi") &&
+    panel.includes("Ya, simpan hari alokasi") &&
+    panel.includes("Batal"),
+  "perubahan hari alokasi meminta konfirmasi inline sebelum disimpan",
+);
+cek(
+  panel.includes("jatuhTempoDariHariAlokasi") &&
+    panel.includes("Jatuh tempo baru") &&
+    panel.includes("tanggal + tenor x 30 hari"),
+  "panel menampilkan pratinjau jatuh tempo baru dari hari alokasi + tenor x 30 hari",
+);
+cek(
+  panel.includes("pesanHasilHariAlokasi") &&
+    panel.includes("tertunggak") &&
+    panel.includes("siklusBerlaku") &&
+    panel.includes("proses harian berikutnya"),
+  "toast menyebut dampak siklus tertunggak yang akan dibayar proses harian",
 );
 cek(!panel.includes("—"), "copy panel bebas tanda pisah panjang");
 

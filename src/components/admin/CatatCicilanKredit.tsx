@@ -8,16 +8,29 @@ import { Input } from "@/components/ui/input";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { formatRupiah } from "@/lib/money";
+import { msKeTanggalInput, tanggalKeMsWIB } from "@/lib/waktu";
 
 import { formatDate } from "./admin-format";
 import type { KreditRowData } from "./KreditReviewDialog";
 
-/** Tanggal hari ini dalam format input `date` (zona waktu peramban). */
+/** Tanggal hari ini dalam format input `date` menurut kalender WIB. */
 function tanggalHariIni(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
-    d.getDate(),
-  ).padStart(2, "0")}`;
+  return msKeTanggalInput(Date.now());
+}
+
+/**
+ * Waktu yang dikirim untuk tanggal pembayaran: tengah hari WIB pada tanggal itu,
+ * dipotong ke waktu sekarang HANYA bila tanggalnya hari ini. Tujuannya agar
+ * tanggal tidak bergeser ke hari sebelumnya (perangkat non-WIB) dan tidak
+ * dikirim sebagai waktu masa depan saat admin mencatat pagi hari. Tanggal di
+ * masa depan sengaja tidak dipotong: biar server menolaknya dengan pesan jelas.
+ */
+export function waktuPembayaran(nilai: string, sekarang = Date.now()): number {
+  const tengahHari = tanggalKeMsWIB(nilai);
+  if (tengahHari === null) return Number.NaN;
+  const siang = tengahHari + 12 * 60 * 60 * 1000;
+  const masihHariItu = sekarang >= tengahHari && sekarang < tengahHari + 24 * 60 * 60 * 1000;
+  return masihHariItu ? Math.min(siang, sekarang) : siang;
 }
 
 /** Hanya digit — input nominal tidak menerima titik/format lain. */
@@ -78,7 +91,7 @@ export function CatatCicilanKredit({
       const hasil = await catat({
         kreditId: row._id,
         jumlah: nominal,
-        tanggal: new Date(`${tanggal}T12:00:00`).getTime(),
+        tanggal: waktuPembayaran(tanggal),
         referensiMutasi: referensi.trim(),
         ...(receiptId === "" ? {} : { receiptId }),
         ...(catatan.trim() === "" ? {} : { catatan: catatan.trim() }),
@@ -125,7 +138,7 @@ export function CatatCicilanKredit({
                       setReceiptId(b._id);
                       setJumlah(String(b.jumlah));
                       setTanggal(
-                        new Date(b.tanggalTransfer).toISOString().slice(0, 10),
+                        msKeTanggalInput(b.tanggalTransfer),
                       );
                       setReferensi(b.referensiTransfer);
                     }}

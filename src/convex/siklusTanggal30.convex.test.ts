@@ -8,11 +8,18 @@
  */
 import { describe, expect, it } from "vitest";
 
+import { DATE_WIB_UJI } from "./test.helpers";
 import { bagianSiklus, siklusBerikutnya } from "./depositoMesin";
 
-/** Waktu lokal (WIB) dari komponen tanggal. */
+/**
+ * Waktu WIB dari komponen tanggal.
+ *
+ * Memakai helper eksplisit WIB, bukan `new Date(tahun, bulan - 1, ...)`:
+ * mesin siklus kini menghitung dari kalender WIB, jadi tes harus benar di
+ * runner berzona apa pun (CI/Convex berjalan di UTC).
+ */
 function wib(tahun: number, bulan: number, tanggal: number, jam = 0): number {
-  return new Date(tahun, bulan - 1, tanggal, jam, 0, 0).getTime();
+  return DATE_WIB_UJI(tahun, bulan, tanggal, jam);
 }
 
 describe("siklusBerikutnya — tanggal 30", () => {

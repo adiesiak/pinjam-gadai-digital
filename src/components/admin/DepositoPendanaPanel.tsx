@@ -30,13 +30,27 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import {
+  BATAS_BAWAH_HARI_ALOKASI,
+  pesanHariAlokasiTidakValid,
+} from "@/lib/depositoPendana";
 import { formatRupiah } from "@/lib/money";
+import {
+  formatTanggalWIB,
+  msKeTanggalInput,
+  tanggalKeMsWIB,
+} from "@/lib/waktu";
 
-/** 1 Januari 2020 WIB; sama dengan batas bawah hari alokasi di server. */
-const BATAS_BAWAH_HARI_ALOKASI = Date.UTC(2019, 11, 31, 17, 0, 0);
+/** Panjang satu siklus tenor, sama dengan `depositoMesin.HARI_PER_SIKLUS`. */
+const HARI_PER_SIKLUS = 30;
+const SEHARI_MS = 24 * 60 * 60 * 1000;
 
+/** Nilai `min` input tanggal: 1 Januari 2020 WIB dari batas bersama. */
+const BATAS_BAWAH_INPUT = msKeTanggalInput(BATAS_BAWAH_HARI_ALOKASI);
+
+/** Tanggal pendek bahasa Indonesia menurut kalender WIB. */
 function tanggal(ms: number): string {
-  return new Date(ms).toLocaleDateString("id-ID", {
+  return formatTanggalWIB(ms, {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -44,26 +58,89 @@ function tanggal(ms: number): string {
 }
 
 /**
- * Tanggal `YYYY-MM-DD` untuk input tanggal. Nilai input selalu membaca tanggal
- * lokal, sama seperti `tanggalKeMs`, supaya bolak-balik simpan tidak bergeser
- * satu hari karena zona waktu.
+ * Jatuh tempo baru dari hari alokasi + tenor x 30 hari, mengikuti rumus
+ * server (`depositoMesin.jatuhTempoDeposit`). Dipakai untuk pratinjau dan
+ * konfirmasi sebelum menyimpan; angka final tetap dari hasil mutation.
  */
-function msKeTanggalInput(ms: number): string {
-  const t = new Date(ms);
-  if (Number.isNaN(t.getTime())) return "";
-  const bulan = String(t.getMonth() + 1).padStart(2, "0");
-  const hari = String(t.getDate()).padStart(2, "0");
-  return `${t.getFullYear()}-${bulan}-${hari}`;
+export function jatuhTempoDariHariAlokasi(
+  tanggalAlokasiMs: number,
+  tenorBulan: number,
+): number | null {
+  if (
+    !Number.isSafeInteger(tanggalAlokasiMs) ||
+    tanggalAlokasiMs <= 0 ||
+    !Number.isSafeInteger(tenorBulan) ||
+    tenorBulan <= 0
+  ) {
+    return null;
+  }
+  return tanggalAlokasiMs + tenorBulan * HARI_PER_SIKLUS * SEHARI_MS;
 }
 
-function tanggalKeMs(nilai: string): number {
-  const [tahun, bulan, hari] = nilai.split("-").map(Number);
-  if (!tahun || !bulan || !hari) return Number.NaN;
-  return new Date(tahun, bulan - 1, hari).getTime();
+/**
+ * Kalimat konfirmasi inline sebelum hari alokasi yang berubah disimpan.
+ * `null` bila tanggal baru atau tenor belum sah.
+ */
+export function teksKonfirmasiHariAlokasi(
+  mulaiPadaMs: number,
+  tanggalBaruMs: number | null,
+  tenorBulan: number,
+): string | null {
+  if (tanggalBaruMs === null) return null;
+  const jatuhTempo = jatuhTempoDariHariAlokasi(tanggalBaruMs, tenorBulan);
+  if (jatuhTempo === null) return null;
+  return (
+    `Hari alokasi lama ${tanggal(mulaiPadaMs)} → ${tanggal(tanggalBaruMs)}, ` +
+    `jatuh tempo baru ${tanggal(jatuhTempo)} (tenor ${tenorBulan} x 30 hari).`
+  );
 }
 
-function hariIni(): string {
-  return msKeTanggalInput(Date.now());
+export type HasilAturHariAlokasi = {
+  jatuhTempo?: number | null;
+  siklusBerlaku?: number | null;
+  seharusnyaDibayar?: number | null;
+  sudahDibayar?: number | null;
+  tertunggak?: number | null;
+};
+
+/**
+ * Pesan toast setelah mutation berhasil. Jatuh tempo baru selalu disebut;
+ * bila `tertunggak > 0`, sebutkan jumlah siklus yang sudah berjalan dan
+ * imbal yang langsung tertunggak beserta jadwal pembayaran harian (07.05 WIB).
+ * `seharusnyaDibayar > 0` dengan `tertunggak === 0` tidak memicu warning.
+ */
+export function pesanHasilHariAlokasi(
+  nomorReferensi: string,
+  hasil: HasilAturHariAlokasi | null | undefined,
+): { nada: "sukses" | "peringatan"; pesan: string } {
+  const jatuhTempoBaru =
+    typeof hasil?.jatuhTempo === "number" ? tanggal(hasil.jatuhTempo) : null;
+  const dasar =
+    jatuhTempoBaru === null
+      ? `Hari alokasi ${nomorReferensi} disimpan.`
+      : `Hari alokasi ${nomorReferensi} disimpan. Jatuh tempo baru: ${jatuhTempoBaru}.`;
+  const tertunggak =
+    typeof hasil?.tertunggak === "number" &&
+    Number.isSafeInteger(hasil.tertunggak) &&
+    hasil.tertunggak > 0
+      ? hasil.tertunggak
+      : 0;
+  if (tertunggak === 0) {
+    return { nada: "sukses", pesan: dasar };
+  }
+  const siklusBerlaku =
+    typeof hasil?.siklusBerlaku === "number" &&
+    Number.isSafeInteger(hasil.siklusBerlaku) &&
+    hasil.siklusBerlaku >= 0
+      ? hasil.siklusBerlaku
+      : 0;
+  return {
+    nada: "peringatan",
+    pesan:
+      `${dasar} ${siklusBerlaku} siklus sudah berjalan; imbal tertunggak ` +
+      `${formatRupiah(tertunggak)} akan dibayar pada proses harian berikutnya ` +
+      `(07.05 WIB).`,
+  };
 }
 
 const LABEL_TAHAP: Record<
@@ -128,6 +205,14 @@ export function DepositoPendanaPanel() {
   // disimpan. Baris yang tidak punya draf membaca `mulaiPada` dari server.
   const [drafAlokasi, setDrafAlokasi] = useState<Record<string, string>>({});
   const [menyimpanAlokasi, setMenyimpanAlokasi] = useState<string | null>(null);
+  // Baris yang sedang menunggu konfirmasi inline karena tanggalnya berubah.
+  const [konfirmasiAlokasi, setKonfirmasiAlokasi] = useState<string | null>(
+    null,
+  );
+  // Jam acuan dikunci saat panel dipasang: batas atas input tanggal dan
+  // validasi "tidak melewati hari ini" memakai acuan yang sama, dan render
+  // tetap murni (tidak memanggil jam sistem berulang kali).
+  const [sekarang] = useState(() => Date.now());
 
   async function simpanHariAlokasi(baris: {
     _id: string;
@@ -135,17 +220,21 @@ export function DepositoPendanaPanel() {
     mulaiPada: number;
   }) {
     const nilai = drafAlokasi[baris._id] ?? msKeTanggalInput(baris.mulaiPada);
-    const ms = tanggalKeMs(nilai);
-    if (!Number.isFinite(ms) || ms <= 0) {
+    const ms = tanggalKeMsWIB(nilai);
+    if (ms === null) {
       toast.error("Pilih hari alokasi terlebih dahulu.");
       return;
     }
-    if (nilai > hariIni()) {
-      toast.error("Hari alokasi tidak boleh melewati hari ini.");
+    const pesanValidasi = pesanHariAlokasiTidakValid(ms, sekarang);
+    if (pesanValidasi !== null) {
+      toast.error(pesanValidasi);
       return;
     }
-    if (ms < BATAS_BAWAH_HARI_ALOKASI) {
-      toast.error("Hari alokasi terlalu jauh di masa lalu.");
+    const berubah = msKeTanggalInput(baris.mulaiPada) !== nilai;
+    // Tanggal yang berbeda harus dikonfirmasi lebih dulu; tanggal yang sama
+    // langsung disimpan seperti sebelumnya.
+    if (berubah && konfirmasiAlokasi !== baris._id) {
+      setKonfirmasiAlokasi(baris._id);
       return;
     }
     setMenyimpanAlokasi(baris._id);
@@ -154,13 +243,9 @@ export function DepositoPendanaPanel() {
         depositId: baris._id as Id<"deposits">,
         tanggalAlokasi: ms,
       });
-      const jatuhTempoBaru =
-        typeof hasil?.jatuhTempo === "number" ? tanggal(hasil.jatuhTempo) : null;
-      toast.success(
-        jatuhTempoBaru === null
-          ? `Hari alokasi ${baris.nomorReferensi} disimpan.`
-          : `Hari alokasi ${baris.nomorReferensi} disimpan. Jatuh tempo baru: ${jatuhTempoBaru}.`,
-      );
+      const kabar = pesanHasilHariAlokasi(baris.nomorReferensi, hasil);
+      if (kabar.nada === "peringatan") toast.warning(kabar.pesan);
+      else toast.success(kabar.pesan);
       // Draf dihapus supaya input kembali membaca `mulaiPada` terbaru dari
       // server. Bila server menolak, draf tetap ada agar admin bisa koreksi.
       setDrafAlokasi((lama) => {
@@ -168,7 +253,9 @@ export function DepositoPendanaPanel() {
         delete baru[baris._id];
         return baru;
       });
+      setKonfirmasiAlokasi(null);
     } catch (galat) {
+      setKonfirmasiAlokasi(null);
       toast.error(
         galat instanceof Error ? galat.message : "Hari alokasi gagal disimpan.",
       );
@@ -187,6 +274,7 @@ export function DepositoPendanaPanel() {
 
   const aktif = data.baris.filter((b) => b.berjalan);
   const proyeksiAktif = aktif.reduce((n, b) => n + b.keuntunganPenuh, 0);
+  const hariIni = msKeTanggalInput(sekarang);
 
   return (
     <div className="space-y-4">
@@ -348,6 +436,24 @@ export function DepositoPendanaPanel() {
                       : b.keuntunganDibayar > 0
                         ? "Imbal sudah dibayar; hari alokasi terkunci."
                         : null;
+                  const tanggalTersimpan = msKeTanggalInput(mulai);
+                  const nilaiDraf = drafAlokasi[b._id] ?? tanggalTersimpan;
+                  const msDraf = tanggalKeMsWIB(nilaiDraf);
+                  const tanggalBerubah =
+                    nilaiDraf.trim() !== tanggalTersimpan;
+                  const jatuhTempoPratinjau =
+                    tanggalBerubah && msDraf !== null
+                      ? jatuhTempoDariHariAlokasi(msDraf, b.tenorBulan)
+                      : null;
+                  const teksKonfirmasi = teksKonfirmasiHariAlokasi(
+                    mulai,
+                    tanggalBerubah ? msDraf : null,
+                    b.tenorBulan,
+                  );
+                  const konfirmasiTerbuka =
+                    konfirmasiAlokasi === b._id && teksKonfirmasi !== null;
+                  const idPratinjau = `pratinjau-alokasi-${b._id}`;
+                  const idKonfirmasi = `konfirmasi-alokasi-${b._id}`;
                   return (
                     <tr
                       key={b._id}
@@ -398,32 +504,105 @@ export function DepositoPendanaPanel() {
                             id={`hari-alokasi-${b._id}`}
                             type="date"
                             className="h-11 w-[9.5rem] tabular-nums"
-                            value={
-                              drafAlokasi[b._id] ?? msKeTanggalInput(mulai)
-                            }
-                            max={hariIni()}
-                            min="2020-01-01"
+                            value={nilaiDraf}
+                            max={hariIni}
+                            min={BATAS_BAWAH_INPUT}
                             aria-label={`Hari alokasi ${b.nomorReferensi}`}
+                            aria-describedby={
+                              konfirmasiTerbuka
+                                ? idKonfirmasi
+                                : tanggalBerubah &&
+                                    jatuhTempoPratinjau !== null
+                                  ? idPratinjau
+                                  : undefined
+                            }
                             disabled={!bisaAtur || menyimpanAlokasi !== null}
-                            onChange={(e) =>
+                            onChange={(e) => {
                               setDrafAlokasi((lama) => ({
                                 ...lama,
                                 [b._id]: e.target.value,
-                              }))
-                            }
+                              }));
+                              setKonfirmasiAlokasi((lama) =>
+                                lama === b._id ? null : lama,
+                              );
+                            }}
                           />
                           <Button
                             type="button"
                             variant="outline"
                             size="sm"
-                            className="h-11"
+                            className="min-h-11"
                             loading={menyimpanAlokasi === b._id}
-                            disabled={!bisaAtur || menyimpanAlokasi !== null}
+                            disabled={
+                              !bisaAtur ||
+                              menyimpanAlokasi !== null ||
+                              konfirmasiTerbuka
+                            }
+                            aria-expanded={konfirmasiTerbuka}
+                            aria-controls={
+                              konfirmasiTerbuka ? idKonfirmasi : undefined
+                            }
                             onClick={() => void simpanHariAlokasi(b)}
                           >
                             Simpan
                           </Button>
                         </div>
+                        {tanggalBerubah && jatuhTempoPratinjau !== null && (
+                          <p
+                            id={idPratinjau}
+                            className="mt-1.5 max-w-[15rem] text-xs leading-5 text-muted-foreground"
+                          >
+                            Jatuh tempo baru:{" "}
+                            <strong className="font-semibold tabular-nums text-navy">
+                              {tanggal(jatuhTempoPratinjau)}
+                            </strong>{" "}
+                            (tanggal + tenor x 30 hari, {b.tenorBulan} bulan).
+                          </p>
+                        )}
+                        {konfirmasiTerbuka && teksKonfirmasi !== null && (
+                          <div
+                            id={idKonfirmasi}
+                            role="group"
+                            aria-label={`Konfirmasi perubahan hari alokasi ${b.nomorReferensi}`}
+                            className="mt-2 max-w-[19rem] rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-900"
+                          >
+                            <p className="flex items-start gap-1.5">
+                              <TriangleAlert
+                                className="mt-0.5 size-3.5 shrink-0"
+                                aria-hidden
+                              />
+                              <span>
+                                {teksKonfirmasi} Jatuh tempo dan jadwal imbal
+                                dihitung ulang server. Imbal yang menjadi
+                                tertunggak akan dibayar pada proses harian
+                                berikutnya (07.05 WIB). Perubahan tercatat di
+                                Audit Trail.
+                              </span>
+                            </p>
+                            <div className="mt-2 flex flex-wrap items-center gap-2">
+                              <Button
+                                type="button"
+                                size="sm"
+                                className="min-h-11"
+                                loading={menyimpanAlokasi === b._id}
+                                disabled={menyimpanAlokasi !== null}
+                                onClick={() => void simpanHariAlokasi(b)}
+                              >
+                                Ya, simpan hari alokasi
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="min-h-11"
+                                disabled={menyimpanAlokasi !== null}
+                                onClick={() => setKonfirmasiAlokasi(null)}
+                              >
+                                Batal
+                              </Button>
+                            </div>
+                          </div>
+                        )}
                         {alasanTerkunci !== null && (
                           <p className="mt-1 max-w-[15rem] text-[11px] leading-5 text-muted-foreground">
                             {alasanTerkunci}

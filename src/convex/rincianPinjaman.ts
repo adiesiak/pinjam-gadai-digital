@@ -208,6 +208,12 @@ export const mulaiKirimOtomatis = internalMutation({
     kanal: kanalValidator,
     tujuan: v.string(),
     olehUserId: v.id("users"),
+    /**
+     * Kirim ulang paksa (mis. jadwal angsuran dikoreksi admin). Mengabaikan
+     * penanda "sudah terkirim" supaya peminjam menerima rincian dengan tanggal
+     * yang berlaku, bukan jadwal lama.
+     */
+    paksa: v.optional(v.boolean()),
   },
   handler: async (
     ctx,
@@ -217,7 +223,10 @@ export const mulaiKirimOtomatis = internalMutation({
       .query("rincianKirimLog")
       .withIndex("by_loan", (q) => q.eq("loanId", args.loanId))
       .collect();
-    if (sebelumnya.some((baris) => baris.otomatis === true && baris.status === "terkirim")) {
+    if (
+      args.paksa !== true &&
+      sebelumnya.some((baris) => baris.otomatis === true && baris.status === "terkirim")
+    ) {
       return { ok: false, sudah: true };
     }
 

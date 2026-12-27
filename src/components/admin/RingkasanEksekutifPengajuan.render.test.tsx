@@ -17,26 +17,40 @@
  *  4. Bidang "Tanggal pencairan" hanya muncul bila pemanggil mengirim
  *     `tanggalCair` + `onUbahTanggalCair` (prop opsional), punya label yang
  *     terhubung ke input, target sentuh >= 44px, dan petunjuk jadwal angsuran.
+ *  5. Konversi tanggal memakai kalender WIB (bukan zona perangkat), dan panel
+ *     koreksi menampilkan dampak, mewajibkan alasan, serta meminta konfirmasi
+ *     sebelum menyimpan.
  *
  * Komponen dirender lewat react-dom/server (tanpa browser, tanpa Convex).
  */
 import { renderToStaticMarkup } from "react-dom/server";
 
 import {
+  ALASAN_KOREKSI_MAKS,
+  ALASAN_KOREKSI_MIN,
   BidangTanggalPencairan,
+  KonfirmasiKoreksiTanggal,
   KotakAksiAdmin,
   KotakMetrikPengajuan,
   KotakProfilNasabah,
   PanelTanggalPencairan,
+  alasanKoreksiSah,
   didanaiPadaSah,
-  msKeTanggalInputLokal,
+  msKeTanggalInputWIB,
+  pratinjauDampakKoreksiTanggal,
   tanggalCairAwal,
   tanggalCairKeMs,
   tanggalCairUntukServer,
+  tanggalHariIniInput,
 } from "./RingkasanEksekutifPengajuan";
+import { jadwalAngsuranPinjaman } from "@/lib/angsuran";
 import { formatRupiah } from "@/lib/money";
 import { rincianPinjamanNyata } from "@/lib/rincianAliranDana";
-import { formatTanggalWIB } from "@/lib/waktu";
+import {
+  formatTanggalWIB,
+  msKeTanggalInput,
+  tanggalKeMsWIB,
+} from "@/lib/waktu";
 
 let passed = 0;
 let failed = 0;
@@ -54,6 +68,11 @@ function bersih(html: string, label: string): void {
   ok(!html.includes("undefined"), `${label} tanpa "undefined"`);
   ok(!html.includes("[object Object]"), `${label} tanpa "[object Object]"`);
   ok(!html.includes("NaN"), `${label} tanpa "NaN"`);
+}
+/** Tag <button> pertama yang memuat label tertentu (untuk memeriksa disabled). */
+function tombolDenganLabel(html: string, label: string): string {
+  const semua = html.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) ?? [];
+  return semua.find((tag) => tag.includes(label)) ?? "";
 }
 
 // ===== 1. Kotak metrik: angka dari mesin uang yang sama dengan ledger =======
@@ -310,55 +329,78 @@ ok(
   "status lunas tidak menampilkan isian tanggal",
 );
 
-// Konversi tanggal input -> tengah malam lokal (bukan UTC) dan sebaliknya.
-const tengahMalamLokal = new Date(2026, 11, 27).getTime();
+// Konversi tanggal input -> 00.00 WIB dan sebaliknya. Ekspektasi ditulis
+// eksplisit dalam UTC agar tes tidak bergantung zona perangkat yang menjalankan.
+const tengahMalamWIB = Date.UTC(2026, 11, 26, 17, 0, 0); // 27 Des 2026 00.00 WIB
 ok(
-  tanggalCairKeMs("2026-12-27") === tengahMalamLokal,
-  "tanggal input dibaca sebagai tengah malam lokal",
+  tanggalCairKeMs("2026-12-27") === tengahMalamWIB,
+  "tanggal input dibaca sebagai 00.00 WIB",
+);
+ok(
+  tanggalCairKeMs("2026-12-27") === tanggalKeMsWIB("2026-12-27"),
+  "tanggalCairKeMs memakai helper kalender WIB bersama",
 );
 ok(tanggalCairKeMs("2026-02-31") === null, "tanggal mustahil (31 Februari) ditolak");
 ok(tanggalCairKeMs("") === null, "tanggal kosong ditolak");
 ok(tanggalCairKeMs("27-12-2026") === null, "format tanggal salah ditolak");
 ok(
-  msKeTanggalInputLokal(tengahMalamLokal) === "2026-12-27",
-  "ms tengah malam lokal kembali ke tanggal input yang sama",
+  msKeTanggalInputWIB(tengahMalamWIB) === "2026-12-27",
+  "ms 00.00 WIB kembali ke tanggal input yang sama",
+);
+ok(
+  msKeTanggalInputWIB(Date.UTC(2026, 11, 26, 16, 59, 59)) === "2026-12-26",
+  "satu detik sebelum 00.00 WIB masih tanggal WIB sebelumnya",
+);
+ok(
+  msKeTanggalInputWIB(Date.UTC(2026, 11, 26, 17, 0, 0)) === "2026-12-27",
+  "tepat 00.00 WIB sudah berganti tanggal WIB",
+);
+ok(
+  tanggalHariIniInput() === msKeTanggalInput(Date.now()),
+  "batas atas tanggal memakai hari ini WIB",
 );
 ok(didanaiPadaSah(0) === null, "didanaiPada nol dianggap belum tercatat");
 ok(didanaiPadaSah(null) === null, "didanaiPada null dianggap belum tercatat");
 ok(
-  didanaiPadaSah(tengahMalamLokal) === tengahMalamLokal,
+  didanaiPadaSah(tengahMalamWIB) === tengahMalamWIB,
   "didanaiPada sah dipertahankan",
 );
 
 // Default: tanggal tersimpan bila ada, selain itu hari ini.
 ok(
-  tanggalCairAwal(tengahMalamLokal) === "2026-12-27",
+  tanggalCairAwal(tengahMalamWIB) === "2026-12-27",
   "isian awal mengikuti didanaiPada bila sudah tercatat",
 );
 ok(
-  tanggalCairAwal(null) === msKeTanggalInputLokal(Date.now()),
+  tanggalCairAwal(null) === msKeTanggalInput(Date.now()),
   "isian awal memakai hari ini bila belum ada tanggal",
 );
 
 // Baris yang sudah punya didanaiPada dan tanggalnya tidak diubah admin:
 // nilai TERSIMPAN dikirim apa adanya, walau jamnya bukan tengah malam.
-const tersimpanSiang = new Date(2026, 11, 27, 15, 30).getTime();
+const tersimpanSiang = Date.UTC(2026, 11, 27, 8, 30, 0); // 27 Des 2026 15.30 WIB
 ok(
   tanggalCairUntukServer("2026-12-27", tersimpanSiang) === tersimpanSiang,
   "tanggal tidak diubah mengirim didanaiPada tersimpan apa adanya",
 );
 ok(
   tanggalCairUntukServer("2026-12-26", tersimpanSiang) ===
-    new Date(2026, 11, 26).getTime(),
-  "tanggal yang diubah admin memakai tengah malam lokal baru",
+    Date.UTC(2026, 11, 25, 17, 0, 0),
+  "tanggal yang diubah admin memakai 00.00 WIB tanggal baru",
 );
 ok(
-  tanggalCairUntukServer("2026-12-27", null) === tengahMalamLokal,
-  "tanpa didanaiPada, tanggal isian dikirim sebagai tengah malam lokal",
+  tanggalCairUntukServer("2026-12-27", null) === tengahMalamWIB,
+  "tanpa didanaiPada, tanggal isian dikirim sebagai 00.00 WIB",
 );
 ok(
   tanggalCairUntukServer("", null) === null,
   "isian kosong ditolak sebelum dikirim",
+);
+// Nilai tersimpan 27 Des 23.30 WIB tetap dianggap tanggal 27 Des (bukan 28).
+const tersimpanMalam = Date.UTC(2026, 11, 27, 16, 30, 0); // 27 Des 2026 23.30 WIB
+ok(
+  tanggalCairUntukServer("2026-12-27", tersimpanMalam) === tersimpanMalam,
+  "batas hari WIB, bukan UTC, menentukan tanggal tersimpan yang sama",
 );
 
 // Bidang tanggal: label terhubung, target sentuh 44px, petunjuk jadwal.
@@ -447,63 +489,362 @@ ok(
   "isian tanggal ikut terkunci saat penonaktifan diberikan",
 );
 
-// Panel koreksi untuk pinjaman berstatus Disalurkan.
-const panelKoreksi = renderToStaticMarkup(
+// ===== 5. Panel koreksi tanggal pencairan ==================================
+
+// Pratinjau dampak memakai mesin jadwal yang sama dengan server.
+const pinjamanBulanan = { pokokPinjaman: 3_000_000, tenorBulan: 3, persenBunga: 8 };
+const tanggalTersimpan = tengahMalamWIB; // 27 Des 2026 00.00 WIB
+const tanggalBaruMs = Date.UTC(2026, 11, 27, 17, 0, 0); // 28 Des 2026 00.00 WIB
+const jadwalBaru = jadwalAngsuranPinjaman({
+  ...pinjamanBulanan,
+  didanaiPada: tanggalBaruMs,
+});
+const pratinjau = pratinjauDampakKoreksiTanggal(pinjamanBulanan, tanggalBaruMs);
+ok(pratinjau !== null, "pratinjau dampak tersedia untuk pinjaman bulanan");
+ok(
+  pratinjau?.jumlahAngsuran === jadwalBaru.length && jadwalBaru.length === 3,
+  "jumlah angsuran pratinjau sama dengan jadwal mesin angsuran (3 bulan)",
+);
+ok(
+  pratinjau?.jatuhTempoPertama === jadwalBaru[0].jatuhTempoPada,
+  "jatuh tempo pertama pratinjau = jadwal mesin angsuran",
+);
+ok(
+  pratinjau?.jatuhTempoTerakhir === jadwalBaru[jadwalBaru.length - 1].jatuhTempoPada,
+  "jatuh tempo terakhir pratinjau = jadwal mesin angsuran",
+);
+ok(
+  pratinjau?.jatuhTempoPertama === tanggalBaruMs + 30 * 86_400_000 &&
+    pratinjau?.jatuhTempoTerakhir === tanggalBaruMs + 90 * 86_400_000,
+  "jadwal bulanan jatuh tempo tiap 30 hari dari tanggal pencairan baru",
+);
+ok(
+  pratinjauDampakKoreksiTanggal(pinjamanBulanan, null) === null,
+  "tanggal tidak sah tidak menghasilkan pratinjau",
+);
+ok(
+  pratinjauDampakKoreksiTanggal(null, tanggalBaruMs) === null,
+  "tanpa data pinjaman tidak ada pratinjau karangan",
+);
+const pinjamanHarian = { pokokPinjaman: 1_000_000, tenorHari: 30 };
+const pratinjauHarian = pratinjauDampakKoreksiTanggal(pinjamanHarian, tanggalBaruMs);
+ok(
+  pratinjauHarian?.jumlahAngsuran === 1 &&
+    pratinjauHarian?.jatuhTempoPertama ===
+      pratinjauHarian?.jatuhTempoTerakhir &&
+    pratinjauHarian?.jatuhTempoTerakhir === tanggalBaruMs + 30 * 86_400_000,
+  "skema harian: satu angsuran jatuh tempo di akhir tenor",
+);
+
+// Alasan koreksi: wajib 5..300 karakter setelah trim, sama dengan server.
+ok(ALASAN_KOREKSI_MIN === 5 && ALASAN_KOREKSI_MAKS === 300, "batas alasan 5..300");
+ok(!alasanKoreksiSah(""), "alasan kosong ditolak");
+ok(!alasanKoreksiSah("    "), "alasan hanya spasi ditolak");
+ok(!alasanKoreksiSah("abcd"), "alasan 4 karakter ditolak");
+ok(alasanKoreksiSah("abcde"), "alasan 5 karakter diterima");
+ok(alasanKoreksiSah("  abcde  "), "panjang alasan dihitung setelah trim");
+ok(alasanKoreksiSah("a".repeat(300)), "alasan 300 karakter diterima");
+ok(!alasanKoreksiSah("a".repeat(301)), "alasan 301 karakter ditolak");
+
+// Panel dengan tanggal belum diubah: tombol nonaktif, belum ada dampak.
+const panelBelumDiubah = renderToStaticMarkup(
   <PanelTanggalPencairan
     nilai="2026-12-27"
     onUbah={() => {}}
     onSimpan={() => {}}
+    alasan=""
+    onUbahAlasan={() => {}}
+    pinjaman={pinjamanBulanan}
     sibuk={false}
     sedangMenyimpan={false}
-    hariIni="2026-12-27"
-    tanggalTersimpan={tersimpanSiang}
+    hariIni="2026-12-28"
+    tanggalTersimpan={tanggalTersimpan}
   />,
 );
 ada(
-  panelKoreksi,
+  panelBelumDiubah,
   'aria-label="Tanggal pencairan"',
   "panel koreksi punya nama aksesibel",
 );
-ada(panelKoreksi, "Tercatat:", "panel menampilkan tanggal yang tercatat");
+ada(panelBelumDiubah, "Tercatat:", "panel menampilkan tanggal yang tercatat");
 ada(
-  panelKoreksi,
-  formatTanggalWIB(tersimpanSiang),
+  panelBelumDiubah,
+  formatTanggalWIB(tanggalTersimpan),
   "tanggal tercatat diformat Indonesia",
 );
-ada(panelKoreksi, "Tanggal pencairan baru", "label isian koreksi jelas");
-ada(panelKoreksi, "Simpan tanggal pencairan", "tombol simpan koreksi tersedia");
+ada(panelBelumDiubah, "Tanggal pencairan baru", "label isian koreksi jelas");
+ada(panelBelumDiubah, "jadwal angsuran", "panel menegaskan jadwal angsuran ikut tanggal baru");
 ada(
-  panelKoreksi,
-  "jadwal angsuran",
-  "panel menegaskan jadwal angsuran ikut tanggal baru",
-);
-ada(
-  panelKoreksi,
+  panelBelumDiubah,
   "belum ada angsuran dibayar",
   "panel menjelaskan syarat koreksi",
 );
-ada(panelKoreksi, "min-h-11", "tombol simpan koreksi minimal 44px");
-bersih(panelKoreksi, "panel koreksi tanggal");
+ada(panelBelumDiubah, "Alasan koreksi", "panel menampilkan isian alasan koreksi");
+ada(
+  panelBelumDiubah,
+  'for="tanggal-pencairan-koreksi-alasan"',
+  "label alasan terhubung ke isian",
+);
+ada(
+  panelBelumDiubah,
+  'id="tanggal-pencairan-koreksi-alasan"',
+  "textarea alasan punya id yang dirujuk label",
+);
+ada(
+  panelBelumDiubah,
+  'aria-describedby="tanggal-pencairan-koreksi-alasan-petunjuk"',
+  "alasan terhubung ke petunjuk sebagai aria-describedby",
+);
+ada(
+  panelBelumDiubah,
+  "Wajib 5 sampai 300 karakter",
+  "panel menyebut syarat panjang alasan",
+);
+ok(
+  tombolDenganLabel(panelBelumDiubah, "Simpan tanggal pencairan").includes(
+    'disabled=""',
+  ),
+  "tombol simpan nonaktif bila tanggal belum berubah",
+);
+ada(
+  panelBelumDiubah,
+  "Pilih tanggal yang berbeda",
+  "panel menjelaskan kenapa tombol belum aktif",
+);
+ok(
+  !panelBelumDiubah.includes("Dampak koreksi"),
+  "dampak belum ditampilkan selama tanggal belum diubah",
+);
+ok(
+  !panelBelumDiubah.includes("Jadwal angsuran akan disusun ulang"),
+  "blok konfirmasi belum tampil sebelum tombol simpan ditekan",
+);
+bersih(panelBelumDiubah, "panel koreksi tanggal (belum diubah)");
 
-const panelKoreksiMenyimpan = renderToStaticMarkup(
+// Panel dengan tanggal baru tetapi alasan kurang: dampak tampil, simpan terkunci.
+const panelAlasanKurang = renderToStaticMarkup(
+  <PanelTanggalPencairan
+    nilai="2026-12-28"
+    onUbah={() => {}}
+    onSimpan={() => {}}
+    alasan="abc"
+    onUbahAlasan={() => {}}
+    pinjaman={pinjamanBulanan}
+    sibuk={false}
+    sedangMenyimpan={false}
+    hariIni="2026-12-28"
+    tanggalTersimpan={tanggalTersimpan}
+  />,
+);
+ada(panelAlasanKurang, "Dampak koreksi", "panel menampilkan ringkasan dampak");
+ada(
+  panelAlasanKurang,
+  formatTanggalWIB(tanggalTersimpan) +
+    " → " +
+    formatTanggalWIB(tanggalBaruMs),
+  "dampak menyebut tanggal lama → baru",
+);
+ada(panelAlasanKurang, "Jumlah angsuran", "dampak menyebut jumlah angsuran");
+ada(panelAlasanKurang, "3 angsuran", "jumlah angsuran tampil dari mesin jadwal");
+ada(panelAlasanKurang, "Jatuh tempo pertama", "dampak menyebut jatuh tempo pertama");
+ada(
+  panelAlasanKurang,
+  formatTanggalWIB(jadwalBaru[0].jatuhTempoPada),
+  "jatuh tempo pertama tampil",
+);
+ada(panelAlasanKurang, "Jatuh tempo terakhir", "dampak menyebut jatuh tempo terakhir");
+ada(
+  panelAlasanKurang,
+  formatTanggalWIB(jadwalBaru[jadwalBaru.length - 1].jatuhTempoPada),
+  "jatuh tempo terakhir tampil",
+);
+ok(
+  tombolDenganLabel(panelAlasanKurang, "Simpan tanggal pencairan").includes(
+    'disabled=""',
+  ),
+  "tombol simpan nonaktif bila alasan kurang dari 5 karakter",
+);
+ada(
+  panelAlasanKurang,
+  "Isi alasan koreksi minimal 5 karakter",
+  "panel menjelaskan alasan yang kurang",
+);
+ok(
+  !panelAlasanKurang.includes("Jadwal angsuran akan disusun ulang"),
+  "konfirmasi tidak muncul hanya karena alasan belum cukup",
+);
+bersih(panelAlasanKurang, "panel koreksi tanggal (alasan kurang)");
+
+// Panel siap simpan: tombol aktif, 44px, konfirmasi tetap menunggu klik.
+const panelSiapSimpan = renderToStaticMarkup(
+  <PanelTanggalPencairan
+    nilai="2026-12-28"
+    onUbah={() => {}}
+    onSimpan={() => {}}
+    alasan="Tanggal transfer bank sebenarnya 28 Desember, sesuai mutasi."
+    onUbahAlasan={() => {}}
+    pinjaman={pinjamanBulanan}
+    sibuk={false}
+    sedangMenyimpan={false}
+    hariIni="2026-12-28"
+    tanggalTersimpan={tanggalTersimpan}
+  />,
+);
+const tombolSiap = tombolDenganLabel(panelSiapSimpan, "Simpan tanggal pencairan");
+ok(tombolSiap !== "", "tombol simpan koreksi tersedia");
+ok(
+  !tombolSiap.includes('disabled=""'),
+  "tombol simpan aktif bila tanggal berubah dan alasan cukup",
+);
+ok(tombolSiap.includes("min-h-11"), "tombol simpan koreksi minimal 44px");
+ok(
+  !panelSiapSimpan.includes("Jadwal angsuran akan disusun ulang"),
+  "konfirmasi baru tampil setelah tombol simpan ditekan",
+);
+bersih(panelSiapSimpan, "panel koreksi tanggal (siap simpan)");
+
+// Panel tanpa data pinjaman: jujur menyebut pratinjau belum bisa dihitung.
+const panelTanpaData = renderToStaticMarkup(
+  <PanelTanggalPencairan
+    nilai="2026-12-28"
+    onUbah={() => {}}
+    onSimpan={() => {}}
+    alasan="Tanggal transfer bank sebenarnya 28 Desember."
+    onUbahAlasan={() => {}}
+    pinjaman={null}
+    sibuk={false}
+    sedangMenyimpan={false}
+    hariIni="2026-12-28"
+    tanggalTersimpan={tanggalTersimpan}
+  />,
+);
+ada(
+  panelTanpaData,
+  "belum dapat dihitung dari data",
+  "pratinjau tidak mengarang angka bila data pinjaman tidak tersedia",
+);
+bersih(panelTanpaData, "panel koreksi tanggal (tanpa data pinjaman)");
+
+// Tanggal belum tercatat: hanya info, tanpa isian dan tanpa tombol kirim.
+const panelBelumTercatat = renderToStaticMarkup(
   <PanelTanggalPencairan
     nilai="2026-12-27"
     onUbah={() => {}}
     onSimpan={() => {}}
-    sibuk
-    sedangMenyimpan
+    alasan=""
+    onUbahAlasan={() => {}}
+    pinjaman={pinjamanBulanan}
+    sibuk={false}
+    sedangMenyimpan={false}
     hariIni="2026-12-27"
     tanggalTersimpan={null}
   />,
 );
-ada(panelKoreksiMenyimpan, "belum ada", "tanggal kosong ditulis apa adanya");
-ok(
-  panelKoreksiMenyimpan.includes('aria-busy="true"'),
-  "tombol koreksi menandai proses berjalan untuk pembaca layar",
+ada(
+  panelBelumTercatat,
+  "belum tercatat pada pinjaman ini",
+  "panel menyatakan tanggal pencairan belum tercatat",
+);
+ada(
+  panelBelumTercatat,
+  "belum bisa dikoreksi",
+  "panel menyatakan tanggal belum bisa dikoreksi",
 );
 ok(
-  (panelKoreksiMenyimpan.match(/disabled=""/g) ?? []).length >= 2,
-  "isian dan tombol koreksi terkunci saat proses berjalan",
+  !panelBelumTercatat.includes("Simpan tanggal pencairan"),
+  "tidak ada tombol simpan saat tanggal belum tercatat",
+);
+ok(
+  !panelBelumTercatat.includes("tanggal-pencairan-koreksi-alasan"),
+  "tidak ada isian alasan saat tanggal belum tercatat",
+);
+bersih(panelBelumTercatat, "panel koreksi tanggal (belum tercatat)");
+
+// Saat proses berjalan: input, alasan, dan tombol terkunci.
+const panelMenyimpan = renderToStaticMarkup(
+  <PanelTanggalPencairan
+    nilai="2026-12-28"
+    onUbah={() => {}}
+    onSimpan={() => {}}
+    alasan="Tanggal transfer bank sebenarnya 28 Desember, sesuai mutasi."
+    onUbahAlasan={() => {}}
+    pinjaman={pinjamanBulanan}
+    sibuk
+    sedangMenyimpan
+    hariIni="2026-12-28"
+    tanggalTersimpan={tanggalTersimpan}
+  />,
+);
+ok(
+  (panelMenyimpan.match(/disabled=""/g) ?? []).length >= 3,
+  "isian tanggal, alasan, dan tombol koreksi terkunci saat proses berjalan",
+);
+bersih(panelMenyimpan, "panel koreksi tanggal (menyimpan)");
+
+// Langkah konfirmasi: akibat, tanggal lama → baru, tombol Ya & Batal.
+const konfirmasiBlok = renderToStaticMarkup(
+  <KonfirmasiKoreksiTanggal
+    tanggalLama={tanggalTersimpan}
+    tanggalBaru={tanggalBaruMs}
+    jumlahAngsuran={3}
+    sibuk={false}
+    sedangMenyimpan={false}
+    onSimpan={() => {}}
+    onBatal={() => {}}
+  />,
+);
+ada(
+  konfirmasiBlok,
+  "Jadwal angsuran akan disusun ulang dan rincian baru dikirim ke peminjam.",
+  "blok konfirmasi menegaskan jadwal disusun ulang dan rincian dikirim",
+);
+ada(
+  konfirmasiBlok,
+  'aria-label="Konfirmasi koreksi tanggal pencairan"',
+  "blok konfirmasi punya nama aksesibel",
+);
+ada(konfirmasiBlok, "Ya, susun ulang jadwal", "tombol konfirmasi tersedia");
+ada(konfirmasiBlok, "Batal", "tombol batal tersedia");
+ada(
+  konfirmasiBlok,
+  formatTanggalWIB(tanggalTersimpan),
+  "konfirmasi menyebut tanggal lama",
+);
+ada(
+  konfirmasiBlok,
+  formatTanggalWIB(tanggalBaruMs),
+  "konfirmasi menyebut tanggal baru",
+);
+ada(
+  konfirmasiBlok,
+  "rincian resmi baru dikirim lewat WhatsApp",
+  "konfirmasi menyebut rincian dikirim ulang ke peminjam",
+);
+ada(konfirmasiBlok, "min-h-11", "tombol konfirmasi minimal 44px");
+ok(
+  !konfirmasiBlok.includes('disabled=""'),
+  "tombol konfirmasi aktif saat menunggu keputusan admin",
+);
+bersih(konfirmasiBlok, "blok konfirmasi koreksi tanggal");
+
+const konfirmasiMenyimpan = renderToStaticMarkup(
+  <KonfirmasiKoreksiTanggal
+    tanggalLama={tanggalTersimpan}
+    tanggalBaru={tanggalBaruMs}
+    jumlahAngsuran={3}
+    sibuk
+    sedangMenyimpan
+    onSimpan={() => {}}
+    onBatal={() => {}}
+  />,
+);
+ok(
+  konfirmasiMenyimpan.includes('aria-busy="true"'),
+  "tombol Ya menandai proses berjalan untuk pembaca layar",
+);
+ok(
+  (konfirmasiMenyimpan.match(/disabled=""/g) ?? []).length === 2,
+  "tombol Ya dan Batal terkunci saat penyimpanan berjalan",
 );
 
 console.log(`RingkasanEksekutifPengajuan.render.test: ${passed} lulus, ${failed} gagal`);

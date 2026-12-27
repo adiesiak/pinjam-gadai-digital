@@ -56,3 +56,39 @@ export function formatTanggalWIB(
 export function formatWaktuWIB(ms: number): string {
   return new Date(ms).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" });
 }
+
+/**
+ * Tanggal `YYYY-MM-DD` dari `<input type="date">` dibaca sebagai 00.00 WIB.
+ *
+ * Kenapa tidak memakai `new Date(tahun, bulan - 1, hari)` (tengah malam lokal
+ * perangkat): seluruh server, audit, dan tampilan memakai kalender WIB. Admin
+ * yang perangkatnya bukan WIB akan mengirim tanggal yang bergeser satu hari,
+ * sehingga `didanaiPada`/`tanggalAlokasi` tersimpan sebagai tanggal lain dari
+ * yang dipilih. `akhirHari` → 23.59.59.999 WIB, untuk batas akhir kampanye.
+ */
+export function tanggalKeMsWIB(tanggal: string, akhirHari = false): number | null {
+  const cocok = /^(\d{4})-(\d{2})-(\d{2})$/.exec(tanggal.trim());
+  if (cocok === null) return null;
+
+  const tahun = Number(cocok[1]);
+  const bulan = Number(cocok[2]);
+  const hari = Number(cocok[3]);
+  const utc = Date.UTC(tahun, bulan - 1, hari);
+  const cek = new Date(utc);
+  // Date.UTC membetulkan 31 Februari menjadi 3 Maret; tanggal seperti itu harus
+  // ditolak, bukan disimpan sebagai hari lain.
+  if (
+    cek.getUTCFullYear() !== tahun ||
+    cek.getUTCMonth() !== bulan - 1 ||
+    cek.getUTCDate() !== hari
+  ) {
+    return null;
+  }
+
+  return utc - OFFSET_WIB_MS + (akhirHari ? 86_399_999 : 0);
+}
+
+/** Nilai `YYYY-MM-DD` untuk `<input type="date">` dari epoch ms menurut kalender WIB. */
+export function msKeTanggalInput(ms: number): string {
+  return tanggalWIB(ms);
+}

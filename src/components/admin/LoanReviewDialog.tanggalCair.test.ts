@@ -10,8 +10,11 @@
  *    simpanPendana(cairkanSekarang) — termasuk pemilihan pendana satu-klik;
  *  - pinjaman berstatus Disalurkan memakai panel koreksi `aturTanggalCair`,
  *    sedangkan status lunas tidak diberi isian tanggal;
+ *  - koreksi tanggal wajib membawa alasan 5..300 karakter, melewati langkah
+ *    konfirmasi "susun ulang jadwal", dan menyebut rincian baru yang dikirim
+ *    ke peminjam;
  *  - tombol footer "Tandai dana tersalurkan" hanya untuk tahap tinjauan.
- * Konversi tanggal (tengah malam lokal, nilai tersimpan yang dikirim apa
+ * Konversi tanggal (00.00 WIB, nilai tersimpan yang dikirim apa
  * adanya) diuji tuntas di RingkasanEksekutifPengajuan.render.test.tsx.
  */
 import { readFileSync } from "node:fs";
@@ -49,6 +52,14 @@ const admin = readFileSync(
   fileURLToPath(new URL("../../convex/admin.ts", import.meta.url)),
   "utf8",
 );
+const panel = readFileSync(
+  fileURLToPath(new URL("./RingkasanEksekutifPengajuan.tsx", import.meta.url)),
+  "utf8",
+);
+/** Teks panel tanpa komentar, supaya docblock tidak dihitung sebagai kode. */
+const kodePanel = panel
+  .replace(/\/\*[\s\S]*?\*\//g, "")
+  .replace(/^\s*\/\/.*$/gm, "");
 
 // ===== 1. Data baris: didanaiPada tersedia di LoanRow dan adminOverview =====
 cek(
@@ -78,6 +89,16 @@ cek(
     kode,
   ),
   "reset tanggal berada di blok penyesuaian baris (idBaris !== idTerakhir)",
+);
+cek(
+  /const \[alasanKoreksi, setAlasanKoreksi\] = useState\(""\)/.test(kode),
+  "state alasan koreksi dimulai kosong",
+);
+cek(
+  /const \[idTerakhir, setIdTerakhir\] = useState[\s\S]*?setTanggalCair\(tanggalCairAwal\(row\?\.didanaiPada\)\)[\s\S]*?setAlasanKoreksi\(""\)/.test(
+    kode,
+  ),
+  "alasan koreksi direset saat row._id berubah (bersama tanggalCair)",
 );
 
 // ===== 3. Semua tombol pencairan membawa tanggalCair =====
@@ -157,10 +178,26 @@ ada(
   "panel koreksi memakai mutation loans.aturTanggalCair",
 );
 cek(
-  /aturTanggalCair\(\{\s*loanId: row\._id,\s*tanggalCair: tanggalCairMs,?\s*\}\)/.test(
+  /const alasan = alasanKoreksi\.trim\(\);/.test(kode),
+  "alasan dikirim dalam bentuk terpangkas (trim)",
+);
+cek(
+  /alasan\.length < ALASAN_KOREKSI_MIN \|\| alasan\.length > ALASAN_KOREKSI_MAKS/.test(
     kode,
   ),
-  "aturTanggalCair dipanggil dengan loanId dan tanggalCair",
+  "alasan divalidasi 5..300 karakter sebelum memanggil server",
+);
+cek(
+  /const simpanKoreksiTanggalCair = async[\s\S]{0,1600}?aturTanggalCair\(\{\s*loanId: row\._id,\s*tanggalCair: tanggalCairMs,\s*alasan,?\s*\}\)/.test(
+    kode,
+  ),
+  "aturTanggalCair dipanggil dari handler koreksi dengan loanId, tanggalCair, dan alasan",
+);
+cek(
+  /aturTanggalCair\(\{\s*loanId: row\._id,\s*tanggalCair: tanggalCairMs,\s*alasan,?\s*\}\)/.test(
+    kode,
+  ),
+  "aturTanggalCair menerima alasan wajib",
 );
 cek(
   /const simpanKoreksiTanggalCair = async[\s\S]*?catch \(err\)[\s\S]*?setError\(/.test(
@@ -176,6 +213,97 @@ cek(
 cek(
   /tanggalTersimpan=\{didanaiPadaSah\(row\.didanaiPada\)\}/.test(kode),
   "panel menampilkan didanaiPada tersimpan",
+);
+cek(
+  /<PanelTanggalPencairan[\s\S]*?alasan=\{alasanKoreksi\}[\s\S]*?onUbahAlasan=\{setAlasanKoreksi\}/.test(
+    kode,
+  ),
+  "panel menerima state alasan koreksi yang sama dengan yang dikirim",
+);
+cek(
+  /<PanelTanggalPencairan[\s\S]*?pinjaman=\{\{[\s\S]*?pokokPinjaman: row\.pokokPinjaman[\s\S]*?tenorBulan: row\.tenorBulan[\s\S]*?\}\}/.test(
+    kode,
+  ),
+  "panel menerima data pinjaman untuk pratinjau dampak (pokok & tenor)",
+);
+cek(
+  /<PanelTanggalPencairan\s+key=\{row\._id\}/.test(kode),
+  "panel di-key per baris agar langkah konfirmasi ikut direset",
+);
+cek(
+  /didanaiPadaSah\(row\.didanaiPada\) === null[\s\S]{0,220}?return;/.test(kode),
+  "pinjaman tanpa didanaiPada tidak dikirim ke server (guard di handler)",
+);
+cek(
+  /tanggalCairMs === didanaiPadaSah\(row\.didanaiPada\)[\s\S]{0,120}?return;/.test(
+    kode,
+  ),
+  "tanggal yang belum berubah tidak dikirim ke server",
+);
+cek(
+  /toast\.success\([\s\S]*?hasil\.jatuhTempoPertama[\s\S]*?Rincian dan jadwal baru dikirim ke peminjam/.test(
+    kode,
+  ),
+  "toast sukses menyebut jatuh tempo pertama dan rincian/jadwal baru dikirim",
+);
+
+// ===== 5b. Panel koreksi: konfirmasi & alasan (kontrak UI) =====
+cek(
+  /const \[konfirmasi, setKonfirmasi\] = useState\(false\);/.test(kodePanel),
+  "panel menyimpan langkah konfirmasi sebagai state",
+);
+cek(
+  /onClick=\{\(\) => setKonfirmasi\(true\)\}/.test(kodePanel) &&
+    /onClick=\{onSimpan\}/.test(kodePanel),
+  "tombol Simpan hanya membuka konfirmasi; onSimpan baru dipanggil tombol Ya",
+);
+cek(
+  /disabled=\{!bolehLanjut \|\| konfirmasi\}/.test(kodePanel),
+  "tombol Simpan nonaktif bila tanggal belum berubah, alasan kurang, atau sedang menyimpan",
+);
+cek(
+  /const tanggalBerubah =[\s\S]{0,160}?msKeTanggalInputWIB\(tanggalTersimpan\) !== nilai\.trim\(\)/.test(
+    kodePanel,
+  ),
+  "perubahan tanggal dihitung menurut kalender WIB",
+);
+cek(
+  /const siapSimpan =[\s\S]{0,120}?tanggalBerubah && alasanCukup && tanggalBaruMs !== null/.test(
+    kodePanel,
+  ),
+  "syarat simpan: tanggal berubah, alasan cukup, tanggal sah",
+);
+cek(
+  /const alasanCukup = alasanKoreksiSah\(alasan\);/.test(kodePanel),
+  "panel memakai validator alasan bersama (5..300)",
+);
+ada(
+  kodePanel,
+  "Jadwal angsuran akan disusun ulang dan rincian baru dikirim ke peminjam.",
+  "blok konfirmasi menegaskan jadwal disusun ulang dan rincian dikirim",
+);
+ada(kodePanel, "Ya, susun ulang jadwal", "tombol konfirmasi tersedia");
+ada(kodePanel, "Batal", "tombol batal tersedia");
+ada(kodePanel, "Alasan koreksi", "isian alasan koreksi tersedia");
+cek(
+  /<Label[\s\S]{0,160}?htmlFor=\{idAlasan\}[\s\S]{0,160}?Alasan koreksi/.test(kodePanel),
+  "label alasan terhubung ke textarea",
+);
+cek(
+  /<Textarea[\s\S]{0,600}?id=\{idAlasan\}[\s\S]{0,900}?aria-describedby=/.test(
+    kodePanel,
+  ),
+  "textarea alasan punya id dan aria-describedby",
+);
+ada(
+  kodePanel,
+  "Tanggal pencairan belum tercatat pada pinjaman ini",
+  "panel menyatakan tanggal belum tercatat (tidak dapat dikoreksi)",
+);
+cek(
+  /const tanggalBaruMs = tanggalCairKeMs\(nilai\);/.test(kodePanel) &&
+    /msKeTanggalInputWIB\(tanggalTersimpan\)/.test(kodePanel),
+  "panel memakai tanggal kalender WIB",
 );
 
 // ===== 6. Footer hanya menawarkan pencairan untuk tahap tinjauan =====

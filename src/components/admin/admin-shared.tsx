@@ -4,6 +4,7 @@ import type { ComponentType, ReactNode } from "react";
 import { Id } from "@/convex/_generated/dataModel";
 import { SkeletonBarisDaftar } from "@/components/ui/loading";
 import type { AdminStatsData } from "@/pages/admin/admin-shell";
+import type { TarifBulanan } from "@/lib/bulanan";
 import { cn } from "@/lib/utils";
 
 /**
@@ -49,12 +50,24 @@ export type LoanRow = {
     | "didanai"
     | "lunas";
   /**
-   * Tanggal pencairan yang tercatat (epoch ms, tengah malam lokal dari input
-   * tanggal admin). Dipakai dialog review untuk mengisi awal tanggal
-   * pencairan dan untuk koreksi tanggal pinjaman berstatus Disalurkan.
-   * Opsional karena fixture uji lama belum memilikinya; `null` = belum tercatat.
+   * Tanggal pencairan yang tercatat (epoch ms, 00.00 WIB dari input tanggal
+   * admin). Dipakai dialog review untuk mengisi awal tanggal pencairan dan
+   * untuk koreksi tanggal pinjaman berstatus Disalurkan.
+   *
+   * Opsional karena fixture uji lama belum memilikinya; `null` = belum
+   * tercatat (panel koreksi lalu menyatakan tanggal belum bisa dikoreksi).
    */
   didanaiPada?: number | null;
+  /**
+   * Snapshot tarif skema bulanan pinjaman, dipakai pratinjau dampak koreksi
+   * tanggal pencairan (`jadwalAngsuranPinjaman`).
+   *
+   * Opsional dan boleh kosong: `adminOverview` belum tentu mengirimkannya
+   * (data lama/default), dan pratinjau jatuh memakai tarif bawaan yang sama
+   * dengan engine. Jumlah angsuran dan tanggal jatuh tempo tidak bergantung
+   * pada tarif.
+   */
+  tarifBulanan?: Partial<TarifBulanan> | null;
   catatanReview?: string;
   namaLengkap: string;
   namaBank: string | null;
@@ -399,4 +412,3 @@ export function EmptyQueue({
     </div>
   );
 }
-

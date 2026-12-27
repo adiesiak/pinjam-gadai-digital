@@ -14,18 +14,21 @@ import { progresPersen, type TahapForm } from "@/lib/formInteraksi";
 import { formatRupiah } from "@/lib/money";
 import { unggahDokumen, type ProgresUnggah } from "@/lib/unggahDokumen";
 import { LABEL_MODE_PEMBAYARAN } from "@/lib/perpanjanganPinjaman";
+import { tanggalKeMsWIB, tanggalWIB } from "@/lib/waktu";
 
-/** Tanggal hari ini (YYYY-MM-DD) untuk nilai awal form — dihitung sekali saat
- * modul dimuat supaya render tetap murni (bebas `Date.now()` saat render). */
-const HARI_INI = new Date(Date.now() - new Date().getTimezoneOffset() * 60_000)
-  .toISOString()
-  .slice(0, 10);
+/**
+ * Tanggal hari ini (YYYY-MM-DD) kalender WIB untuk nilai awal form — dihitung
+ * sekali saat modul dimuat supaya render tetap murni (bebas `Date.now()` saat
+ * render). Memakai WIB, bukan zona perangkat: server dan bukti transfer memakai
+ * kalender yang sama.
+ */
+const HARI_INI = tanggalWIB(Date.now());
 
 /** Batas & tipe berkas bukti — SAMA dengan yang diterima pemeriksa server. */
 const BATAS_BUKTI_BYTES = 5_000_000;
 const TIPE_BUKTI = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
 
-type GalatIsian = Partial<Record<"jumlah" | "referensi" | "berkas", string>>;
+type GalatIsian = Partial<Record<"jumlah" | "tanggal" | "referensi" | "berkas", string>>;
 
 /**
  * Kirim bukti pembayaran untuk pencocokan manual.
@@ -121,6 +124,11 @@ export function ManualPaymentEvidenceForm({
     if (bankReference.trim().length < 4) {
       galat.referensi = "Referensi bank wajib diisi (minimal 4 karakter).";
     }
+    // Tanggal dibaca sebagai 00.00 WIB; server menolak tanggal di masa depan.
+    const tanggalMs = tanggalKeMsWIB(transferDate);
+    if (tanggalMs === null || tanggalMs > Date.now() + 5 * 60_000) {
+      galat.tanggal = "Tanggal transfer tidak valid atau melewati hari ini.";
+    }
     if (file === null) {
       galat.berkas = "Bukti unggahan wajib dipilih.";
     } else if (file.size > BATAS_BUKTI_BYTES || !TIPE_BUKTI.includes(file.type)) {
@@ -165,7 +173,7 @@ export function ManualPaymentEvidenceForm({
         ...(pembayaran ?? {}),
         jumlah: rupiah,
         metodePembayaran: method,
-        tanggalTransfer: new Date(`${transferDate}T00:00:00`).getTime(),
+        tanggalTransfer: tanggalKeMsWIB(transferDate) ?? Date.now(),
         referensiTransfer: bankReference,
         buktiPembayaranId,
       });
@@ -307,7 +315,23 @@ export function ManualPaymentEvidenceForm({
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={`receipt-date-${targetId}`}>Tanggal transfer</Label>
-          <Input id={`receipt-date-${targetId}`} type="date" value={transferDate} onChange={(e) => setTransferDate(e.target.value)} disabled={busy} />
+          <Input
+            id={`receipt-date-${targetId}`}
+            type="date"
+            value={transferDate}
+            max={HARI_INI}
+            onChange={(e) => setTransferDate(e.target.value)}
+            aria-invalid={galatIsian.tanggal !== undefined}
+            aria-describedby={
+              galatIsian.tanggal !== undefined ? `receipt-date-galat-${targetId}` : undefined
+            }
+            disabled={busy}
+          />
+          {galatIsian.tanggal !== undefined && (
+            <p id={`receipt-date-galat-${targetId}`} role="alert" className="text-[11px] font-medium text-destructive">
+              {galatIsian.tanggal}
+            </p>
+          )}
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={`receipt-reference-${targetId}`}>Referensi transfer</Label>

@@ -17,6 +17,23 @@ import type {
 
 import type { DataModel, Id } from "./_generated/dataModel";
 import { MIN_FILE_BYTES } from "../lib/kyc";
+import { OFFSET_WIB_MS } from "../lib/waktu";
+
+/**
+ * Epoch ms untuk komponen tanggal WIB, tidak bergantung zona waktu runner.
+ *
+ * Tes lama memakai `new Date(tahun, bulan - 1, tanggal)` yang hanya benar bila
+ * mesin uji berzona WIB. Sejak mesin siklus/deposito dihitung eksplisit dalam
+ * kalender WIB (Convex berjalan di UTC), helper ini yang dipakai.
+ */
+export function DATE_WIB_UJI(
+  tahun: number,
+  bulan: number,
+  tanggal: number,
+  jam = 0,
+): number {
+  return Date.UTC(tahun, bulan - 1, tanggal, jam, 0, 0) - OFFSET_WIB_MS;
+}
 
 export type KonteksUji = TestConvexForDataModelAndIdentity<DataModel>;
 export type SesiUji = TestConvexForDataModel<DataModel>;
