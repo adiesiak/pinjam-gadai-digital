@@ -3,8 +3,9 @@
  * Run: bun src/components/penyediaDana/PortofolioPendana.render.test.tsx
  *
  * Yang dijaga:
- * 1. angkanya persis baris rekap yang dikirim server, dengan istilah kolom yang
- *    sama seperti tabel rekap (label diambil dari `KOLOM_PENDANA`);
+ * 1. angkanya persis baris rekap yang dikirim server; di permukaan pendana
+ *    istilah "Dana tersalurkan" diganti "Pokok pinjaman berjalan dan lunas",
+ *    sedangkan label kolom lain tetap sama dengan tabel rekap;
  * 2. panel ini TIDAK membuka permukaan pembanding apa pun: tidak ada tabel dan
  *    tidak ada baris pendana lain, karena cakupan barisnya ditegakkan di server;
  * 3. biaya 5% disebut biaya platform (layanan), bukan "potongan admin";
@@ -67,16 +68,22 @@ ada(html, "Alokasi atas nama", "panel menyebut alokasi ini milik siapa");
 ada(html, "ROBERT", "nama pemilik alokasi tercetak");
 ada(html, "8 pinjaman · 7 berjalan · 1 lunas", "hitungan pinjaman ikut tercetak");
 
-// ===== Angka: satu kolom = satu angka, label sama dengan tabel =====
-ada(html, "Dana tersalurkan", "label kolom dana tersalurkan dipakai apa adanya");
-ada(html, "Rp 7.000.000", "dana tersalurkan tercetak");
-// Saldo berjalan adalah BAGIAN dari dana tersalurkan, jadi ia tidak dicetak
+// ===== Angka: satu kolom = satu angka, tanpa istilah "dana tersalurkan" =====
+ada(
+  html,
+  "Pokok pinjaman berjalan dan lunas",
+  "label pokok pinjaman dipakai di permukaan pendana",
+);
+ada(html, "Rp 7.000.000", "pokok pinjaman tercetak");
+takAda(html, "Dana tersalurkan", "permukaan pendana tidak menyebut dana tersalurkan");
+takAda(html, "dana tersalurkan", "permukaan pendana bebas frasa dana tersalurkan");
+// Saldo berjalan adalah BAGIAN dari pokok pinjaman, jadi ia tidak dicetak
 // sebagai angka kedua di sebelahnya: ia terbaca di bawah angka itu, dengan
 // bilah yang menunjukkan porsinya.
 ada(html, "Rp 6.000.000 masih berjalan", "saldo berjalan tercetak sebagai bagian dananya");
 ada(
   html,
-  "86% dana tersalurkan masih berjalan",
+  "86% pinjaman masih berjalan",
   "porsi yang masih berjalan diumumkan ke pembaca layar",
 );
 ada(html, "Total keuntungan", "label total keuntungan dipakai apa adanya");
@@ -88,6 +95,11 @@ ada(html, "Rp 1.410.000", "keuntungan perkiraan tercetak");
 ada(html, "Porsi platform", "porsi 13/60 dinamai porsi platform");
 ada(html, "Rp 455.000", "biaya platform tercetak");
 ada(html, "porsi platform 21,67% dari", "porsi dan dasarnya dijelaskan");
+ada(
+  html,
+  "Hari alokasi dan proyeksi imbal deposito",
+  "pembaca diarahkan ke panel deposito untuk hari alokasi dan proyeksi imbal",
+);
 
 // Istilah lama tidak boleh tersisa di permukaan yang dibaca pendana.
 takAda(html, "potongan admin", "tanpa istilah lama \"potongan admin\"");

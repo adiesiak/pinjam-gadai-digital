@@ -59,13 +59,20 @@ export function KepalaFolio({
  * induknya, dengan bilah yang menunjukkan porsinya sekilas. Latar bilahnya abu
  * dan bagian yang gelap adalah yang belum kembali, jadi arah bacaannya sama
  * seperti angka di bawahnya: yang terisi = yang masih berjalan.
+ *
+ * Nama angka induknya bisa diganti lewat `nama` supaya permukaan pendana bisa
+ * memakai istilah "pinjaman", sementara tabel pengelola tetap memakai "dana
+ * tersalurkan" seperti sebelumnya.
  */
 export function BilahDana({
   tersalurkan,
   berjalan,
+  nama = "dana tersalurkan",
 }: {
   tersalurkan: number;
   berjalan: number;
+  /** Nama angka induk untuk pembaca layar; bawaan istilah tabel pengelola. */
+  nama?: string;
 }) {
   const persen = Math.round(pangsaBerjalan({ totalDisalurkan: tersalurkan, saldoBerjalan: berjalan }) * 100);
   return (
@@ -73,7 +80,7 @@ export function BilahDana({
       {tersalurkan > 0 && (
         <span
           role="img"
-          aria-label={`${persen}% dana tersalurkan masih berjalan`}
+          aria-label={`${persen}% ${nama} masih berjalan`}
           className="block h-1 w-full overflow-hidden rounded-sm bg-slate-200"
         >
           <span className="block h-full bg-navy" style={{ width: `${persen}%` }} />

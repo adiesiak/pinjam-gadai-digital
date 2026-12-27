@@ -66,9 +66,15 @@ import { LoanKycPanel } from "./LoanKycPanel";
 import { PanelDataDiriNasabah } from "./PanelDataDiriNasabah";
 import { PenampilDokumen } from "./PenampilDokumen";
 import {
+  BidangTanggalPencairan,
   KotakAksiAdmin,
   KotakMetrikPengajuan,
   KotakProfilNasabah,
+  PanelTanggalPencairan,
+  didanaiPadaSah,
+  tanggalCairAwal,
+  tanggalCairUntukServer,
+  tanggalHariIniInput,
 } from "./RingkasanEksekutifPengajuan";
 
 // Sentinel NON-kosong: Radix Select menolak `<SelectItem value="">`, jadi
@@ -105,6 +111,8 @@ export function LoanReviewDialog({
   // Penetapan pendana + koreksi nominal memakai jalur yang sama dengan ruang
   // pendana, sehingga nama pendana langsung tampil di sana.
   const simpanPendana = useMutation(api.penyediaDana.ubahDataPinjaman);
+  // Koreksi tanggal pencairan pinjaman yang sudah berstatus Disalurkan.
+  const aturTanggalCair = useMutation(api.loans.aturTanggalCair);
 
   // Konfirmasi khusus: pinjaman yang sudah berpindah dana (punya alokasi/jurnal)
   // hanya boleh dihapus bila admin menyatakannya sadar. Default mati.
@@ -129,7 +137,17 @@ export function LoanReviewDialog({
   // Dialog pelunasan manual: isinya pindah ke komponen bersama
   // `DialogCatatPelunasan`, dipakai juga oleh Ruang Pendana.
   const [pelunasanTerbuka, setPelunasanTerbuka] = useState(false);
-
+  /**
+   * Tanggal pencairan (`YYYY-MM-DD`) yang dipakai SEMUA tombol penyaluran:
+   * Setujui Pengajuan, Tandai dana tersalurkan, Salurkan dana, dan pemilihan
+   * pendana satu-klik. Bila baris sudah punya `didanaiPada` (termasuk baris
+   * warisan yang dikembalikan ke Ditinjau), isian mengikuti tanggal itu agar
+   * server tidak menolak karena tanggalnya berbeda; selain itu hari ini.
+   * Direset saat dialog berpindah baris (`row._id` berubah).
+   */
+  const [tanggalCair, setTanggalCair] = useState<string>(() =>
+    tanggalCairAwal(row?.didanaiPada),
+  );
   // Pratinjau pesan WhatsApp yang akan dikirim — admin melihat persis isinya
   // sebelum menekan tombol, termasuk kalimat persetujuan sebagian.
   const pratinjau = useQuery(
@@ -223,9 +241,12 @@ export function LoanReviewDialog({
     setBukaDanger(false);
     setKonfirmasiHapus(false);
     setPelunasanTerbuka(false);
+    setTanggalCair(tanggalCairAwal(row?.didanaiPada));
   }
 
   if (row === null) return null;
+  /** Batas atas isian tanggal: hari ini menurut kalender lokal perangkat admin. */
+  const tanggalHariIni = tanggalHariIniInput();
   // Nominal pengajuan asli — sama dengan pokokPinjaman kecuali admin menyetujui
   // sebagian. Dibaca toleran supaya baris lama tanpa field ini tetap aman.
   const pokokDiajukan =
@@ -306,12 +327,16 @@ export function LoanReviewDialog({
     }
   };
 
-  const run = async (label: string, fn: () => Promise<unknown>) => {
+  const run = async (
+    label: string,
+    fn: () => Promise<unknown>,
+    pesanSukses = "Perubahan status internal tersimpan pada ledger.",
+  ) => {
     setBusy(label);
     setError(null);
     try {
       await fn();
-      toast.success("Perubahan status internal tersimpan pada ledger.");
+      toast.success(pesanSukses);
       onClose();
     } catch (err) {
       const pesan = err instanceof Error ? err.message : "Gagal menyimpan keputusan.";
@@ -323,6 +348,28 @@ export function LoanReviewDialog({
     } finally {
       setBusy(null);
     }
+  };
+
+  /**
+   * Terjemahkan isian "Tanggal pencairan" menjadi `tanggalCair` untuk server.
+   *
+   * Bila baris sudah punya `didanaiPada` dan admin tidak mengubah tanggal di
+   * isian, nilai tersimpan dikirim apa adanya. Itu penting karena baris
+   * warisan bisa menyimpan waktu selain tengah malam, sementara server menolak
+   * `tanggalCair` yang berbeda dari `didanaiPada` saat transisi ke Disalurkan.
+   * Isian kosong/tidak sah dihentikan di sini dengan pesan di kotak galat.
+   */
+  const ambilTanggalCair = (): number | null => {
+    const ms = tanggalCairUntukServer(tanggalCair, row.didanaiPada);
+    if (ms === null) {
+      const pesan = "Tanggal pencairan wajib diisi dengan tanggal yang valid.";
+      setError(pesan);
+      // Di tab Perjanjian kotak galat tidak sedang tampil; toast menjaga pesan
+      // tetap terbaca tanpa memindahkan admin dari tab yang sedang dibuka.
+      if (activeTab === "perjanjian") toast.error(pesan);
+      return null;
+    }
+    return ms;
   };
 
   const runPendana = async () => {
@@ -374,6 +421,8 @@ export function LoanReviewDialog({
       setError("Nominal yang disetujui harus rupiah bulat positif.");
       return;
     }
+    const tanggalCairMs = ambilTanggalCair();
+    if (tanggalCairMs === null) return;
     const sudahDisetujui = row.status === "disetujui";
     setBusy(pendanaUserId === null ? "pendana-sekarang" : `pendana-${pendanaUserId}`);
     setError(null);
@@ -384,19 +433,23 @@ export function LoanReviewDialog({
         ...(pokokBaru !== null && pokokBaru !== row.pokokPinjaman
           ? { pokokDisetujui: pokokBaru }
           : {}),
-        ...(sudahDisetujui ? { cairkanSekarang: true } : {}),
+        // `tanggalCair` hanya dipakai server bersama `cairkanSekarang`; jalur
+        // pra-persetujuan mengirimnya lewat `fund` di bawah.
+        ...(sudahDisetujui
+          ? { cairkanSekarang: true, tanggalCair: tanggalCairMs }
+          : {}),
       });
       if (!sudahDisetujui) {
         // Tahap sebelum persetujuan: setujui + salurkan lewat jalur yang sama
         // dengan tombol "Setujui Pengajuan", supaya perjanjian, jadwal angsuran,
         // notifikasi WhatsApp, dan rincian resmi tetap tercatat.
-        await fund({ loanId: row._id });
+        await fund({ loanId: row._id, tanggalCair: tanggalCairMs });
         toast.success(
-          "Pengajuan disetujui, pendana tercatat, dan dana ditandai tersalurkan. Rincian pinjaman dikirim otomatis ke peminjam.",
+          `Pengajuan disetujui, pendana tercatat, dan dana ditandai tersalurkan per ${formatDate(tanggalCairMs)}. Rincian pinjaman dikirim otomatis ke peminjam.`,
         );
       } else if (hasil.dicairkan) {
         toast.success(
-          "Pendana tercatat dan dana ditandai tersalurkan. Rincian pinjaman dikirim otomatis ke peminjam.",
+          `Pendana tercatat dan dana ditandai tersalurkan per ${formatDate(tanggalCairMs)}. Rincian pinjaman dikirim otomatis ke peminjam.`,
         );
       } else if (hasil.perubahan.length === 0) {
         toast.success("Pendana tidak berubah; dana belum ditandai tersalurkan.");
@@ -408,6 +461,37 @@ export function LoanReviewDialog({
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal menyalurkan dana.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  /**
+   * Simpan koreksi tanggal pencairan untuk pinjaman berstatus Disalurkan.
+   *
+   * Server menyusun ulang jadwal angsuran dari tanggal baru dan menolak bila
+   * sudah ada angsuran dibayar/sebagian, alokasi dana aktif, atau jadwal
+   * perpanjangan. Galat server sengaja dibiarkan tampil di kotak galat dialog
+   * (`error`) agar sebab dan langkah pemulihannya terbaca.
+   */
+  const simpanKoreksiTanggalCair = async () => {
+    const tanggalCairMs = ambilTanggalCair();
+    if (tanggalCairMs === null) return;
+    setBusy("tanggal-cair");
+    setError(null);
+    try {
+      const hasil = await aturTanggalCair({
+        loanId: row._id,
+        tanggalCair: tanggalCairMs,
+      });
+      toast.success(
+        `Tanggal pencairan disimpan: ${formatDate(hasil.didanaiPada)}. ${hasil.jumlahAngsuran} angsuran disusun ulang mengikuti tanggal baru.`,
+      );
+      onClose();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Gagal menyimpan tanggal pencairan.",
+      );
     } finally {
       setBusy(null);
     }
@@ -528,14 +612,36 @@ export function LoanReviewDialog({
         sudahLunas={row.status === "lunas"}
         setujuTerkunci={bolehSetujui ? undefined : terkunciTeks}
         waTerkunci={bolehKirimWa ? undefined : waTerkunciTeks}
+        // Isian tanggal hanya untuk aksi yang bisa menuju Disalurkan. Status
+        // lunas/dibatalkan tidak punya tombol itu, jadi tidak perlu isian.
+        tanggalCair={bolehSetujui ? tanggalCair : undefined}
+        onUbahTanggalCair={bolehSetujui ? setTanggalCair : undefined}
+        tanggalCairMaks={tanggalHariIni}
+        tanggalCairNonaktif={busy !== null}
         onSetujui={() => {
           if (perluPendana) {
             arahkanPilihPendana();
             return;
           }
+          const tanggalCairMs = ambilTanggalCair();
+          if (tanggalCairMs === null) return;
+          const pesanSukses = `Perubahan status internal tersimpan pada ledger. Tanggal pencairan: ${formatDate(tanggalCairMs)}.`;
           void (row.status === "disetujui"
-            ? run("setuju", () => fund({ loanId: row._id }))
-            : run("setuju", () => ubahStatus({ loanId: row._id, status: "didanai" })));
+            ? run(
+                "setuju",
+                () => fund({ loanId: row._id, tanggalCair: tanggalCairMs }),
+                pesanSukses,
+              )
+            : run(
+                "setuju",
+                () =>
+                  ubahStatus({
+                    loanId: row._id,
+                    status: "didanai",
+                    tanggalCair: tanggalCairMs,
+                  }),
+                pesanSukses,
+              ));
         }}
         onTolak={() => void run("tolak", () => ubahStatus({ loanId: row._id, status: "ditolak" }))}
         onKirimWa={() =>
@@ -561,6 +667,22 @@ export function LoanReviewDialog({
         >
           {error}
         </p>
+      )}
+
+      {/* Koreksi tanggal pencairan untuk pinjaman yang sudah berjalan. Hanya
+          status Disalurkan yang punya tanggal acuan aktif; status lunas tidak
+          menampilkan isian tanggal apa pun. Galat server (mis. sudah ada
+          angsuran dibayar) tampil di kotak galat di atas. */}
+      {row.status === "didanai" && (
+        <PanelTanggalPencairan
+          nilai={tanggalCair}
+          onUbah={setTanggalCair}
+          onSimpan={() => void simpanKoreksiTanggalCair()}
+          sibuk={busy !== null}
+          sedangMenyimpan={busy === "tanggal-cair"}
+          hariIni={tanggalHariIni}
+          tanggalTersimpan={didanaiPadaSah(row.didanaiPada)}
+        />
       )}
 
       {/* Dokumen rincian untuk peminjam. Terpisah dari tombol keputusan karena
@@ -845,6 +967,22 @@ export function LoanReviewDialog({
               >
                 {error}
               </p>
+            )}
+
+            {/* Satu-klik pendana & "Salurkan dana" di kartu ini memakai tanggal
+                yang sama dengan kotak Aksi admin; isiannya ditampilkan di sini
+                supaya tanggal terlihat sebelum admin memilih pendana. */}
+            {bisaSalurkan && (
+              <div className="mt-3">
+                <BidangTanggalPencairan
+                  id="tanggal-pencairan-salurkan"
+                  nilai={tanggalCair}
+                  onUbah={setTanggalCair}
+                  maks={tanggalHariIni}
+                  disabled={busy !== null}
+                  keterangan="Dipakai saat pendana dipilih dan dana ditandai tersalurkan. Jadwal angsuran dan jatuh tempo mengikuti tanggal ini."
+                />
+              </div>
             )}
 
             {bisaSalurkan && (
@@ -1246,7 +1384,10 @@ export function LoanReviewDialog({
               </Button>
             )}
 
-            {row.status !== "didanai" && (
+            {/* Tombol footer hanya untuk baris yang memang masih menuju
+                Disalurkan (tahap tinjauan, termasuk `disetujui` warisan).
+                Baris yang ditolak/dibatalkan tidak ditawari pencairan di sini. */}
+            {diTahapTinjauan(row.status) && (
               <Button
                 disabled={busy !== null}
                 onClick={() => {
@@ -1254,7 +1395,13 @@ export function LoanReviewDialog({
                     arahkanPilihPendana();
                     return;
                   }
-                  void run("fund", () => fund({ loanId: row._id }));
+                  const tanggalCairMs = ambilTanggalCair();
+                  if (tanggalCairMs === null) return;
+                  void run(
+                    "fund",
+                    () => fund({ loanId: row._id, tanggalCair: tanggalCairMs }),
+                    `Dana ditandai tersalurkan per ${formatDate(tanggalCairMs)}.`,
+                  );
                 }}
                 className={`rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 ${MICRO_TOMBOL}`}
               >

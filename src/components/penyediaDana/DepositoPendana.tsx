@@ -2,18 +2,22 @@
  * Panel "Deposito pendana & proyeksi imbal" di ruang penyedia dana.
  *
  * Kenapa ada: setoran ber-tenor dicatat mesin deposito (pokok dikunci, imbal
- * dihitung dari tarif tenor), sedangkan kartu "Dana tersalurkan (pinjaman +
- * gadai)" di ruang ini hanya menghitung pinjaman/gadai. Tanpa panel ini,
- * penyedia dana yang baru menyetor Rp2.000.000 melihat "Dana tersalurkan Rp0"
- * dan tidak pernah melihat proyeksi imbal setorannya setelah dialog ditutup.
+ * dihitung dari tarif tenor dan hari alokasi), sedangkan ringkasan pinjaman di
+ * ruang ini hanya menghitung pinjaman/gadai. Tanpa panel ini, penyedia dana
+ * yang baru menyetor Rp2.000.000 tidak melihat pokok, hari alokasi, dan
+ * proyeksi imbal setorannya setelah dialog ditutup.
  *
  * Batas yang dijaga:
  *  - angka proyeksi dihitung SERVER (`alokasiDana.depositoSaya`) dengan fungsi
  *    mesin deposito yang sama dengan pembayaran imbal, bukan dihitung ulang di
  *    peramban;
- *  - deposito TIDAK dihitung sebagai "dana tersalurkan ke peminjam"; itu
- *    definisi pinjaman/gadai, jadi panel ini berdiri terpisah dan menyebut
- *    batasnya;
+ *  - "Uang masuk dari pendana" adalah SEMUA setoran terverifikasi yang sudah
+ *    masuk, termasuk setoran lama tanpa tenor; deposito berjalan adalah pokok
+ *    yang terkunci sampai jatuh tempo dan belum dialokasikan ke pinjaman
+ *    peminjam;
+ *  - hari alokasi tiap setoran ditampilkan apa adanya dari server (tanggal
+ *    yang ditetapkan admin, atau waktu kredit bila belum diatur) dan menjadi
+ *    dasar jatuh tempo: hari alokasi + tenor x 30 hari;
  *  - proyeksi selalu berlabel "bukan jaminan".
  */
 import { CalendarClock, Coins } from "lucide-react";
@@ -33,6 +37,9 @@ export type BarisDepositoPendana = {
   adalahDeposito: boolean;
   tahap: "menunggu" | "berjalan" | "selesai" | "ditolak" | null;
   berjalan: boolean;
+  /** Hari alokasi yang ditetapkan admin; null = memakai tanggal kredit. */
+  tanggalAlokasi: number | null;
+  /** Tanggal mulai berjalan yang dipakai server: hari alokasi bila ada. */
   mulaiPada: number | null;
   sisaHari: number;
   proyeksiImbal: number;
@@ -42,6 +49,14 @@ export type BarisDepositoPendana = {
 };
 
 export type RingkasanDepositoPendana = {
+  /** Semua setoran terverifikasi yang sudah masuk, termasuk tanpa tenor. */
+  totalUangMasuk: number;
+  /** Bagian uang masuk yang berupa deposito ber-tenor. */
+  totalUangMasukDeposito: number;
+  jumlahUangMasuk: number;
+  /** Setoran yang sudah diklaim tetapi belum dicocokkan admin. */
+  setoranMenunggu: number;
+  nominalMenunggu: number;
   jumlahAktif: number;
   pokokBerjalan: number;
   proyeksiImbal: number;
@@ -130,6 +145,14 @@ export function DepositoPendana({
           0,
           Math.ceil((r.jatuhTempoTerdekat - data.sekarang) / SATU_HARI_MS),
         );
+  const catatanUangMasuk =
+    r.jumlahUangMasuk === 0
+      ? "belum ada setoran terverifikasi yang masuk"
+      : `${r.jumlahUangMasuk} setoran terverifikasi sudah masuk${
+          r.totalUangMasukDeposito > 0
+            ? `; ${formatRupiah(r.totalUangMasukDeposito)} di antaranya deposito ber-tenor`
+            : ""
+        }`;
 
   return (
     <section
@@ -151,48 +174,66 @@ export function DepositoPendana({
         </p>
       </div>
 
-      {r.jumlahAktif === 0 ? (
+      <dl className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <KartuAngka
+          judul="Uang masuk dari pendana"
+          nilai={formatRupiah(r.totalUangMasuk)}
+          catatan={catatanUangMasuk}
+          kelas="border-emerald-200 bg-emerald-50/50 text-emerald-800 sm:col-span-2 lg:col-span-4"
+        />
+        {r.jumlahAktif > 0 && (
+          <>
+            <KartuAngka
+              judul="Pokok deposito berjalan"
+              nilai={formatRupiah(r.pokokBerjalan)}
+              catatan="dana yang sedang dikunci sampai jatuh tempo"
+              kelas="border-emerald-200 bg-emerald-50/50 text-emerald-800"
+            />
+            <KartuAngka
+              judul="Proyeksi imbal"
+              nilai={formatRupiah(r.proyeksiImbal)}
+              catatan="sisa hak imbal yang belum dibayar; perkiraan, bukan jaminan"
+              kelas="border-amber-200 bg-amber-50/60 text-amber-800"
+            />
+            <KartuAngka
+              judul="Jatuh tempo terdekat"
+              nilai={
+                r.jatuhTempoTerdekat === null
+                  ? "-"
+                  : tanggalRingkas(r.jatuhTempoTerdekat)
+              }
+              catatan={
+                sisaHariTerdekat === null
+                  ? "belum ada jatuh tempo"
+                  : sisaHariTerdekat === 0
+                    ? "jatuh tempo hari ini"
+                    : `${sisaHariTerdekat} hari lagi`
+              }
+              kelas="border-slate-200 bg-white text-navy"
+            />
+            <KartuAngka
+              judul="Total diterima saat jatuh tempo"
+              nilai={formatRupiah(r.totalDiterima)}
+              catatan="pokok + sisa imbal yang belum dibayar"
+              kelas="border-slate-200 bg-white text-navy"
+            />
+          </>
+        )}
+      </dl>
+
+      {r.jumlahAktif === 0 && (
         <p className="mt-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600">
           Belum ada deposito yang sedang berjalan. Setoran yang masih menunggu
           verifikasi atau sudah selesai tetap tampil di daftar bawah.
         </p>
-      ) : (
-        <dl className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          <KartuAngka
-            judul="Pokok deposito berjalan"
-            nilai={formatRupiah(r.pokokBerjalan)}
-            catatan="dana yang sedang dikunci sampai jatuh tempo"
-            kelas="border-emerald-200 bg-emerald-50/50 text-emerald-800"
-          />
-          <KartuAngka
-            judul="Proyeksi imbal"
-            nilai={formatRupiah(r.proyeksiImbal)}
-            catatan="sisa hak imbal yang belum dibayar; perkiraan, bukan jaminan"
-            kelas="border-amber-200 bg-amber-50/60 text-amber-800"
-          />
-          <KartuAngka
-            judul="Jatuh tempo terdekat"
-            nilai={
-              r.jatuhTempoTerdekat === null
-                ? "-"
-                : tanggalRingkas(r.jatuhTempoTerdekat)
-            }
-            catatan={
-              sisaHariTerdekat === null
-                ? "belum ada jatuh tempo"
-                : sisaHariTerdekat === 0
-                  ? "jatuh tempo hari ini"
-                  : `${sisaHariTerdekat} hari lagi`
-            }
-            kelas="border-slate-200 bg-white text-navy"
-          />
-          <KartuAngka
-            judul="Total diterima saat jatuh tempo"
-            nilai={formatRupiah(r.totalDiterima)}
-            catatan="pokok + sisa imbal yang belum dibayar"
-            kelas="border-slate-200 bg-white text-navy"
-          />
-        </dl>
+      )}
+
+      {r.setoranMenunggu > 0 && (
+        <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50/60 px-3 py-2 text-xs leading-5 text-amber-950">
+          {r.setoranMenunggu} setoran menunggu verifikasi (
+          {formatRupiah(r.nominalMenunggu)}) belum dihitung sebagai uang masuk
+          sampai admin mencocokkan mutasi.
+        </p>
       )}
 
       <ul className="mt-3 divide-y divide-slate-200 border-t border-slate-200">
@@ -201,6 +242,9 @@ export function DepositoPendana({
             b.tahap === null
               ? null
               : (LABEL_TAHAP[b.tahap] ?? null);
+          // Hari alokasi diutamakan dari tanggal yang ditetapkan admin; bila
+          // belum diatur, server mengisi `mulaiPada` dari waktu kredit.
+          const hariAlokasi = b.tanggalAlokasi ?? b.mulaiPada;
           return (
             <li
               key={b._id}
@@ -221,8 +265,8 @@ export function DepositoPendana({
                 </p>
                 <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] leading-5 text-slate-600">
                   <CalendarClock className="size-3 shrink-0" aria-hidden="true" />
-                  {b.mulaiPada !== null && (
-                    <span>Mulai {tanggalRingkas(b.mulaiPada)}</span>
+                  {hariAlokasi !== null && (
+                    <span>Hari alokasi {tanggalRingkas(hariAlokasi)}</span>
                   )}
                   <span>
                     Jatuh tempo {tanggalRingkas(b.jatuhTempo)}
@@ -263,8 +307,10 @@ export function DepositoPendana({
       <p className="mt-2 max-w-3xl text-xs leading-5 text-muted-foreground">
         Proyeksi imbal memakai tarif tenor yang tersimpan saat setoran dan
         mengikuti jadwal mesin deposito. Angka ini proyeksi, bukan jaminan.
-        Deposito berjalan dihitung terpisah dari &quot;Dana tersalurkan (pinjaman
-        + gadai)&quot; karena dananya belum dialokasikan ke pinjaman peminjam.
+        Hari alokasi adalah tanggal mulai berjalan yang ditetapkan admin;
+        jatuh tempo dihitung dari hari alokasi ditambah tenor × 30 hari.
+        Deposito berjalan adalah pokok yang terkunci sampai jatuh tempo dan
+        belum dialokasikan ke pinjaman peminjam.
       </p>
     </section>
   );

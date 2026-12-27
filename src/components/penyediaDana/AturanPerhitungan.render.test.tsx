@@ -8,6 +8,9 @@
  * 2. rincian tenor nasabah (7/14/28) tidak lagi muncul di panel pendana;
  * 3. istilah, dasar biaya platform, dan penyangkalan risiko tetap terbaca;
  * 4. klaim yang tidak bisa dibuktikan tidak kembali.
+ * 5. peran "pendana" menjelaskan uang masuk, hari alokasi, dan proyeksi imbal
+ *    tanpa menyebut "Dana tersalurkan"; peran "pengelola" (bawaan) tetap
+ *    memakai tujuh judul lama.
  */
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -160,6 +163,45 @@ tidakAda(html, "pasti untung", "tidak ada klaim keuntungan pasti");
   );
   tidakAda(lain, "pengaturan biaya lama", "tidak ada rujukan ke tarif lama");
   bersih(lain, "markup panel aturan");
+}
+
+// ===== Peran pendana: uang masuk, hari alokasi, proyeksi imbal =====
+{
+  const pendana = renderToStaticMarkup(
+    <AturanPerhitungan peran="pendana" bukaAwal={SEMUA} />,
+  );
+  ok(
+    (pendana.match(/data-slot="accordion-item"/g) ?? []).length === 7,
+    "peran pendana tetap punya tujuh aturan",
+  );
+  ada(
+    pendana,
+    "Uang masuk dari pendana dan proyeksi imbal",
+    "aturan keempat pendana berjudul uang masuk dan proyeksi imbal",
+  );
+  ada(pendana, "semua setoran yang sudah terverifikasi", "uang masuk adalah setoran terverifikasi");
+  ada(pendana, "Hari alokasi", "hari alokasi dijelaskan untuk pendana");
+  ada(
+    pendana,
+    "ditambah tenor × 30 hari",
+    "jatuh tempo dihitung dari hari alokasi ditambah tenor 30 hari",
+  );
+  ada(pendana, "perkiraan, bukan jaminan", "proyeksi imbal diberi batas bukan jaminan");
+  ada(pendana, "Proyeksi imbal pinjaman", "proyeksi imbal pinjaman dibedakan dari nisbah syariah");
+  tidakAda(
+    pendana,
+    "Dana tersalurkan",
+    "istilah Dana tersalurkan tidak dipakai pada panel aturan pendana",
+  );
+  {
+    const kalimat = pendana.split(/[.!?]/).filter((s) => s.includes("jaminan"));
+    ok(kalimat.length > 0, "kata jaminan tetap dipakai untuk menyangkal pada peran pendana");
+    ok(
+      kalimat.every((s) => s.includes("bukan jaminan") || s.includes("tidak dijamin")),
+      'kata "jaminan" pada peran pendana hanya muncul dalam bentuk penyangkalan',
+    );
+  }
+  bersih(pendana, "markup panel aturan untuk pendana");
 }
 
 console.log(`AturanPerhitungan.render.test: ${passed} lulus, ${failed} gagal`);

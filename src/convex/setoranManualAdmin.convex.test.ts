@@ -21,6 +21,9 @@ import { api } from "./_generated/api";
 import schema from "./schema";
 import { modules } from "./test.setup";
 import { siapkanPengguna } from "./test.helpers";
+import { awalHariWIB } from "../lib/waktu";
+
+const SEHARI = 24 * 60 * 60 * 1000;
 
 function dasar(overrides: Record<string, unknown> = {}) {
   return {
@@ -140,6 +143,72 @@ describe("catatSetoranManual", () => {
 
     const dompet = await dana.sesi.query(api.alokasiDana.myWallet, {});
     expect(dompet.saldo).toBe(5_000_000);
+  });
+
+  it("admin menentukan hari alokasi: jatuh tempo dihitung dari tanggal itu, bukan waktu pencatatan", async () => {
+    const t = convexTest(schema, modules);
+    const admin = await siapkanPengguna(t, "Admin Alokasi", {
+      email: "admin-alokasi@pindai.test",
+      role: "admin",
+    });
+    const dana = await siapkanPengguna(t, "Pendana Alokasi", {
+      email: "pendana-alokasi@pindai.test",
+      role: "dana",
+    });
+    const hariAlokasi = awalHariWIB(Date.now() - 5 * SEHARI);
+    const sebelum = Date.now();
+
+    const hasil = await admin.sesi.mutation(api.alokasiDana.catatSetoranManual, {
+      danaId: dana.userId,
+      ...dasar({
+        referensiMutasi: "MUTASI-ALOKASI-001",
+        tanggalAlokasi: hariAlokasi,
+      }),
+    });
+    const deposit = await t.run((ctx) => ctx.db.get(hasil.depositId));
+    expect(deposit?.tanggalAlokasi).toBe(hariAlokasi);
+    // Jatuh tempo mengikuti hari alokasi, bukan waktu baris dikreditkan.
+    expect(deposit?.jatuhTempo).toBe(hariAlokasi + 30 * SEHARI);
+    expect(deposit?.dikreditkanPada).toBeGreaterThanOrEqual(sebelum);
+
+    // Proyeksi dan sisa hari ikut bergeser karena 5 hari sudah berjalan.
+    const posisi = await dana.sesi.query(api.alokasiDana.depositoSaya, {});
+    expect(posisi.baris[0].mulaiPada).toBe(hariAlokasi);
+    expect(posisi.baris[0].tanggalAlokasi).toBe(hariAlokasi);
+    expect(posisi.baris[0].jatuhTempo).toBe(hariAlokasi + 30 * SEHARI);
+    expect(posisi.baris[0].sisaHari).toBeLessThanOrEqual(25);
+    expect(posisi.ringkasan.proyeksiImbal).toBe(470_000);
+
+    // Pemilik boleh menetapkan hari alokasi yang lebih awal daripada tanggal
+    // pencatatan: yang penting hari alokasi bukan tanggal di masa depan.
+    const lebihAwal = awalHariWIB(Date.now() - 3 * SEHARI);
+    const hasilLebihAwal = await admin.sesi.mutation(
+      api.alokasiDana.catatSetoranManual,
+      {
+        danaId: dana.userId,
+        ...dasar({
+          referensiMutasi: "MUTASI-ALOKASI-002",
+          tanggalTransfer: Date.now() - 60_000,
+          tanggalAlokasi: lebihAwal,
+        }),
+      },
+    );
+    const depositLebihAwal = await t.run((ctx) =>
+      ctx.db.get(hasilLebihAwal.depositId),
+    );
+    expect(depositLebihAwal?.tanggalAlokasi).toBe(lebihAwal);
+    expect(depositLebihAwal?.jatuhTempo).toBe(lebihAwal + 30 * SEHARI);
+
+    // Menolak hari alokasi di masa depan.
+    await expect(
+      admin.sesi.mutation(api.alokasiDana.catatSetoranManual, {
+        danaId: dana.userId,
+        ...dasar({
+          referensiMutasi: "MUTASI-ALOKASI-003",
+          tanggalAlokasi: Date.now() + 3 * SEHARI,
+        }),
+      }),
+    ).rejects.toThrow(/tidak boleh melewati hari ini/i);
   });
 
   it("menolak pemanggil yang bukan admin ber-TOTP", async () => {

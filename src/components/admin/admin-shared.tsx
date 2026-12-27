@@ -48,6 +48,13 @@ export type LoanRow = {
     | "dibatalkan"
     | "didanai"
     | "lunas";
+  /**
+   * Tanggal pencairan yang tercatat (epoch ms, tengah malam lokal dari input
+   * tanggal admin). Dipakai dialog review untuk mengisi awal tanggal
+   * pencairan dan untuk koreksi tanggal pinjaman berstatus Disalurkan.
+   * Opsional karena fixture uji lama belum memilikinya; `null` = belum tercatat.
+   */
+  didanaiPada?: number | null;
   catatanReview?: string;
   namaLengkap: string;
   namaBank: string | null;

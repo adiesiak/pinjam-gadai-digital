@@ -10,6 +10,7 @@
  *  - saat pengiriman berjalan, tombolnya terkunci dan katanya berubah, supaya
  *    satu laporan tidak terkirim dua kali karena klik berulang;
  *  - kegagalan server tampil apa adanya sebagai alert, bukan disamarkan;
+ *  - istilah "dana tersalurkan" tidak lagi muncul di permukaan pendana;
  *  - copy-nya bebas tanda pisah panjang (aturan copy UI proyek ini).
  */
 import { renderToStaticMarkup } from "react-dom/server";
@@ -27,6 +28,9 @@ function ok(syarat: boolean, label: string): void {
 }
 function ada(html: string, teks: string, label: string): void {
   ok(html.includes(teks), `${label} (memuat "${teks}")`);
+}
+function takAda(html: string, teks: string, label: string): void {
+  ok(!html.includes(teks), `${label} (tidak memuat "${teks}")`);
 }
 function bersih(html: string, label: string): void {
   ok(!html.includes("undefined"), `${label} tanpa "undefined"`);
@@ -93,6 +97,12 @@ ada(
   "seluruh pinjaman atas nama Anda",
   "isi laporan dijelaskan sebelum dikirim",
 );
+ada(
+  adaNomor,
+  "proyeksi imbal dari pinjaman berjalan",
+  "laporan menyebut proyeksi imbal, bukan dana tersalurkan",
+);
+takAda(adaNomor, "dana tersalurkan", "permukaan pendana tidak menyebut dana tersalurkan");
 bersih(adaNomor, "markup dengan nomor");
 
 // ===== Sedang menyimpan dan sedang mengirim =====
@@ -136,6 +146,17 @@ const gagal = tanpaKomentar(
 ada(gagal, 'role="alert"', "kegagalan diberitakan sebagai alert");
 ada(gagal, "Integrasi WhatsApp belum aktif", "pesan kegagalan tampil apa adanya");
 bersih(gagal, "markup kegagalan");
+
+// ===== Bahasa Inggris juga tidak memakai "funds disbursed" =====
+{
+  const inggris = tanpaKomentar(
+    renderToStaticMarkup(
+      <KontakLaporanWhatsapp {...dasar} nomor="628123456789" bahasa="en" />,
+    ),
+  );
+  ok(!inggris.toLowerCase().includes("funds disbursed"), "versi Inggris bebas funds disbursed");
+  ada(inggris, "projected returns from active loans", "versi Inggris menyebut projected returns");
+}
 
 // ===== Aturan copy: bebas tanda pisah panjang =====
 ok(!belum.includes("\u2014"), "kartu tanpa nomor bebas tanda pisah panjang");

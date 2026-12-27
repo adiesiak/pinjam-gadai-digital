@@ -92,6 +92,14 @@ describe("panel admin deposito", () => {
     const nomor = hasil.baris.map((b) => b.nomorReferensi);
     expect(nomor).toContain("DEP-BARU");
     expect(nomor).not.toContain("DEP-LAMA");
+
+    // Panel juga menyebut uang masuk dari pendana (semua setoran terverifikasi,
+    // termasuk setoran lama tanpa tenor), terpisah dari pokok yang terkunci.
+    expect(hasil.ringkasan.totalUangMasuk).toBe(1_500_000);
+    expect(hasil.ringkasan.jumlahUangMasuk).toBe(2);
+    const baru = hasil.baris.find((b) => b.nomorReferensi === "DEP-BARU");
+    expect(baru?.mulaiPada).toBeTypeOf("number");
+    expect(baru?.tanggalAlokasi).toBeNull();
   });
 
   it("menandai berjalan dan menghitung pokok terkunci", async () => {

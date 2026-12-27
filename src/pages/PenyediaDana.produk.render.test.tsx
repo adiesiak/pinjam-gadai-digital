@@ -73,6 +73,25 @@ cek(
   "estimasi konvensional dibedakan dari nisbah syariah",
 );
 
+// ===== Ringkasan pendana: uang masuk, proyeksi imbal, hari alokasi =====
+cek(
+  halaman.includes('label="Uang masuk dari pendana"') &&
+    halaman.includes('label="Proyeksi imbal pinjaman (perkiraan)"') &&
+    halaman.includes('label="Setoran menunggu verifikasi"'),
+  "ringkasan pendana berfokus uang masuk, proyeksi imbal, dan setoran menunggu",
+);
+cek(
+  halaman.includes("hari alokasi"),
+  "ringkasan pendana menyebut hari alokasi",
+);
+cek(
+  halaman.includes('label="Dana tersalurkan (pinjaman + gadai)"') &&
+    halaman.includes('label="Masih berjalan (pinjaman + gadai)"') &&
+    halaman.includes('label="Keuntungan dibukukan (pinjaman tunai)"') &&
+    halaman.includes('label="Estimasi keuntungan (perkiraan)"'),
+  "ringkasan pengelola (admin/pemantau) tetap memakai angka lama",
+);
+
 // ===== Kartu pilihan produk =====
 {
   const html = renderToStaticMarkup(

@@ -43,7 +43,7 @@ const TEKS = {
     kirim: "Kirim laporan ke WhatsApp",
     mengirim: "Mengirim laporan",
     catatanAda:
-      "Berisi seluruh pinjaman atas nama Anda: dana tersalurkan, keuntungan yang sudah dibukukan, dan perkiraan dari pinjaman berjalan. Unduh PDF tidak memerlukan nomor.",
+      "Berisi seluruh pinjaman atas nama Anda: pokok pinjaman berjalan dan lunas, keuntungan yang sudah dibukukan, dan proyeksi imbal dari pinjaman berjalan. Unduh PDF tidak memerlukan nomor.",
     catatanBelum:
       "Isi nomor lebih dulu untuk mengaktifkan tombol WhatsApp. Tombol Unduh PDF tetap bisa dipakai tanpa nomor.",
     kaki:
@@ -69,7 +69,7 @@ const TEKS = {
     kirim: "Send report to WhatsApp",
     mengirim: "Sending report",
     catatanAda:
-      "Contains every loan under your name: funds disbursed, booked profit, and estimates from active loans. Downloading the PDF does not require a number.",
+      "Contains every loan under your name: active and repaid loan principal, booked profit, and projected returns from active loans. Downloading the PDF does not require a number.",
     catatanBelum:
       "Add a number first to enable the WhatsApp button. The Download PDF button works without a number.",
     kaki:

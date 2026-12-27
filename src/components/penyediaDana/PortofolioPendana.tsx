@@ -62,19 +62,28 @@ export function PortofolioPendana({
         </p>
       </div>
 
-      {/* Dua angka yang menentukan: berapa dana yang bekerja, dan berapa hasilnya. */}
+      {/*
+       * Dua angka yang menentukan: pokok pinjaman yang bekerja dan hasilnya.
+       * Istilah "Dana tersalurkan" tidak dipakai di permukaan pendana karena
+       * setoran ber-tenor belum menjadi pinjaman peminjam; angka di sini
+       * khusus pinjaman tunai yang sudah dialokasikan (berjalan + lunas).
+       */}
       <div className="grid gap-3 px-4 py-3 sm:grid-cols-2">
         <div className={`${FOLIO.jalur} p-3`}>
           <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-slate-600">
             <Wallet className="size-3.5 shrink-0 text-emerald-700" aria-hidden />
-            {labelKolom("tersalurkan")}
+            Pokok pinjaman berjalan dan lunas
           </p>
           <p className="mt-1.5 text-lg font-bold tabular-nums leading-tight text-navy">
             {rupiah(r.totalDisalurkan)}
           </p>
           {/* Susunan angkanya, bukan angka kedua di sebelahnya: yang masih
-              berjalan adalah bagian dari dana tersalurkan. */}
-          <BilahDana tersalurkan={r.totalDisalurkan} berjalan={r.saldoBerjalan} />
+              berjalan adalah bagian dari pokok pinjaman. */}
+          <BilahDana
+            tersalurkan={r.totalDisalurkan}
+            berjalan={r.saldoBerjalan}
+            nama="pinjaman"
+          />
         </div>
 
         <div className={`${FOLIO.jalur} p-3`}>
@@ -226,7 +235,8 @@ export function PortofolioPendana({
         angka pendana lain tidak ditampilkan. {labelKolom("admin")} adalah porsi platform{" "}
         {PERSEN_PORSI_PLATFORM.toLocaleString("id-ID", { maximumFractionDigits: 2 })}% dari
         marjin pinjaman, bukan potongan atas pokok, dan cara hitungnya diuraikan di
-        bagian aturan perhitungan.
+        bagian aturan perhitungan. Hari alokasi dan proyeksi imbal deposito dibaca
+        di panel Deposito &amp; proyeksi imbal, terpisah dari pinjaman di sini.
       </p>
     </div>
   );

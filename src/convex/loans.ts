@@ -45,7 +45,8 @@ import {
   tarifBiayaDariAngka,
   validasiTenorHarian,
 } from "../lib/loan";
-import { kodeTanggalWIB } from "../lib/waktu";
+import { awalHariWIB, formatTanggalWIB, kodeTanggalWIB } from "../lib/waktu";
+import { jadwalAngsuranPinjaman } from "../lib/angsuran";
 import {
   assertSimulasiBulananValid,
   hitungSimulasiBulanan,
@@ -2007,6 +2008,41 @@ async function requireAdmin(ctx: MutationCtx) {
   return (await requireAdminSession(ctx)).userId;
 }
 
+/** Batas bawah wajar tanggal pencairan (1 Januari 2020 WIB). */
+const BATAS_BAWAH_TANGGAL_CAIR = Date.UTC(2019, 11, 31, 17, 0, 0);
+
+/**
+ * Validasi tanggal pencairan yang ditetapkan admin.
+ *
+ * Tanggal pencairan adalah tanggal uang benar-benar diserahkan ke peminjam
+ * (tengah malam lokal dari input tanggal). Karena itu ia tidak boleh di masa
+ * depan dan tidak boleh mendahului tanggal pengajuan. Untuk baris warisan
+ * tanpa `diajukanPada`, batas bawahnya hanya lantai kewajaran: data lama
+ * kadang baru dicatat belakangan sehingga tanggal aslinya lebih awal.
+ */
+function pesanTanggalCairTidakValid(
+  loan: Doc<"loans">,
+  nilai: number,
+  sekarang: number,
+): string | null {
+  if (!Number.isSafeInteger(nilai) || nilai <= 0) {
+    return "Tanggal pencairan harus tanggal yang valid.";
+  }
+  if (nilai > sekarang + 5 * 60_000) {
+    return "Tanggal pencairan tidak boleh melewati hari ini.";
+  }
+  if (
+    loan.diajukanPada !== undefined &&
+    nilai < awalHariWIB(loan.diajukanPada)
+  ) {
+    return "Tanggal pencairan tidak boleh sebelum tanggal pengajuan.";
+  }
+  if (nilai < BATAS_BAWAH_TANGGAL_CAIR) {
+    return "Tanggal pencairan terlalu jauh di masa lalu.";
+  }
+  return null;
+}
+
 /**
  * Tolak pencairan pinjaman yang belum punya penyedia dana.
  *
@@ -2080,6 +2116,11 @@ async function setLoanStatus(
    * sehingga `requireAdmin(ctx)` tetap berlaku untuk manusia.
    */
   aktor?: { id: Id<"users">; label: string },
+  /**
+   * Tanggal pencairan pilihan admin (hanya berlaku saat status berpindah ke
+   * "didanai"). Kosong = memakai waktu sekarang, sama seperti perilaku lama.
+   */
+  tanggalCair?: number,
 ): Promise<{
   ok: true;
   status: LoanStatusValue;
@@ -2137,6 +2178,24 @@ async function setLoanStatus(
 
   const pokokDiajukan = loan.pokokDiajukan ?? loan.pokokPinjaman;
 
+  // Tanggal pencairan hanya bermakna saat transisi ke "didanai". Bila pinjaman
+  // sudah punya tanggal acuan, koreksi harus lewat `aturTanggalCair` supaya
+  // jadwal angsuran ikut disusun ulang — bukan diam-diam menggeser tanggal.
+  if (tanggalCair !== undefined) {
+    if (status !== "didanai") {
+      throw new Error(
+        "Tanggal pencairan hanya berlaku saat menandai dana tersalurkan.",
+      );
+    }
+    const pesan = pesanTanggalCairTidakValid(loan, tanggalCair, Date.now());
+    if (pesan !== null) throw new Error(pesan);
+    if (loan.didanaiPada !== undefined && loan.didanaiPada !== tanggalCair) {
+      throw new Error(
+        "Pinjaman ini sudah punya tanggal pencairan. Gunakan koreksi tanggal pencairan untuk mengubahnya.",
+      );
+    }
+  }
+
   // Nominal hanya boleh disesuaikan selama dana belum tersalurkan. Setelah itu
   // angka pokok sudah terpakai kontrak, jurnal, dan pencairan.
   let pokokPinjaman = loan.pokokPinjaman;
@@ -2174,10 +2233,11 @@ async function setLoanStatus(
     pokokPinjaman,
     // Tanggal acuan ditetapkan saat status berpindah ke "Disalurkan" — jalur
     // ini dan tombol "Tandai dana tersalurkan" (`danaiPinjaman`) menghasilkan
-    // catatan yang sama, sehingga jatuh tempo tidak pernah kosong. Nilai yang
-    // sudah ada tidak ditimpa (koreksi tidak boleh menggeser tanggal).
-    ...(status === "didanai" && loan.didanaiPada === undefined
-      ? { didanaiPada: Date.now() }
+    // catatan yang sama, sehingga jatuh tempo tidak pernah kosong. Admin boleh
+    // menentukan tanggalnya; bila tidak, dipakai waktu sekarang. Nilai yang
+    // sudah ada tidak ditimpa (koreksi lewat `aturTanggalCair`).
+    ...(status === "didanai"
+      ? { didanaiPada: tanggalCair ?? loan.didanaiPada ?? Date.now() }
       : {}),
     // Tanggal acuan lunas juga ditetapkan di sini. Tanpa itu, pinjaman yang
     // ditandai lunas lewat tombol admin tidak punya tanggal acuan, sehingga
@@ -2342,6 +2402,11 @@ export const ubahStatusPinjaman = mutation({
     /** Catatan opsional — boleh dikosongkan. */
     reason: v.optional(v.string()),
     pokokDisetujui: v.optional(v.number()),
+    /**
+     * Tanggal pencairan pilihan admin saat status berpindah ke "Disalurkan"
+     * (tengah malam lokal dari input tanggal). Kosong = waktu sekarang.
+     */
+    tanggalCair: v.optional(v.number()),
   },
   handler: (ctx, args) =>
     setLoanStatus(
@@ -2350,6 +2415,8 @@ export const ubahStatusPinjaman = mutation({
       keStatusTersimpan(args.status) as LoanStatusValue,
       args.reason,
       args.pokokDisetujui,
+      undefined,
+      args.tanggalCair,
     ),
 });
 
@@ -2462,6 +2529,7 @@ export async function catatSumberDanaPendana(
 export async function cairkanSetelahPendana(
   ctx: MutationCtx,
   loanId: Id<"loans">,
+  tanggalCair?: number,
 ): Promise<{ dicairkan: boolean }> {
   const loan = await ctx.db.get(loanId);
   if (loan === null || loan.status !== "disetujui") return { dicairkan: false };
@@ -2474,6 +2542,9 @@ export async function cairkanSetelahPendana(
     loanId,
     "didanai",
     "Pendana ditetapkan; perjanjian mengikuti persetujuan pengajuan peminjam.",
+    undefined,
+    undefined,
+    tanggalCair,
   );
   return { dicairkan: true };
 }
@@ -2489,10 +2560,14 @@ export async function cairkanSetelahPendana(
  * `disetujui`).
  */
 export const danaiPinjaman = mutation({
-  args: { loanId: v.id("loans") },
-  handler: async (ctx, { loanId }) => {
+  args: {
+    loanId: v.id("loans"),
+    /** Tanggal pencairan pilihan admin; kosong = waktu sekarang. */
+    tanggalCair: v.optional(v.number()),
+  },
+  handler: async (ctx, { loanId, tanggalCair }) => {
     const adminId = await requireAdmin(ctx);
-    return danaiPinjamanInti(ctx, loanId, adminId);
+    return danaiPinjamanInti(ctx, loanId, adminId, tanggalCair);
   },
 });
 
@@ -2513,6 +2588,7 @@ export async function danaiPinjamanInti(
   ctx: MutationCtx,
   loanId: Id<"loans">,
   adminId: Id<"users">,
+  tanggalCair?: number,
 ) {
     const loan = await ctx.db.get(loanId);
     if (loan === null) throw new Error("Aplikasi tidak ditemukan.");
@@ -2521,13 +2597,18 @@ export async function danaiPinjamanInti(
         "Hanya pinjaman yang masih berstatus Ditinjau dapat ditandai tersalurkan.",
       );
     }
+    const didanaiPada = tanggalCair ?? Date.now();
+    if (tanggalCair !== undefined) {
+      const pesan = pesanTanggalCairTidakValid(loan, tanggalCair, Date.now());
+      if (pesan !== null) throw new Error(pesan);
+    }
     await pastikanPunyaPendana(ctx, loan);
     // Pencairan manual juga mencatat perjanjian dari persetujuan pengajuan,
     // sehingga status perjanjian tidak bergantung pada tombol mana yang dipakai.
     await catatPersetujuanPerjanjianDariPengajuan(ctx, loan);
     await ctx.db.patch(loanId, {
       status: "didanai",
-      didanaiPada: Date.now(),
+      didanaiPada,
     });
     await catatSumberDanaPendana(ctx, loanId);
     const loanSetelah = await ctx.db.get(loanId);
@@ -2539,7 +2620,10 @@ export async function danaiPinjamanInti(
       admin?.email ?? admin?.name ?? "admin",
       "loan_didanai",
       loan.nomorReferensi,
-      `${loan.namaLengkap} — dana ditandai tersalurkan pada ledger internal`,
+      `${loan.namaLengkap} — dana ditandai tersalurkan pada ledger internal` +
+        (tanggalCair !== undefined
+          ? `, tanggal pencairan ${formatTanggalWIB(didanaiPada)}`
+          : ""),
     );
     // Jalur tombol ini menghasilkan catatan yang SAMA dengan `ubahStatusPinjaman`
     // (lihat catatan di sana), jadi kabar WhatsApp-nya juga harus sama: template
@@ -2556,6 +2640,140 @@ export async function danaiPinjamanInti(
     });
     return { ok: true };
 }
+
+/**
+ * Admin mengoreksi tanggal pencairan pinjaman yang SUDAH berjalan.
+ *
+ * Kenapa perlu jalur terpisah: `didanaiPada` adalah acuan jatuh tempo angsuran
+ * dan siklus pendana. Mengubahnya setelah ada pembayaran atau alokasi aktif
+ * berarti menggeser tagihan yang sudah dijanjikan, jadi pintu ini hanya dibuka
+ * selama pinjaman masih utuh: belum ada angsuran yang dibayar (termasuk sebagian
+ * atau menunggu verifikasi), belum ada alokasi dana aktif, tidak memakai jadwal
+ * restrukturisasi (`nextDueDate`), dan tidak ada bukti pembayaran yang sedang
+ * mengantri. Jadwal angsuran dibangun ulang dari tanggal baru dengan fungsi yang
+ * SAMA dengan pencairan (`lib/angsuran`), sehingga angka tagihan tetap konsisten
+ * dengan kontrak.
+ */
+export const aturTanggalCair = mutation({
+  args: {
+    loanId: v.id("loans"),
+    /** Tanggal pencairan baru; tengah malam lokal dari input tanggal. */
+    tanggalCair: v.number(),
+  },
+  handler: async (ctx, args) => {
+    const adminId = await requireAdmin(ctx);
+    await requireBukanPratinjau(ctx);
+
+    const loan = await ctx.db.get(args.loanId);
+    if (loan === null) throw new Error("Aplikasi tidak ditemukan.");
+    if (loan.status !== "didanai") {
+      throw new Error(
+        "Tanggal pencairan hanya dapat dikoreksi untuk pinjaman yang sudah berstatus Disalurkan.",
+      );
+    }
+    if (loan.didanaiPada === undefined) {
+      throw new Error("Pinjaman ini belum punya tanggal pencairan yang tercatat.");
+    }
+    if (loan.nextDueDate !== undefined) {
+      throw new Error(
+        "Pinjaman ini memakai jadwal perpanjangan/restrukturisasi; jatuh temponya tidak lagi mengikuti tanggal pencairan.",
+      );
+    }
+
+    const fundings = await ctx.db
+      .query("fundings")
+      .withIndex("by_loan", (q) => q.eq("loanId", args.loanId))
+      .collect();
+    if (fundings.some((row) => row.status === "dialokasikan")) {
+      throw new Error(
+        "Pinjaman ini punya alokasi dana aktif; tanggal pencairan tidak dapat diubah karena menentukan siklus pendana.",
+      );
+    }
+
+    const angsuran = await ctx.db
+      .query("angsuran")
+      .withIndex("by_loan", (q) => q.eq("loanId", args.loanId))
+      .collect();
+    const adaPembayaran = angsuran.some(
+      (row) =>
+        row.status !== "belum_dibayar" ||
+        (row.dibayarSebagian ?? 0) > 0 ||
+        row.dibayarPada !== undefined,
+    );
+    if (adaPembayaran) {
+      throw new Error(
+        "Sudah ada angsuran yang dibayar atau menunggu verifikasi; tanggal pencairan tidak dapat diubah lagi.",
+      );
+    }
+
+    const receipts = await ctx.db
+      .query("manualPaymentReceipts")
+      .withIndex("by_loan", (q) => q.eq("loanId", args.loanId))
+      .collect();
+    if (
+      receipts.some(
+        (row) =>
+          row.status === "menunggu_pencocokan" || row.status === "dicocokkan",
+      )
+    ) {
+      throw new Error(
+        "Ada bukti pembayaran yang mengantri untuk pinjaman ini; selesaikan dulu sebelum mengubah tanggal pencairan.",
+      );
+    }
+
+    const sekarang = Date.now();
+    const pesan = pesanTanggalCairTidakValid(loan, args.tanggalCair, sekarang);
+    if (pesan !== null) throw new Error(pesan);
+
+    if (args.tanggalCair === loan.didanaiPada) {
+      return {
+        ok: true as const,
+        didanaiPada: loan.didanaiPada,
+        jumlahAngsuran: angsuran.length,
+      };
+    }
+
+    const loanBaru = { ...loan, didanaiPada: args.tanggalCair };
+    const jadwal = jadwalAngsuranPinjaman(loanBaru);
+    // Baris lama dihapus lalu diganti: belum ada pembayaran yang menempel, jadi
+    // tidak ada riwayat yang hilang. Nomor angsuran tetap 1..n.
+    for (const row of angsuran) {
+      await ctx.db.delete(row._id);
+    }
+    for (const baris of jadwal) {
+      await ctx.db.insert("angsuran", {
+        userId: loan.userId,
+        loanId: loan._id,
+        nomor: baris.nomor,
+        jatuhTempoPada: baris.jatuhTempoPada,
+        pokok: baris.pokok,
+        bunga: baris.bunga,
+        biayaAdmin: baris.biayaAdmin,
+        total: baris.total,
+        status: "belum_dibayar",
+      });
+    }
+    await ctx.db.patch(args.loanId, { didanaiPada: args.tanggalCair });
+
+    const admin = await ctx.db.get(adminId);
+    await audit(
+      ctx,
+      adminId,
+      admin?.email ?? admin?.name ?? "admin",
+      "loan_tanggal_cair_diubah",
+      loan.nomorReferensi,
+      `${loan.namaLengkap} — tanggal pencairan ${formatTanggalWIB(loan.didanaiPada)} → ` +
+        `${formatTanggalWIB(args.tanggalCair)}. ${jadwal.length} angsuran disusun ulang; ` +
+        `jatuh tempo pertama ${formatTanggalWIB(jadwal[0]!.jatuhTempoPada)}.`,
+    );
+
+    return {
+      ok: true as const,
+      didanaiPada: args.tanggalCair,
+      jumlahAngsuran: jadwal.length,
+    };
+  },
+});
 
 async function setPawnStatus(
   ctx: MutationCtx,

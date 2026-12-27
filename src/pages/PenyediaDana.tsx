@@ -2248,6 +2248,29 @@ function IsiRuang() {
       0,
     ),
   };
+  /**
+   * Ringkasan deposito untuk pendana: uang masuk (setoran terverifikasi),
+   * pokok yang terkunci, proyeksi imbal, dan setoran yang menunggu verifikasi.
+   * Query-nya terpisah dari rekap pinjaman; selama belum tiba, angka turunannya
+   * ditampilkan sebagai "Memuat..." alih-alih Rp0 yang menyesatkan.
+   */
+  const ringkasanDeposito = depositoSaya?.ringkasan;
+  /**
+   * Hari alokasi milik deposito yang jatuh temponya paling dekat, supaya
+   * ringkasan atas bisa menyebut hari alokasi dan jatuh tempo sekaligus.
+   * `mulaiPada` server sudah memakai `tanggalAlokasi` bila admin mengaturnya.
+   */
+  const jatuhTempoTerdekatDeposito = ringkasanDeposito?.jatuhTempoTerdekat ?? null;
+  const barisDepositoTerdekat =
+    jatuhTempoTerdekatDeposito === null
+      ? undefined
+      : (depositoSaya?.baris ?? []).find(
+          (b) => b.berjalan && b.jatuhTempo === jatuhTempoTerdekatDeposito,
+        );
+  const hariAlokasiTerdekat =
+    barisDepositoTerdekat === undefined
+      ? null
+      : (barisDepositoTerdekat.tanggalAlokasi ?? barisDepositoTerdekat.mulaiPada);
 
   /**
    * Indeks jangkar disusun dari bagian yang PASTI dirender. Sebelumnya
@@ -2365,11 +2388,11 @@ function IsiRuang() {
                 )}
               </div>
               <h1 className="mt-4 text-3xl font-semibold tracking-tight text-navy sm:text-4xl">
-                {isPendana ? "Portofolio Pendanaan Anda" : "Ringkasan Pendanaan"}
+                {isPendana ? "Uang Masuk & Proyeksi Imbal Anda" : "Ringkasan Pendanaan"}
               </h1>
               <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-600">
                 {isPendana
-                  ? "Halaman ini melacak dana yang Anda tempatkan: berapa yang sudah tersalurkan, berapa yang masih berjalan, dan berapa imbal hasil yang sudah dibukukan maupun yang masih perkiraan."
+                  ? "Halaman ini merangkum uang yang sudah masuk dari Anda, proyeksi imbal deposito dan pinjaman, serta hari alokasi dan jatuh tempo tiap setoran. Imbal yang sudah dibayar atau dibukukan dipisahkan dari angka perkiraan yang bukan jaminan."
                   : role === "admin"
                     ? "Halaman ini memantau posisi dana seluruh pendana: berapa yang sudah tersalurkan, berapa yang masih berjalan, dan berapa keuntungan yang sudah dibukukan maupun yang masih perkiraan."
                     : "Halaman ini menampilkan posisi dana yang dapat Anda pantau: berapa yang sudah tersalurkan, berapa yang masih berjalan, dan berapa keuntungan yang sudah dibukukan maupun yang masih perkiraan."}
@@ -2448,108 +2471,188 @@ function IsiRuang() {
               {/* Angka pokok ruang ini diletakkan di dalam panel judul supaya
                   tidak perlu digulir, dan dipisah garis rambut tipis agar tetap
                   terbaca sebagai empat angka yang setara. */}
-              {/* Empat angka pokok pendana. Dua yang pertama adalah posisi dana,
-                  dua berikutnya adalah hasil: satu sudah dibukukan, satu masih
-                  perkiraan. Warnanya memisahkan dua makna terakhir itu. */}
               {/*
-               * Satu angka pokok berdiri sebagai lembar bertepi kuningan, tiga
-               * angka pendukungnya duduk di daftar bergaris di sebelahnya.
-               * Sebelumnya keempatnya kartu yang sama besar, sehingga angka yang
-               * paling menentukan terbaca setara dengan perkiraan.
+               * Dua pembaca, dua bentuk ringkasan.
+               *
+               * Pendana membaca uang yang sudah masuk dari dirinya sebagai
+               * angka utama: setoran terverifikasi yang sudah masuk, bukan
+               * pokok pinjaman yang tersalurkan. Setoran ber-tenor belum
+               * menjadi pinjaman peminjam, jadi "Dana tersalurkan" tidak
+               * menjawab pertanyaan pendana. Baris pendukungnya adalah
+               * deposito berjalan (pokok terkunci), proyeksi imbal deposito
+               * dan pinjaman (perkiraan, bukan jaminan), imbal yang sudah
+               * dibayar atau dibukukan, setoran yang menunggu verifikasi, dan
+               * nisbah syariah.
+               *
+               * Admin dan pemantau tetap melihat blok lama apa adanya: mereka
+               * memantau seluruh pinjaman dan gadai, jadi angka penyaluran dan
+               * pokok berjalan masih relevan.
                */}
-              <div className="mt-5 grid items-start gap-5 lg:grid-cols-[22rem_minmax(0,1fr)]">
-                <KartuRingkasan
-                  label="Dana tersalurkan (pinjaman + gadai)"
-                  nilai={rupiah(angkaPortofolio.danaTersalurkan)}
-                  detail={
-                    isPendana
-                      ? "pokok pinjaman dan gadai yang tercatat atas nama Anda"
-                      : "pokok pinjaman dan gadai semua pendana"
-                  }
-                  icon={<HandCoins className="size-4" />}
-                  aksen="tersalurkan"
-                />
-                <dl className={`${FOLIO.jalur} px-4 py-1.5`}>
-                  <BarisAngka
-                    label="Masih berjalan (pinjaman + gadai)"
-                    nilai={rupiah(angkaPortofolio.saldoBerjalan)}
-                    detail="pokok pinjaman dan sisa pokok gadai yang belum kembali"
-                    tanda="berjalan"
-                    catatanRisiko="Dana ini belum kembali dan dapat terlambat atau tidak kembali."
+              {isPendana ? (
+                <div className="mt-5 grid items-start gap-5 lg:grid-cols-[22rem_minmax(0,1fr)]">
+                  <KartuRingkasan
+                    label="Uang masuk dari pendana"
+                    nilai={
+                      ringkasanDeposito === undefined
+                        ? "Memuat..."
+                        : rupiah(ringkasanDeposito.totalUangMasuk)
+                    }
+                    detail={
+                      ringkasanDeposito === undefined
+                        ? "total setoran terverifikasi yang sudah masuk"
+                        : ringkasanDeposito.jumlahUangMasuk === 0
+                          ? "belum ada setoran terverifikasi yang sudah masuk"
+                          : `total setoran terverifikasi yang sudah masuk: ${ringkasanDeposito.jumlahUangMasuk} setoran${
+                              ringkasanDeposito.totalUangMasukDeposito > 0
+                                ? `, ${rupiah(ringkasanDeposito.totalUangMasukDeposito)} di antaranya deposito ber-tenor`
+                                : ""
+                            }`
+                    }
+                    icon={<Wallet className="size-4" />}
+                    aksen="dibukukan"
                   />
-                  <BarisAngka
-                    label="Keuntungan dibukukan (pinjaman tunai)"
-                    nilai={rupiah(data.ringkasan.totalKeuntunganPendanaLunas)}
-                    detail="dari pinjaman lunas, sudah final"
-                    tanda="dibukukan"
-                  />
-                  <BarisAngka
-                    label="Estimasi keuntungan (perkiraan)"
-                    nilai={rupiah(
-                      data.ringkasan.totalKeuntunganPendanaBelumLunas,
-                    )}
-                    detail="imbal konvensional atas pinjaman yang masih berjalan"
-                    tanda="perkiraan"
-                    catatanRisiko="Estimasi, bukan jaminan. Hanya terwujud jika pinjaman lunas."
-                  />
-                  {/*
-                   * Imbal konvensional dan nisbah syariah dipisah: keduanya
-                   * berjalan di mesin yang berbeda (yield tetap vs bagi hasil
-                   * margin akad), jadi menjumlahkannya dalam satu baris akan
-                   * menyembunyikan dari mana angkanya datang.
-                   */}
-                  {isPendana && (
-                    <BatasBagian nama="nisbah syariah">
-                      <BarisNisbahSyariah />
-                    </BatasBagian>
-                  )}
-                  {/*
-                   * Kredit barang berada di mesin yang berbeda: pokoknya diambil
-                   * dari baris alokasi, dan imbalnya baru menjadi hak pendana
-                   * setelah kontraknya berjalan. Karena itu ia berdiri sebagai
-                   * baris sendiri, bukan ditambahkan diam-diam ke angka pinjaman
-                   * tunai di atasnya.
-                   */}
-                  {data.ringkasan.jumlahAlokasiKredit > 0 && (
+                  <dl className={`${FOLIO.jalur} px-4 py-1.5`}>
                     <BarisAngka
-                      label="Kredit barang (pokok dialokasikan)"
-                      nilai={rupiah(data.ringkasan.kreditTersalurkan)}
-                      detail={`${data.ringkasan.jumlahAlokasiKredit} alokasi · imbal diperkirakan ${rupiah(data.ringkasan.kreditImbal)}`}
-                      tanda="tersalurkan"
+                      label="Proyeksi imbal deposito (perkiraan)"
+                      nilai={
+                        ringkasanDeposito === undefined
+                          ? "Memuat..."
+                          : rupiah(ringkasanDeposito.proyeksiImbal)
+                      }
+                      detail={
+                        ringkasanDeposito === undefined
+                          ? "sisa hak imbal yang belum dibayar; perkiraan, bukan jaminan"
+                          : ringkasanDeposito.jatuhTempoTerdekat !== null
+                            ? `sisa hak imbal yang belum dibayar; jatuh tempo terdekat ${tanggalRingkas(ringkasanDeposito.jatuhTempoTerdekat)}${
+                                hariAlokasiTerdekat !== null
+                                  ? ` (hari alokasi ${tanggalRingkas(hariAlokasiTerdekat)})`
+                                  : ""
+                              }`
+                            : "sisa hak imbal yang belum dibayar; belum ada deposito berjalan"
+                      }
+                      tanda="perkiraan"
+                      catatanRisiko="Proyeksi, bukan jaminan. Mengikuti tarif tenor yang tersimpan saat setoran."
                     />
-                  )}
-                  {/*
-                   * Deposito berjalan berdiri sebagai baris sendiri: pokoknya
-                   * terkunci sampai jatuh tempo dan imbalnya dibayar mesin
-                   * deposito, bukan dari pelunasan pinjaman. Karena itu ia tidak
-                   * ditambahkan ke "Dana tersalurkan (pinjaman + gadai)".
-                   */}
-                  {isPendana &&
-                    depositoSaya !== undefined &&
-                    depositoSaya.ringkasan.jumlahAktif > 0 && (
-                      <>
+                    <BarisAngka
+                      label="Deposito berjalan (pokok terkunci)"
+                      nilai={
+                        ringkasanDeposito === undefined
+                          ? "Memuat..."
+                          : rupiah(ringkasanDeposito.pokokBerjalan)
+                      }
+                      detail={
+                        ringkasanDeposito === undefined
+                          ? "pokok deposito yang terkunci sampai jatuh tempo"
+                          : ringkasanDeposito.jumlahAktif === 0
+                            ? "belum ada deposito berjalan; pokok terkunci sampai jatuh tempo"
+                            : `${ringkasanDeposito.jumlahAktif} deposito berjalan; pokok terkunci sampai jatuh tempo; hari alokasi dan jatuh tempo tiap setoran tampil di rincian deposito`
+                      }
+                      tanda="berjalan"
+                      catatanRisiko="Pokok terkunci sampai jatuh tempo. Belum dialokasikan ke pinjaman peminjam."
+                    />
+                    <BarisAngka
+                      label="Proyeksi imbal pinjaman (perkiraan)"
+                      nilai={rupiah(
+                        data.ringkasan.totalKeuntunganPendanaBelumLunas,
+                      )}
+                      detail="imbal konvensional atas pinjaman yang masih berjalan"
+                      tanda="perkiraan"
+                      catatanRisiko="Estimasi, bukan jaminan. Hanya terwujud jika pinjaman lunas."
+                    />
+                    <BarisAngka
+                      label="Keuntungan dibukukan (pinjaman tunai)"
+                      nilai={rupiah(data.ringkasan.totalKeuntunganPendanaLunas)}
+                      detail="dari pinjaman lunas, sudah final"
+                      tanda="dibukukan"
+                    />
+                    {ringkasanDeposito !== undefined &&
+                      ringkasanDeposito.imbalDibayarkan > 0 && (
                         <BarisAngka
-                          label="Deposito berjalan (pokok terkunci)"
-                          nilai={rupiah(depositoSaya.ringkasan.pokokBerjalan)}
-                          detail={`${depositoSaya.ringkasan.jumlahAktif} deposito berjalan; dihitung terpisah dari pinjaman dan gadai`}
-                          tanda="berjalan"
-                          catatanRisiko="Pokok terkunci sampai jatuh tempo. Belum dialokasikan ke pinjaman peminjam."
+                          label="Imbal deposito sudah dibayar"
+                          nilai={rupiah(ringkasanDeposito.imbalDibayarkan)}
+                          detail="imbal yang sudah dibayarkan mesin deposito"
+                          tanda="dibukukan"
                         />
-                        <BarisAngka
-                          label="Proyeksi imbal deposito (perkiraan)"
-                          nilai={rupiah(depositoSaya.ringkasan.proyeksiImbal)}
-                          detail={
-                            depositoSaya.ringkasan.jatuhTempoTerdekat !== null
-                              ? `sisa hak imbal yang belum dibayar; jatuh tempo terdekat ${tanggalRingkas(depositoSaya.ringkasan.jatuhTempoTerdekat)}`
-                              : "sisa hak imbal yang belum dibayar"
-                          }
-                          tanda="perkiraan"
-                          catatanRisiko="Proyeksi, bukan jaminan. Mengikuti tarif tenor yang tersimpan saat setoran."
-                        />
-                      </>
+                      )}
+                    {/*
+                     * Imbal konvensional dan nisbah syariah dipisah: keduanya
+                     * berjalan di mesin yang berbeda (yield tetap vs bagi hasil
+                     * margin akad), jadi menjumlahkannya dalam satu baris akan
+                     * menyembunyikan dari mana angkanya datang.
+                     */}
+                    {isPendana && (
+                      <BatasBagian nama="nisbah syariah">
+                        <BarisNisbahSyariah />
+                      </BatasBagian>
                     )}
-                </dl>
-              </div>
+                    {/*
+                     * Kredit barang berada di mesin yang berbeda: pokoknya
+                     * diambil dari baris alokasi, dan imbalnya baru menjadi hak
+                     * pendana setelah kontraknya berjalan. Karena itu ia
+                     * berdiri sebagai baris sendiri.
+                     */}
+                    {data.ringkasan.jumlahAlokasiKredit > 0 && (
+                      <BarisAngka
+                        label="Kredit barang (pokok dialokasikan)"
+                        nilai={rupiah(data.ringkasan.kreditTersalurkan)}
+                        detail={`${data.ringkasan.jumlahAlokasiKredit} alokasi · imbal diperkirakan ${rupiah(data.ringkasan.kreditImbal)}`}
+                        tanda="tersalurkan"
+                      />
+                    )}
+                    {ringkasanDeposito !== undefined &&
+                      ringkasanDeposito.setoranMenunggu > 0 && (
+                        <BarisAngka
+                          label="Setoran menunggu verifikasi"
+                          nilai={rupiah(ringkasanDeposito.nominalMenunggu)}
+                          detail={`${ringkasanDeposito.setoranMenunggu} setoran sudah dikirim dan belum dicocokkan admin; belum dihitung sebagai uang masuk`}
+                          tanda="berjalan"
+                        />
+                      )}
+                  </dl>
+                </div>
+              ) : (
+                <div className="mt-5 grid items-start gap-5 lg:grid-cols-[22rem_minmax(0,1fr)]">
+                  <KartuRingkasan
+                    label="Dana tersalurkan (pinjaman + gadai)"
+                    nilai={rupiah(angkaPortofolio.danaTersalurkan)}
+                    detail="pokok pinjaman dan gadai semua pendana"
+                    icon={<HandCoins className="size-4" />}
+                    aksen="tersalurkan"
+                  />
+                  <dl className={`${FOLIO.jalur} px-4 py-1.5`}>
+                    <BarisAngka
+                      label="Masih berjalan (pinjaman + gadai)"
+                      nilai={rupiah(angkaPortofolio.saldoBerjalan)}
+                      detail="pokok pinjaman dan sisa pokok gadai yang belum kembali"
+                      tanda="berjalan"
+                      catatanRisiko="Dana ini belum kembali dan dapat terlambat atau tidak kembali."
+                    />
+                    <BarisAngka
+                      label="Keuntungan dibukukan (pinjaman tunai)"
+                      nilai={rupiah(data.ringkasan.totalKeuntunganPendanaLunas)}
+                      detail="dari pinjaman lunas, sudah final"
+                      tanda="dibukukan"
+                    />
+                    <BarisAngka
+                      label="Estimasi keuntungan (perkiraan)"
+                      nilai={rupiah(
+                        data.ringkasan.totalKeuntunganPendanaBelumLunas,
+                      )}
+                      detail="imbal konvensional atas pinjaman yang masih berjalan"
+                      tanda="perkiraan"
+                      catatanRisiko="Estimasi, bukan jaminan. Hanya terwujud jika pinjaman lunas."
+                    />
+                    {data.ringkasan.jumlahAlokasiKredit > 0 && (
+                      <BarisAngka
+                        label="Kredit barang (pokok dialokasikan)"
+                        nilai={rupiah(data.ringkasan.kreditTersalurkan)}
+                        detail={`${data.ringkasan.jumlahAlokasiKredit} alokasi · imbal diperkirakan ${rupiah(data.ringkasan.kreditImbal)}`}
+                        tanda="tersalurkan"
+                      />
+                    )}
+                  </dl>
+                </div>
+              )}
 
               {/* Baris kecil: angka semua status dan dua produk tanpa pengajuan.
                   Nominalnya digabung dari semua status (ditinjau, ditolak, lunas),
@@ -2758,7 +2861,7 @@ function IsiRuang() {
              * `?` yang dulu ditempel berulang di kartu angka: satu tempat untuk
              * semua cara angka di halaman ini dihitung, terbuka sesuai kebutuhan.
              */}
-            <AturanPerhitungan />
+            <AturanPerhitungan peran={isPendana ? "pendana" : "pengelola"} />
 
             {/* Ringkasan keuntungan selalu tampil: pertanyaan pendana
                 ("berapa yang sudah jadi uang, berapa yang masih perkiraan")

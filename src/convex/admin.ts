@@ -987,6 +987,9 @@ export const adminOverview = query({
             tarifBiaya: l.tarifBiaya ?? null,
             tujuan: l.tujuan,
             status: l.status,
+            // Tanggal pencairan tercatat: acuan dialog review untuk prefill
+            // isian pencairan dan koreksi tanggal pinjaman yang sudah berjalan.
+            didanaiPada: l.didanaiPada ?? null,
             catatanReview: l.catatanReview,
             namaLengkap: l.namaLengkap,
             nomorRekening: l.nomorRekening,

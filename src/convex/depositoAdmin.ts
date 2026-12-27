@@ -20,19 +20,25 @@
 
 import { v } from "convex/values";
 
-import { query } from "./_generated/server";
+import { mutation, query } from "./_generated/server";
+import { formatTanggalWIB } from "../lib/waktu";
 import {
   jatuhTempoDeposit,
   keuntunganPenuh,
   keuntunganSeharusnya,
+  mulaiBerjalan,
+  pesanHariAlokasiTidakValid,
   siklusBerlaku,
   tarifTersimpan,
 } from "./depositoMesin";
-import { requireAdminSession } from "./adminAuthz";
+import { requireAdminSession, requireBukanPratinjau } from "./adminAuthz";
 import { AKUN_DANA_CLEARING, AKUN_PLATFORM_SPREAD } from "./ledger";
+import { audit } from "./system";
 
 /** Batas baris yang dikirim supaya panel tidak menarik seluruh riwayat. */
 const BATAS_BARIS = 200;
+const SATU_HARI_MS = 24 * 60 * 60 * 1000;
+const HARI_PER_SIKLUS = 30;
 
 /**
  * Daftar deposito untuk panel admin.
@@ -81,6 +87,9 @@ export const daftarDeposito = query({
         caraCairKeuntungan: d.caraCairKeuntungan ?? "akhir",
         status: d.status,
         dikreditkanPada: d.dikreditkanPada ?? null,
+        tanggalAlokasi: d.tanggalAlokasi ?? null,
+        /** Hari mulai berjalan yang dipakai mesin (alokasi atau waktu kredit). */
+        mulaiPada: mulaiBerjalan(d),
         /** `menunggu_verifikasi` = belum jadi deposito; pokok belum dikunci. */
         /** Tahap yang dibaca panel: menunggu | berjalan | selesai | ditolak. */
         tahap:
@@ -109,11 +118,18 @@ export const daftarDeposito = query({
     }
 
     const aktif = baris.filter((b) => b.berjalan);
+    const terverifikasi = semua.filter((d) => d.status === "terverifikasi");
+    const menunggu = semua.filter((d) => d.status === "menunggu_verifikasi");
     return {
       sekarang,
       baris,
       terpotong: deposito.length >= BATAS_BARIS,
       ringkasan: {
+        /** Uang masuk dari pendana: semua setoran terverifikasi, termasuk setoran lama non-deposito. */
+        totalUangMasuk: terverifikasi.reduce((n, d) => n + d.jumlah, 0),
+        jumlahUangMasuk: terverifikasi.length,
+        setoranMenunggu: menunggu.length,
+        nominalMenunggu: menunggu.reduce((n, d) => n + d.jumlah, 0),
         jumlahDepositoAktif: aktif.length,
         pokokTerkunci: aktif.reduce((n, b) => n + b.jumlah, 0),
         keuntunganDibayar: baris.reduce((n, b) => n + b.keuntunganDibayar, 0),
@@ -122,6 +138,81 @@ export const daftarDeposito = query({
         sisaKewajiban: aktif.reduce((n, b) => n + b.sisaHak, 0),
       },
     };
+  },
+});
+
+/**
+ * Admin menetapkan atau mengoreksi hari alokasi satu deposito.
+ *
+ * Hari alokasi adalah tanggal uang mulai bekerja: jatuh tempo dan jadwal imbal
+ * dihitung dari tanggal ini. Pemilik memakainya untuk menyelaraskan pencairan
+ * dengan tanggal sebenarnya, misalnya setoran yang baru dicatat beberapa hari
+ * setelah dana diterima.
+ *
+ * Yang dijaga:
+ *  - hanya setoran terverifikasi ber-tenor yang sudah dikreditkan;
+ *  - imbal yang sudah dibayarkan menutup pintu koreksi: menggeser tanggal
+ *    setelah ada pembayaran bisa membuat hak yang sudah dibayar melebihi
+ *    kewajiban baru;
+ *  - tanggal tidak boleh di masa depan dan tidak boleh terlalu jauh di masa
+ *    lalu (data lama bisa baru dicatat belakangan, jadi tanggal yang
+ *    ditetapkan pemilik boleh mendahului waktu pencatatan);
+ *  - setiap perubahan tercatat di Audit Trail.
+ */
+export const aturHariAlokasi = mutation({
+  args: {
+    depositId: v.id("deposits"),
+    tanggalAlokasi: v.number(),
+  },
+  handler: async (ctx, args) => {
+    const { userId: adminId, user: admin } = await requireAdminSession(ctx);
+    await requireBukanPratinjau(ctx);
+
+    const d = await ctx.db.get(args.depositId);
+    if (d === null) throw new Error("Setoran tidak ditemukan.");
+    if (d.tenorBulan === undefined) {
+      throw new Error(
+        "Setoran ini bukan deposito ber-tenor; hari alokasi tidak berlaku.",
+      );
+    }
+    if (d.status !== "terverifikasi" || d.dikreditkanPada === undefined) {
+      throw new Error(
+        "Hari alokasi hanya dapat diatur untuk deposito yang sudah terverifikasi dan dikreditkan.",
+      );
+    }
+    if ((d.keuntunganDibayarkan ?? 0) > 0) {
+      throw new Error(
+        "Imbal hasil deposito ini sudah dibayarkan; hari alokasi tidak dapat diubah lagi.",
+      );
+    }
+
+    const sekarang = Date.now();
+    const pesan = pesanHariAlokasiTidakValid(
+      args.tanggalAlokasi,
+      sekarang,
+    );
+    if (pesan !== null) throw new Error(pesan);
+
+    const mulaiLama = mulaiBerjalan(d);
+    const jatuhTempo =
+      args.tanggalAlokasi + d.tenorBulan * HARI_PER_SIKLUS * SATU_HARI_MS;
+
+    await ctx.db.patch(args.depositId, {
+      tanggalAlokasi: args.tanggalAlokasi,
+      jatuhTempo,
+    });
+    await audit(
+      ctx,
+      adminId,
+      admin.email ?? admin.name ?? "admin",
+      "deposit_hari_alokasi_diubah",
+      d.nomorReferensi,
+      `Hari alokasi ${d.nomorReferensi}: ${formatTanggalWIB(mulaiLama)} → ` +
+        `${formatTanggalWIB(args.tanggalAlokasi)}. Jatuh tempo menjadi ` +
+        `${formatTanggalWIB(jatuhTempo)}.`,
+    );
+
+    return { ok: true as const, jatuhTempo, mulaiPada: args.tanggalAlokasi };
   },
 });
 

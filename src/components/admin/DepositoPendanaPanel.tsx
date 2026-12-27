@@ -1,5 +1,5 @@
 /**
- * Panel admin "Deposito Pendana" — posisi deposito berjalan + proyeksi imbal.
+ * Panel admin "Deposito Pendana" - posisi deposito berjalan + proyeksi imbal.
  *
  * Kenapa ada: mesin deposito menyimpan pokok terkunci dan kewajiban imbal
  * (`depositoAdmin.daftarDeposito` / `kesehatanKliring`), tetapi sebelumnya
@@ -7,14 +7,33 @@
  * melihat setoran lewat antrean pencocokan; setelah dikreditkan, deposito
  * berjalan dan proyeksi imbalnya tidak terlihat lagi.
  *
+ * Dua hal yang diurus layar ini di luar ringkasan angka:
+ *  - "Uang masuk dari pendana": seluruh setoran terverifikasi, termasuk setoran
+ *    tanpa tenor yang tidak muncul sebagai deposito. Tanpa kartu ini, uang yang
+ *    sudah masuk tetapi bukan deposito hilang dari pandangan pemilik.
+ *  - "Hari alokasi": tanggal deposito mulai berjalan. Jatuh tempo dihitung
+ *    server dari hari alokasi + tenor x 30 hari, jadi admin bisa mengoreksi
+ *    tanggal mulai tanpa menghitung ulang kewajiban di peramban. Hari alokasi
+ *    adalah tanggal yang DITETAPKAN pemilik, bukan tanggal pencatatan, jadi
+ *    boleh lebih awal dari tanggal transfer. Batasnya hanya tidak melewati
+ *    hari ini dan tidak sebelum 1 Januari 2020 (dua-duanya ditegakkan server).
+ *
  * Semua angka dihitung server dari fungsi `depositoMesin` yang sama dengan
  * pembayaran imbal; panel ini tidak menghitung ulang proyeksi sendiri.
  */
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { Coins, TriangleAlert } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
 import { formatRupiah } from "@/lib/money";
+
+/** 1 Januari 2020 WIB; sama dengan batas bawah hari alokasi di server. */
+const BATAS_BAWAH_HARI_ALOKASI = Date.UTC(2019, 11, 31, 17, 0, 0);
 
 function tanggal(ms: number): string {
   return new Date(ms).toLocaleDateString("id-ID", {
@@ -22,6 +41,29 @@ function tanggal(ms: number): string {
     month: "short",
     year: "numeric",
   });
+}
+
+/**
+ * Tanggal `YYYY-MM-DD` untuk input tanggal. Nilai input selalu membaca tanggal
+ * lokal, sama seperti `tanggalKeMs`, supaya bolak-balik simpan tidak bergeser
+ * satu hari karena zona waktu.
+ */
+function msKeTanggalInput(ms: number): string {
+  const t = new Date(ms);
+  if (Number.isNaN(t.getTime())) return "";
+  const bulan = String(t.getMonth() + 1).padStart(2, "0");
+  const hari = String(t.getDate()).padStart(2, "0");
+  return `${t.getFullYear()}-${bulan}-${hari}`;
+}
+
+function tanggalKeMs(nilai: string): number {
+  const [tahun, bulan, hari] = nilai.split("-").map(Number);
+  if (!tahun || !bulan || !hari) return Number.NaN;
+  return new Date(tahun, bulan - 1, hari).getTime();
+}
+
+function hariIni(): string {
+  return msKeTanggalInput(Date.now());
 }
 
 const LABEL_TAHAP: Record<
@@ -80,6 +122,60 @@ function Kartu({
 export function DepositoPendanaPanel() {
   const data = useQuery(api.depositoAdmin.daftarDeposito, {});
   const kliring = useQuery(api.depositoAdmin.kesehatanKliring, {});
+  const aturHariAlokasi = useMutation(api.depositoAdmin.aturHariAlokasi);
+
+  // Draf per baris: kunci `_id` deposit -> tanggal `YYYY-MM-DD` yang belum
+  // disimpan. Baris yang tidak punya draf membaca `mulaiPada` dari server.
+  const [drafAlokasi, setDrafAlokasi] = useState<Record<string, string>>({});
+  const [menyimpanAlokasi, setMenyimpanAlokasi] = useState<string | null>(null);
+
+  async function simpanHariAlokasi(baris: {
+    _id: string;
+    nomorReferensi: string;
+    mulaiPada: number;
+  }) {
+    const nilai = drafAlokasi[baris._id] ?? msKeTanggalInput(baris.mulaiPada);
+    const ms = tanggalKeMs(nilai);
+    if (!Number.isFinite(ms) || ms <= 0) {
+      toast.error("Pilih hari alokasi terlebih dahulu.");
+      return;
+    }
+    if (nilai > hariIni()) {
+      toast.error("Hari alokasi tidak boleh melewati hari ini.");
+      return;
+    }
+    if (ms < BATAS_BAWAH_HARI_ALOKASI) {
+      toast.error("Hari alokasi terlalu jauh di masa lalu.");
+      return;
+    }
+    setMenyimpanAlokasi(baris._id);
+    try {
+      const hasil = await aturHariAlokasi({
+        depositId: baris._id as Id<"deposits">,
+        tanggalAlokasi: ms,
+      });
+      const jatuhTempoBaru =
+        typeof hasil?.jatuhTempo === "number" ? tanggal(hasil.jatuhTempo) : null;
+      toast.success(
+        jatuhTempoBaru === null
+          ? `Hari alokasi ${baris.nomorReferensi} disimpan.`
+          : `Hari alokasi ${baris.nomorReferensi} disimpan. Jatuh tempo baru: ${jatuhTempoBaru}.`,
+      );
+      // Draf dihapus supaya input kembali membaca `mulaiPada` terbaru dari
+      // server. Bila server menolak, draf tetap ada agar admin bisa koreksi.
+      setDrafAlokasi((lama) => {
+        const baru = { ...lama };
+        delete baru[baris._id];
+        return baru;
+      });
+    } catch (galat) {
+      toast.error(
+        galat instanceof Error ? galat.message : "Hari alokasi gagal disimpan.",
+      );
+    } finally {
+      setMenyimpanAlokasi(null);
+    }
+  }
 
   if (data === undefined || kliring === undefined) {
     return (
@@ -116,6 +212,12 @@ export function DepositoPendanaPanel() {
         </div>
 
         <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <Kartu
+            judul="Uang masuk dari pendana"
+            nilai={formatRupiah(data.ringkasan.totalUangMasuk)}
+            catatan={`${data.ringkasan.jumlahUangMasuk} setoran terverifikasi, termasuk setoran tanpa tenor`}
+            kelas="border-emerald-200 bg-emerald-50/50 text-emerald-800"
+          />
           <Kartu
             judul="Deposito aktif"
             nilai={`${data.ringkasan.jumlahDepositoAktif} deposito`}
@@ -189,6 +291,8 @@ export function DepositoPendanaPanel() {
         <p className="mt-1 text-xs leading-5 text-muted-foreground">
           Proyeksi imbal = hak penuh selama tenor sesuai tarif yang tersimpan.
           Tertunggak = hak yang sudah lewat jadwal tetapi belum dibayar.
+          Hari alokasi adalah tanggal deposito mulai berjalan; jatuh tempo
+          dihitung dari hari alokasi + tenor x 30 hari.
         </p>
 
         {data.baris.length === 0 ? (
@@ -197,7 +301,7 @@ export function DepositoPendanaPanel() {
           </p>
         ) : (
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[980px] border-collapse text-left text-xs">
+            <table className="w-full min-w-[1180px] border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-200 text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
                   <th className="py-2 pr-3 font-medium">Deposito</th>
@@ -205,6 +309,7 @@ export function DepositoPendanaPanel() {
                   <th className="py-2 pr-3 font-medium">Nominal</th>
                   <th className="py-2 pr-3 font-medium">Tenor / tarif</th>
                   <th className="py-2 pr-3 font-medium">Status</th>
+                  <th className="py-2 pr-3 font-medium">Hari alokasi</th>
                   <th className="py-2 pr-3 font-medium">Jatuh tempo</th>
                   <th className="py-2 pr-3 text-right font-medium">
                     Proyeksi imbal
@@ -221,6 +326,28 @@ export function DepositoPendanaPanel() {
                       label: b.tahap,
                       kelas: "border-slate-200 bg-slate-100 text-slate-700",
                     };
+                  // Server mengirim `mulaiPada` sebagai hari alokasi efektif
+                  // (tanggalAlokasi, atau fallback ke tanggal kredit/transfer).
+                  // Fallback di sini hanya menjaga baris lama tetap terbaca.
+                  const mulai =
+                    b.mulaiPada ??
+                    b.tanggalAlokasi ??
+                    b.dikreditkanPada ??
+                    b.jatuhTempo;
+                  // Aturan server: hanya deposito terverifikasi yang sudah
+                  // dikreditkan dan belum pernah dibayar imbalnya yang boleh
+                  // diubah hari alokasinya. Kunci di UI supaya admin tidak
+                  // menabrak galat yang sudah bisa dipastikan dari baris ini.
+                  const bisaAtur =
+                    b.status === "terverifikasi" &&
+                    b.dikreditkanPada !== null &&
+                    b.keuntunganDibayar === 0;
+                  const alasanTerkunci =
+                    b.status !== "terverifikasi" || b.dikreditkanPada === null
+                      ? "Hari alokasi hanya untuk deposito terverifikasi yang sudah dikreditkan."
+                      : b.keuntunganDibayar > 0
+                        ? "Imbal sudah dibayar; hari alokasi terkunci."
+                        : null;
                   return (
                     <tr
                       key={b._id}
@@ -259,11 +386,55 @@ export function DepositoPendanaPanel() {
                           {meta.label}
                         </span>
                       </td>
+                      <td className="py-2.5 pr-3">
+                        <label
+                          htmlFor={`hari-alokasi-${b._id}`}
+                          className="block text-[11px] font-medium text-slate-600"
+                        >
+                          Hari alokasi
+                        </label>
+                        <div className="mt-1 flex flex-wrap items-center gap-2">
+                          <Input
+                            id={`hari-alokasi-${b._id}`}
+                            type="date"
+                            className="h-11 w-[9.5rem] tabular-nums"
+                            value={
+                              drafAlokasi[b._id] ?? msKeTanggalInput(mulai)
+                            }
+                            max={hariIni()}
+                            min="2020-01-01"
+                            aria-label={`Hari alokasi ${b.nomorReferensi}`}
+                            disabled={!bisaAtur || menyimpanAlokasi !== null}
+                            onChange={(e) =>
+                              setDrafAlokasi((lama) => ({
+                                ...lama,
+                                [b._id]: e.target.value,
+                              }))
+                            }
+                          />
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-11"
+                            loading={menyimpanAlokasi === b._id}
+                            disabled={!bisaAtur || menyimpanAlokasi !== null}
+                            onClick={() => void simpanHariAlokasi(b)}
+                          >
+                            Simpan
+                          </Button>
+                        </div>
+                        {alasanTerkunci !== null && (
+                          <p className="mt-1 max-w-[15rem] text-[11px] leading-5 text-muted-foreground">
+                            {alasanTerkunci}
+                          </p>
+                        )}
+                      </td>
                       <td className="whitespace-nowrap py-2.5 pr-3 text-slate-600">
                         {tanggal(b.jatuhTempo)}
                         <br />
                         <span className="text-[11px] text-muted-foreground">
-                          mulai {tanggal(b.dikreditkanPada ?? b.jatuhTempo - b.tenorBulan * 30 * 24 * 60 * 60 * 1000)}
+                          mulai {tanggal(mulai)}
                         </span>
                       </td>
                       <td className="whitespace-nowrap py-2.5 pr-3 text-right font-semibold tabular-nums text-navy">

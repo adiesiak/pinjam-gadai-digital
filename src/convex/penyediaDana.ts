@@ -3161,6 +3161,11 @@ export const ubahDataPinjaman = mutation({
      * pendana. Pencairan tetap ditolak server bila tahapnya belum tepat.
      */
     cairkanSekarang: v.optional(v.boolean()),
+    /**
+     * Tanggal pencairan pilihan admin (tengah malam lokal dari input tanggal),
+     * dipakai bersama `cairkanSekarang`. Kosong = waktu sekarang.
+     */
+    tanggalCair: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const { userId: adminId, user: admin } = await requireAdminSession(ctx);
@@ -3332,7 +3337,7 @@ export const ubahDataPinjaman = mutation({
       if (perubahan.length === 0) {
         const dicairkan =
           args.cairkanSekarang === true
-            ? (await cairkanSetelahPendana(ctx, loan._id)).dicairkan
+            ? (await cairkanSetelahPendana(ctx, loan._id, args.tanggalCair)).dicairkan
             : false;
         return { ok: true, perubahan: [] as string[], dicairkan };
       }
@@ -3356,7 +3361,7 @@ export const ubahDataPinjaman = mutation({
       // kedua. Perjanjian mengikuti persetujuan pengajuan yang sudah ada.
       const dicairkan =
         args.cairkanSekarang === true
-          ? (await cairkanSetelahPendana(ctx, loan._id)).dicairkan
+          ? (await cairkanSetelahPendana(ctx, loan._id, args.tanggalCair)).dicairkan
           : false;
 
       return { ok: true, perubahan, dicairkan };

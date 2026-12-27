@@ -20,19 +20,233 @@
  * tanpa perlu server — dan membuat `LoanReviewDialog` tetap fokus pada alur,
  * bukan pada tata letak.
  */
-import { BadgeCheck, Coins, Loader2, MessageCircle, ShieldCheck, UserRound } from "lucide-react";
+import {
+  BadgeCheck,
+  CalendarDays,
+  Coins,
+  Loader2,
+  MessageCircle,
+  ShieldCheck,
+  UserRound,
+} from "lucide-react";
 
 import { ChipSkorRisiko } from "@/components/penyediaDana/ChipSkorRisiko";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   LABEL_STATUS_KYC,
   NADA_STATUS_KYC,
   type StatusKyc,
 } from "@/lib/kycStatus";
 import { formatRupiah } from "@/lib/money";
+import { formatTanggalWIB } from "@/lib/waktu";
 
 import { LencanaGrade } from "./PanelRisikoNasabah";
 import type { GradeRisiko } from "@/lib/risikoNasabah";
+
+/**
+ * Tanggal `YYYY-MM-DD` dari `<input type="date">` dibaca sebagai tengah malam
+ * lokal (sama dengan `CatatSetoranManual`). Bentuk inilah yang diterima
+ * `tanggalCair` pada mutation server, dan konversi baliknya harus memakai
+ * kalender lokal yang sama agar tanggal yang tidak diubah admin menghasilkan
+ * nilai yang persis sama dengan `didanaiPada` tersimpan.
+ */
+export function tanggalCairKeMs(tanggal: string): number | null {
+  const cocok = /^(\d{4})-(\d{2})-(\d{2})$/.exec(tanggal.trim());
+  if (cocok === null) return null;
+  const tahun = Number(cocok[1]);
+  const bulan = Number(cocok[2]);
+  const hari = Number(cocok[3]);
+  const ms = new Date(tahun, bulan - 1, hari).getTime();
+  const cek = new Date(ms);
+  // `Date` menggulirkan 31 Februari menjadi 3 Maret; tanggal semacam itu
+  // harus ditolak, bukan disimpan sebagai hari lain.
+  if (
+    cek.getFullYear() !== tahun ||
+    cek.getMonth() !== bulan - 1 ||
+    cek.getDate() !== hari
+  ) {
+    return null;
+  }
+  return ms;
+}
+
+/** Epoch ms → nilai `YYYY-MM-DD` untuk `<input type="date">` menurut kalender lokal. */
+export function msKeTanggalInputLokal(ms: number): string {
+  const tanggal = new Date(ms);
+  const bulan = String(tanggal.getMonth() + 1).padStart(2, "0");
+  const hari = String(tanggal.getDate()).padStart(2, "0");
+  return `${tanggal.getFullYear()}-${bulan}-${hari}`;
+}
+
+/** Nilai `YYYY-MM-DD` untuk hari ini menurut kalender lokal perangkat admin. */
+export function tanggalHariIniInput(): string {
+  return msKeTanggalInputLokal(Date.now());
+}
+
+/** `didanaiPada` yang layak dipakai (bilangan bulat positif). */
+export function didanaiPadaSah(nilai: number | null | undefined): number | null {
+  return typeof nilai === "number" && Number.isSafeInteger(nilai) && nilai > 0
+    ? nilai
+    : null;
+}
+
+/**
+ * Nilai awal bidang tanggal pencairan: tanggal yang sudah tercatat pada baris
+ * bila ada, selain itu hari ini (WIB). Baris warisan bisa sudah punya
+ * `didanaiPada` meski statusnya belum Disalurkan; memakai tanggal itu membuat
+ * penandaan tersalurkan tidak ditolak server karena tanggalnya berbeda.
+ */
+export function tanggalCairAwal(didanaiPada: number | null | undefined): string {
+  return msKeTanggalInputLokal(didanaiPadaSah(didanaiPada) ?? Date.now());
+}
+
+/**
+ * `tanggalCair` yang dikirim ke server untuk aksi penyaluran.
+ *
+ * Bila baris sudah punya `didanaiPada` dan admin tidak mengubah tanggal di
+ * isian (tanggal yang sama menurut kalender lokal), nilai tersimpan dikirim
+ * apa adanya. Baris warisan bisa menyimpan waktu selain tengah malam,
+ * sedangkan server menolak `tanggalCair` yang berbeda dari `didanaiPada` saat
+ * transisi ke Disalurkan. Isian kosong/tidak sah menghasilkan `null` agar
+ * pemanggil menampilkan pesan di kotak galat.
+ */
+export function tanggalCairUntukServer(
+  tanggal: string,
+  didanaiPada: number | null | undefined,
+): number | null {
+  const ms = tanggalCairKeMs(tanggal);
+  if (ms === null) return null;
+  const tersimpan = didanaiPadaSah(didanaiPada);
+  if (
+    tersimpan !== null &&
+    msKeTanggalInputLokal(tersimpan) === tanggal.trim()
+  ) {
+    return tersimpan;
+  }
+  return ms;
+}
+
+/**
+ * Bidang "Tanggal pencairan" yang dipakai kotak Aksi admin (tab Detail) dan
+ * kartu Pendana & pencairan (tab Aliran). Keduanya mengikat state tanggal yang
+ * SAMA di dialog, sehingga tombol penyaluran mana pun memakai tanggal yang
+ * terlihat admin.
+ */
+export function BidangTanggalPencairan({
+  id,
+  nilai,
+  onUbah,
+  maks,
+  disabled = false,
+  label = "Tanggal pencairan",
+  keterangan = "Tanggal uang diserahkan ke peminjam. Jadwal angsuran dan jatuh tempo mengikuti tanggal ini.",
+}: {
+  id: string;
+  /** Nilai `YYYY-MM-DD` untuk `<input type="date">`. */
+  nilai: string;
+  onUbah: (nilai: string) => void;
+  /** Batas atas `YYYY-MM-DD` (bawaan: tanpa batas; server tetap menolak tanggal masa depan). */
+  maks?: string;
+  disabled?: boolean;
+  label?: string;
+  keterangan?: string;
+}) {
+  const idKeterangan = `${id}-keterangan`;
+  return (
+    <div className="min-w-0">
+      <Label htmlFor={id} className="text-xs font-medium text-slate-700">
+        {label}
+      </Label>
+      <Input
+        id={id}
+        type="date"
+        value={nilai}
+        max={maks}
+        onChange={(event) => onUbah(event.target.value)}
+        disabled={disabled}
+        aria-describedby={idKeterangan}
+        className="mt-1.5 h-11 tabular-nums sm:h-11"
+      />
+      <p
+        id={idKeterangan}
+        className="mt-1.5 text-xs leading-5 text-muted-foreground"
+      >
+        {keterangan}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * Panel koreksi "Tanggal pencairan" untuk pinjaman yang sudah berstatus
+ * Disalurkan. Server menyusun ulang jadwal angsuran dari tanggal baru; panel
+ * menampilkan tanggal yang tercatat dan menegaskan akibatnya. Galat server
+ * (mis. sudah ada angsuran dibayar) diteruskan pemanggil ke kotak galat dialog.
+ */
+export function PanelTanggalPencairan({
+  nilai,
+  onUbah,
+  onSimpan,
+  sibuk,
+  sedangMenyimpan,
+  hariIni,
+  tanggalTersimpan,
+}: {
+  nilai: string;
+  onUbah: (nilai: string) => void;
+  onSimpan: () => void;
+  /** Ada aksi lain yang berjalan: kunci input dan tombol. */
+  sibuk: boolean;
+  /** Penyimpanan tanggal sedang berjalan: tombol menampilkan pemintal. */
+  sedangMenyimpan: boolean;
+  hariIni: string;
+  tanggalTersimpan: number | null;
+}) {
+  return (
+    <section
+      aria-label="Tanggal pencairan"
+      className="rounded-2xl border border-slate-200/80 bg-white p-3"
+    >
+      <p className="flex items-center gap-2 text-sm font-semibold text-slate-800">
+        <CalendarDays className="size-4 text-primary" aria-hidden="true" />
+        Tanggal pencairan
+      </p>
+      <p className="mt-1 text-xs leading-5 text-muted-foreground">
+        Tercatat:{" "}
+        <span className="font-medium tabular-nums text-slate-700">
+          {tanggalTersimpan !== null
+            ? formatTanggalWIB(tanggalTersimpan)
+            : "belum ada"}
+        </span>
+        . Mengubah tanggal ini menyusun ulang seluruh jadwal angsuran dan jatuh
+        tempo mengikuti tanggal pencairan yang baru.
+      </p>
+      <div className="mt-3 max-w-sm">
+        <BidangTanggalPencairan
+          id="tanggal-pencairan-koreksi"
+          label="Tanggal pencairan baru"
+          nilai={nilai}
+          onUbah={onUbah}
+          maks={hariIni}
+          disabled={sibuk}
+          keterangan="Hanya bisa dikoreksi selama belum ada angsuran dibayar, alokasi dana pendana aktif, atau jadwal perpanjangan."
+        />
+      </div>
+      <Button
+        type="button"
+        variant="outline"
+        disabled={sibuk}
+        loading={sedangMenyimpan}
+        onClick={onSimpan}
+        className="mt-2 min-h-11 w-full justify-center gap-2 rounded-lg border-primary/30 px-4 text-sm font-semibold text-primary hover:bg-primary/5 sm:w-auto"
+      >
+        Simpan tanggal pencairan
+      </Button>
+    </section>
+  );
+}
 
 /** Bingkai kotak ringkas — satu permukaan kaca untuk ketiganya. */
 const KOTAK =
@@ -260,6 +474,10 @@ export function KotakAksiAdmin({
   setujuTerkunci,
   waTerkunci,
   labelSetujui = "Setujui Pengajuan",
+  tanggalCair,
+  onUbahTanggalCair,
+  tanggalCairMaks,
+  tanggalCairNonaktif,
 }: {
   onSetujui: () => void;
   onTolak: () => void;
@@ -280,7 +498,21 @@ export function KotakAksiAdmin({
    * karena langkah yang tersisa bagi admin adalah pencairan, bukan persetujuan.
    */
   labelSetujui?: string;
+  /**
+   * Tanggal pencairan (`YYYY-MM-DD`) yang dipakai tombol persetujuan. Bidang
+   * tanggal hanya dirender bila `tanggalCair` DAN `onUbahTanggalCair` diisi;
+   * pemanggil lama yang tidak mengirimnya tetap mendapat kotak aksi yang sama.
+   */
+  tanggalCair?: string;
+  /** Pengubah tanggal pencairan; wajib berpasangan dengan `tanggalCair`. */
+  onUbahTanggalCair?: (nilai: string) => void;
+  /** Batas atas tanggal pencairan (`YYYY-MM-DD`), biasanya hari ini WIB. */
+  tanggalCairMaks?: string;
+  /** Nonaktifkan isian tanggal saat aksi lain sedang berjalan. */
+  tanggalCairNonaktif?: boolean;
 }) {
+  const adaTanggalCair =
+    tanggalCair !== undefined && onUbahTanggalCair !== undefined;
   return (
     <section className={KOTAK} aria-label="Aksi admin">
       <JudulKotak
@@ -288,6 +520,16 @@ export function KotakAksiAdmin({
         judul="Aksi admin"
         keterangan="Tercatat di Audit Trail."
       />
+      {adaTanggalCair && (
+        <BidangTanggalPencairan
+          id="tanggal-pencairan-aksi"
+          nilai={tanggalCair}
+          onUbah={onUbahTanggalCair}
+          maks={tanggalCairMaks}
+          disabled={tanggalCairNonaktif ?? busy !== null}
+          keterangan="Dipakai untuk semua tombol penyaluran. Jadwal angsuran dan jatuh tempo mengikuti tanggal ini."
+        />
+      )}
       <div className="flex flex-col gap-2">
         <Button
           type="button"

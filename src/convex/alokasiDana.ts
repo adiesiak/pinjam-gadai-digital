@@ -17,7 +17,7 @@ import {
   quoteKreditBarang,
 } from "../lib/kredit";
 import { formatRupiah, type Rupiah } from "../lib/money";
-import { kodeTanggalWIB } from "../lib/waktu";
+import { formatTanggalWIB, kodeTanggalWIB } from "../lib/waktu";
 import { hitungBiayaPencairan } from "../lib/withdrawal";
 import {
   CARA_CAIR,
@@ -53,6 +53,8 @@ import {
   jatuhTempoDeposit,
   keuntunganPenuh,
   keuntunganSeharusnya,
+  mulaiBerjalan,
+  pesanHariAlokasiTidakValid,
   tarifTersimpan,
 } from "./depositoMesin";
 import {
@@ -595,6 +597,11 @@ export const catatSetoranManual = mutation({
       v.literal(12),
     ),
     caraCairKeuntungan: v.union(v.literal("bulanan"), v.literal("akhir")),
+    /**
+     * Hari alokasi (mulai berjalan) pilihan admin. Bila kosong, mesin memakai
+     * waktu saldo dikreditkan seperti perilaku lama.
+     */
+    tanggalAlokasi: v.optional(v.number()),
     catatan: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
@@ -619,6 +626,13 @@ export const catatSetoranManual = mutation({
       args.tanggalTransfer > Date.now() + 5 * 60_000
     ) {
       throw new Error("Tanggal transfer tidak valid.");
+    }
+    if (args.tanggalAlokasi !== undefined) {
+      const pesanAlokasi = pesanHariAlokasiTidakValid(
+        args.tanggalAlokasi,
+        Date.now(),
+      );
+      if (pesanAlokasi !== null) throw new Error(pesanAlokasi);
     }
     const reference = args.referensiMutasi.trim();
     if (reference.length < 4 || reference.length > 120) {
@@ -653,10 +667,11 @@ export const catatSetoranManual = mutation({
     const sekarang = Date.now();
     const nomorReferensi = referenceNumber("DEP");
     const tarifPersenPerSiklus = TARIF_PER_SIKLUS[args.tenorBulan];
-    // Mesin deposito menghitung jatuh tempo dari `dikreditkanPada`; simpan
-    // nilai yang sama supaya yang tampil di riwayat tidak berbeda dari yang
-    // dipakai cron.
-    const jatuhTempo = sekarang + args.tenorBulan * 30 * 24 * 60 * 60 * 1000;
+    // Mesin deposito menghitung jatuh tempo dari hari alokasi (bila diisi) atau
+    // waktu kredit; simpan nilai yang sama supaya yang tampil di riwayat tidak
+    // berbeda dari yang dipakai cron.
+    const mulai = args.tanggalAlokasi ?? sekarang;
+    const jatuhTempo = mulai + args.tenorBulan * 30 * 24 * 60 * 60 * 1000;
     const groupId = await appendJournal(ctx, {
       jenis: "deposit",
       keterangan: `Setoran manual ${nomorReferensi} diterima - ${reference}`,
@@ -681,6 +696,9 @@ export const catatSetoranManual = mutation({
       dicocokkanOleh: adminId,
       dikreditkanPada: sekarang,
       dikreditkanOleh: adminId,
+      ...(args.tanggalAlokasi !== undefined
+        ? { tanggalAlokasi: args.tanggalAlokasi }
+        : {}),
       jurnalGroupId: groupId,
       nomorReferensi,
       tenorBulan: args.tenorBulan,
@@ -700,6 +718,9 @@ export const catatSetoranManual = mutation({
       `${dana.name ?? dana.email ?? args.danaId} - ${formatRupiah(args.jumlah)}, ` +
         `${args.metodePembayaran}, tenor ${args.tenorBulan} bulan, ` +
         `cair ${args.caraCairKeuntungan}, ref ${reference}. ` +
+        (args.tanggalAlokasi !== undefined
+          ? `Hari alokasi ${formatTanggalWIB(args.tanggalAlokasi)}. `
+          : "") +
         `Saldo dompet pendana dikreditkan; jurnal tercatat.` +
         (catatan !== "" ? ` Catatan: ${catatan}` : ""),
     );
@@ -778,7 +799,10 @@ export const myDeposits = query({
         dikreditkanPada: d.dikreditkanPada ?? null,
         nomorReferensi: d.nomorReferensi,
         tenorBulan: d.tenorBulan ?? 1,
-        jatuhTempo: d.jatuhTempo ?? null,
+        jatuhTempo:
+          d.tenorBulan !== undefined
+            ? jatuhTempoDeposit(d)
+            : (d.jatuhTempo ?? null),
         caraCairKeuntungan: d.caraCairKeuntungan ?? "akhir",
         keuntunganDibayarkan: d.keuntunganDibayarkan ?? 0,
         tarifPersenPerSiklus: d.tarifPersenPerSiklus ?? TARIF_PER_SIKLUS[d.tenorBulan ?? 1],
@@ -803,6 +827,8 @@ type ProyeksiDepositoPendana = {
   adalahDeposito: boolean;
   tahap: "menunggu" | "berjalan" | "selesai" | "ditolak" | null;
   berjalan: boolean;
+  /** Hari alokasi yang ditetapkan admin; null = memakai tanggal kredit. */
+  tanggalAlokasi: number | null;
   mulaiPada: number | null;
   sisaHari: number;
   proyeksiImbal: number;
@@ -822,6 +848,7 @@ function proyeksiDepositoPendana(
       adalahDeposito: false,
       tahap: null,
       berjalan: false,
+      tanggalAlokasi: d.tanggalAlokasi ?? null,
       mulaiPada: null,
       sisaHari: 0,
       proyeksiImbal: 0,
@@ -848,7 +875,8 @@ function proyeksiDepositoPendana(
     adalahDeposito: true,
     tahap,
     berjalan,
-    mulaiPada: d.dikreditkanPada ?? d.tanggalTransfer ?? d._creationTime,
+    tanggalAlokasi: d.tanggalAlokasi ?? null,
+    mulaiPada: mulaiBerjalan(d),
     sisaHari: berjalan
       ? Math.max(0, Math.ceil((jatuhTempo - sekarang) / SATU_HARI_MS))
       : 0,
@@ -892,10 +920,30 @@ export const depositoSaya = query({
         ...proyeksiDepositoPendana(d, sekarang),
       }));
     const aktif = baris.filter((b) => b.berjalan);
+    const terverifikasi = rows.filter((d) => d.status === "terverifikasi");
+    const terverifikasiDeposito = terverifikasi.filter(
+      (d) => d.tenorBulan !== undefined,
+    );
+    const menunggu = rows.filter((d) => d.status === "menunggu_verifikasi");
     return {
       sekarang,
       baris,
       ringkasan: {
+        /**
+         * Uang yang sudah benar-benar masuk dari pendana: semua setoran
+         * terverifikasi, termasuk setoran lama tanpa tenor. Ini angka
+         * "uang masuk dari pendana", bukan pokok yang sedang dikunci.
+         */
+        totalUangMasuk: terverifikasi.reduce((n, d) => n + d.jumlah, 0),
+        /** Bagian uang masuk yang berupa deposito ber-tenor. */
+        totalUangMasukDeposito: terverifikasiDeposito.reduce(
+          (n, d) => n + d.jumlah,
+          0,
+        ),
+        jumlahUangMasuk: terverifikasi.length,
+        /** Setoran yang sudah diklaim tetapi belum dicocokkan admin. */
+        setoranMenunggu: menunggu.length,
+        nominalMenunggu: menunggu.reduce((n, d) => n + d.jumlah, 0),
         jumlahAktif: aktif.length,
         /** Pokok deposito yang sedang dikunci sampai jatuh tempo. */
         pokokBerjalan: aktif.reduce((n, b) => n + b.jumlah, 0),

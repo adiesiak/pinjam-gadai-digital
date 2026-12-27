@@ -26,9 +26,10 @@
  *  - Jurnal harus seimbang; `appendJournal` menolak yang tidak.
  *  - Pembulatan ke bawah: pendana tidak pernah dijanjikan lebih dari haknya.
  *
- * WAKTU: jatuh tempo tiap siklus dihitung dari `tanggalTransfer` (bukan dari
- * `_creationTime`), karena itu yang tercantum di bukti transfer dan yang
- * dilihat pendana.
+ * WAKTU: jatuh tempo tiap siklus dihitung dari hari alokasi (`tanggalAlokasi`)
+ * yang ditetapkan admin; bila belum diatur, dari waktu saldo dikreditkan atau
+ * tanggal transfer. Semua fungsi di sini memakai `mulaiBerjalan` supaya angka
+ * layar, cron, dan penguncian pokok tidak pernah memakai acuan berbeda.
  */
 
 import { v } from "convex/values";
@@ -86,9 +87,50 @@ export function keuntunganPenuh(deposit: Doc<"deposits">): number {
   return perSiklus * tenor;
 }
 
-/** Tanggal setoran dianggap mulai berjalan. */
-function mulaiBerjalan(deposit: Doc<"deposits">): number {
-  return deposit.dikreditkanPada ?? deposit.tanggalTransfer ?? deposit._creationTime;
+/**
+ * Tanggal setoran dianggap mulai berjalan.
+ *
+ * Urutannya: hari alokasi yang ditetapkan admin, lalu waktu saldo dikreditkan,
+ * lalu tanggal transfer, lalu waktu baris dibuat. `tanggalAlokasi` sengaja
+ * didahulukan supaya jatuh tempo dan jadwal imbal bisa diatur pemilik tanpa
+ * mengubah kapan saldo benar-benar masuk ke dompet pendana.
+ */
+export function mulaiBerjalan(deposit: Doc<"deposits">): number {
+  return (
+    deposit.tanggalAlokasi ??
+    deposit.dikreditkanPada ??
+    deposit.tanggalTransfer ??
+    deposit._creationTime
+  );
+}
+
+/** Batas bawah yang masih wajar untuk hari alokasi (1 Januari 2020 WIB). */
+const BATAS_BAWAH_HARI_ALOKASI = Date.UTC(2019, 11, 31, 17, 0, 0);
+
+/**
+ * Validasi hari alokasi yang dipakai jalur pencatatan dan koreksi admin.
+ *
+ * Pemilik menentukan sendiri kapan uang mulai bekerja, termasuk hari yang lebih
+ * awal daripada tanggal pencatatan: hari alokasi adalah tanggal yang
+ * DITETAPKAN, bukan tanggal sistem mencatat. Karena itu batasnya hanya dua:
+ * tidak boleh di masa depan (ia menandai hari yang sudah berjalan, bukan
+ * jadwal) dan tidak boleh sebelum lantai kewajaran data. Toleransi lima menit
+ * memberi ruang untuk selisih jam perangkat admin.
+ */
+export function pesanHariAlokasiTidakValid(
+  nilai: number,
+  sekarang: number,
+): string | null {
+  if (!Number.isSafeInteger(nilai) || nilai <= 0) {
+    return "Hari alokasi harus tanggal yang valid.";
+  }
+  if (nilai > sekarang + 5 * 60_000) {
+    return "Hari alokasi tidak boleh melewati hari ini.";
+  }
+  if (nilai < BATAS_BAWAH_HARI_ALOKASI) {
+    return "Hari alokasi terlalu jauh di masa lalu.";
+  }
+  return null;
 }
 
 /** Jatuh tempo akhir tenor, dihitung ulang (bukan dari field yang mungkin kosong). */

@@ -2066,6 +2066,13 @@ const schema = defineSchema(
       /** Jejak saat saldo pendana benar-benar dikreditkan dari mutasi. */
       dikreditkanPada: v.optional(v.number()),
       dikreditkanOleh: v.optional(v.id("users")),
+      /**
+       * Hari alokasi: tanggal mulai berjalan yang ditetapkan admin.
+       *
+       * Jatuh tempo dan jadwal imbal dihitung dari tanggal ini, bukan dari saat
+       * baris dicatat. Kosong = memakai `dikreditkanPada` seperti perilaku lama.
+       */
+      tanggalAlokasi: v.optional(v.number()),
       jurnalGroupId: v.optional(v.string()),
     /**
      * Batas waktu admin memverifikasi setoran (1x24 jam sejak diajukan).
@@ -2081,7 +2088,10 @@ const schema = defineSchema(
       tenorBulan: v.optional(
         v.union(v.literal(1), v.literal(3), v.literal(6), v.literal(8), v.literal(12)),
       ),
-      /** Jatuh tempo = tanggal transfer + tenor (30 hari per bulan). */
+      /**
+       * Jatuh tempo = hari alokasi (atau tanggal dikreditkan bila belum diatur)
+       * + tenor (30 hari per bulan). Dihitung ulang oleh mesin deposito.
+       */
       jatuhTempo: v.optional(v.number()),
       /**
        * Cara pendana mengambil keuntungan: tiap bulan atau sekaligus di akhir.

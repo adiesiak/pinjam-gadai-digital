@@ -14,6 +14,14 @@
  * saat formulir dikirim, karena dana dianggap sudah masuk. Karena itu admin
  * wajib mencentang konfirmasi bahwa uang sudah diterima; tanpa centang, tombol
  * simpan terkunci.
+ *
+ * Hari alokasi (mulai berjalan) dipisah dari tanggal transfer: uang bisa masuk
+ * Jumat sore tetapi baru dihitung mulai Senin. Jatuh tempo selalu dihitung
+ * dari hari alokasi + tenor x 30 hari, bukan dari tanggal transfer maupun
+ * waktu formulir dikirim. Hari alokasi adalah tanggal yang DITETAPKAN admin,
+ * bukan tanggal pencatatan, jadi boleh lebih awal daripada tanggal transfer.
+ * Server menyimpan pilihan ini dan memvalidasi ulang batasnya: angka valid,
+ * tidak melewati hari ini, dan tidak sebelum 1 Januari 2020.
  */
 import { useMutation, useQuery } from "convex/react";
 import {
@@ -56,6 +64,13 @@ import { formatRupiah, kelompokkanDigit } from "@/lib/money";
 export const MIN_SETORAN_MANUAL = 1_000_000;
 export const MAKS_SETORAN_MANUAL = 500_000_000;
 
+/**
+ * Batas bawah hari alokasi, sama dengan `depositoMesin.BATAS_BAWAH_HARI_ALOKASI`
+ * (1 Januari 2020 WIB). Ditegakkan juga di sini supaya admin mendapat pesan
+ * cepat sebelum permintaan menyentuh server.
+ */
+const BATAS_BAWAH_HARI_ALOKASI = Date.UTC(2019, 11, 31, 17, 0, 0);
+
 type MetodeSetoranManual = "transfer" | "tunai";
 
 export type IsianSetoranManual = {
@@ -63,6 +78,8 @@ export type IsianSetoranManual = {
   jumlah: number;
   metode: MetodeSetoranManual;
   tanggal: number;
+  /** Tanggal deposito mulai berjalan; jatuh tempo dihitung dari sini. */
+  tanggalAlokasi: number;
   referensiMutasi: string;
   tenorBulan: TenorDeposito;
   caraCair: CaraCairKeuntungan;
@@ -95,6 +112,23 @@ export function validasiSetoranManual(isian: IsianSetoranManual): string | null 
     isian.tanggal > isian.sekarang + 5 * 60_000
   ) {
     return "Tanggal transfer tidak valid atau melewati hari ini.";
+  }
+  // Hari alokasi adalah tanggal yang DITETAPKAN pemilik, bukan tanggal
+  // pencatatan. Karena itu sengaja TIDAK dibandingkan dengan tanggal transfer:
+  // uang bisa mulai bekerja lebih awal dari hari admin mencatatnya. Batasnya
+  // hanya angka valid, tidak melewati hari ini (toleransi 5 menit untuk selisih
+  // jam perangkat), dan tidak sebelum 1 Januari 2020, sama seperti server.
+  if (
+    !Number.isSafeInteger(isian.tanggalAlokasi) ||
+    isian.tanggalAlokasi <= 0
+  ) {
+    return "Hari alokasi harus tanggal yang valid.";
+  }
+  if (isian.tanggalAlokasi > isian.sekarang + 5 * 60_000) {
+    return "Hari alokasi tidak boleh melewati hari ini.";
+  }
+  if (isian.tanggalAlokasi < BATAS_BAWAH_HARI_ALOKASI) {
+    return "Hari alokasi terlalu jauh di masa lalu.";
   }
   const referensi = isian.referensiMutasi.trim();
   if (referensi.length < 4 || referensi.length > 120) {
@@ -136,6 +170,7 @@ export function CatatSetoranManual() {
   const [jumlah, setJumlah] = useState("");
   const [metode, setMetode] = useState<MetodeSetoranManual>("transfer");
   const [tanggal, setTanggal] = useState(hariIni);
+  const [tanggalAlokasi, setTanggalAlokasi] = useState(hariIni);
   const [referensiMutasi, setReferensiMutasi] = useState("");
   const [tenorBulan, setTenorBulan] = useState<TenorDeposito>(1);
   const [caraCair, setCaraCair] = useState<CaraCairKeuntungan>("akhir");
@@ -144,9 +179,16 @@ export function CatatSetoranManual() {
   const [mengirim, setMengirim] = useState(false);
 
   const nominal = Number(jumlah.replace(/\D/g, "")) || 0;
+  // Pratinjau jatuh tempo mengikuti hari alokasi, bukan jam saat formulir
+  // dibuka. Bila hari alokasi belum diisi, pratinjau disembunyikan dan
+  // validasi yang menahan kiriman.
+  const alokasiMs = tanggalKeMs(tanggalAlokasi);
   const proyeksi = useMemo(
-    () => (nominal > 0 ? hitungProyeksi(nominal, tenorBulan, Date.now()) : null),
-    [nominal, tenorBulan],
+    () =>
+      nominal > 0 && Number.isFinite(alokasiMs)
+        ? hitungProyeksi(nominal, tenorBulan, alokasiMs)
+        : null,
+    [nominal, tenorBulan, alokasiMs],
   );
 
   const reset = () => {
@@ -154,6 +196,7 @@ export function CatatSetoranManual() {
     setJumlah("");
     setMetode("transfer");
     setTanggal(hariIni());
+    setTanggalAlokasi(hariIni());
     setReferensiMutasi("");
     setTenorBulan(1);
     setCaraCair("akhir");
@@ -168,6 +211,7 @@ export function CatatSetoranManual() {
       jumlah: nominal,
       metode,
       tanggal: tanggalKeMs(tanggal),
+      tanggalAlokasi: alokasiMs,
       referensiMutasi,
       tenorBulan,
       caraCair,
@@ -186,6 +230,7 @@ export function CatatSetoranManual() {
         jumlah: nominal,
         metodePembayaran: metode,
         tanggalTransfer: tanggalKeMs(tanggal),
+        tanggalAlokasi: alokasiMs,
         referensiMutasi: referensiMutasi.trim(),
         tenorBulan,
         caraCairKeuntungan: caraCair,
@@ -347,6 +392,29 @@ export function CatatSetoranManual() {
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
+              <Label htmlFor="manual-hari-alokasi">
+                Hari alokasi (mulai berjalan)
+              </Label>
+              <Input
+                id="manual-hari-alokasi"
+                type="date"
+                className="mt-1 h-11 tabular-nums"
+                value={tanggalAlokasi}
+                min="2020-01-01"
+                max={hariIni()}
+                onChange={(e) => setTanggalAlokasi(e.target.value)}
+              />
+            </div>
+            <p className="self-end text-xs leading-5 text-muted-foreground">
+              Hari alokasi adalah tanggal yang ditetapkan admin untuk mulai
+              berjalan, bukan tanggal dana diterima. Boleh lebih awal dari
+              tanggal dana diterima, tetapi tidak melewati hari ini. Jatuh
+              tempo = hari alokasi + tenor x 30 hari.
+            </p>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
               <Label htmlFor="manual-tenor">Tenor deposito</Label>
               <Select
                 value={String(tenorBulan)}
@@ -385,7 +453,7 @@ export function CatatSetoranManual() {
           </div>
 
           {proyeksi !== null && (
-            <dl className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2 text-xs sm:grid-cols-4">
+            <dl className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2 text-xs sm:grid-cols-5">
               <div>
                 <dt className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
                   Tarif / siklus
@@ -412,6 +480,18 @@ export function CatatSetoranManual() {
               </div>
               <div>
                 <dt className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+                  Hari alokasi
+                </dt>
+                <dd className="font-semibold tabular-nums text-navy">
+                  {new Date(alokasiMs).toLocaleDateString("id-ID", {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  })}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
                   Jatuh tempo
                 </dt>
                 <dd className="font-semibold tabular-nums text-navy">
@@ -423,6 +503,13 @@ export function CatatSetoranManual() {
                 </dd>
               </div>
             </dl>
+          )}
+
+          {proyeksi !== null && (
+            <p className="-mt-2 text-xs leading-5 text-muted-foreground">
+              Jatuh tempo = hari alokasi + tenor x 30 hari, mengikuti hari alokasi
+              yang dipilih di atas (bukan tanggal transfer).
+            </p>
           )}
 
           <div>

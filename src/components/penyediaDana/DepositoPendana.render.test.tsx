@@ -5,12 +5,16 @@
  * Yang dijaga:
  *  1. setoran Rp2.000.000 tenor 1 bulan tampil sebagai pokok berjalan
  *     Rp2.000.000, proyeksi imbal Rp470.000, dan jatuh tempo 25 Jan 2027;
- *  2. status "Berjalan" terbaca dan proyeksi diberi label "bukan jaminan";
- *  3. panel menyatakan batasnya: deposito belum dialokasikan ke pinjaman
- *     peminjam, jadi tidak dicampur ke "Dana tersalurkan (pinjaman + gadai)";
- *  4. akun tanpa deposito tidak menampilkan panel (tidak ada lompatan layout);
- *  5. halaman ruang pendana benar-benar memasang panel ini dan membaca
- *     `api.alokasiDana.depositoSaya`.
+ *  2. "Uang masuk dari pendana" menampilkan total setoran terverifikasi
+ *     (`totalUangMasuk`), bukan pokok yang sedang terkunci;
+ *  3. setiap baris menyebut "Hari alokasi" dari `mulaiPada`/`tanggalAlokasi`,
+ *     status "Berjalan" terbaca, dan proyeksi diberi label "bukan jaminan";
+ *  4. panel menyatakan batasnya: deposito belum dialokasikan ke pinjaman
+ *     peminjam dan tidak menyebut "Dana tersalurkan" di permukaan pendana;
+ *  5. akun tanpa deposito tidak menampilkan panel (tidak ada lompatan layout);
+ *  6. halaman ruang pendana benar-benar memasang panel ini dan membaca
+ *     `api.alokasiDana.depositoSaya`, sementara blok "Dana tersalurkan
+ *     (pinjaman + gadai)" tetap ada untuk admin dan pemantau.
  */
 import { readFileSync } from "node:fs";
 
@@ -57,6 +61,7 @@ const CAROLA: DataDepositoPendana = {
       adalahDeposito: true,
       tahap: "berjalan",
       berjalan: true,
+      tanggalAlokasi: MULAI,
       mulaiPada: MULAI,
       sisaHari: 30,
       proyeksiImbal: 470_000,
@@ -66,6 +71,11 @@ const CAROLA: DataDepositoPendana = {
     },
   ],
   ringkasan: {
+    totalUangMasuk: 2_500_000,
+    totalUangMasukDeposito: 2_000_000,
+    jumlahUangMasuk: 2,
+    setoranMenunggu: 0,
+    nominalMenunggu: 0,
     jumlahAktif: 1,
     pokokBerjalan: 2_000_000,
     proyeksiImbal: 470_000,
@@ -84,6 +94,13 @@ ada(html, "1 deposito berjalan", "jumlah deposito berjalan");
 ada(html, 'id="deposito"', "penanda bagian untuk tautan");
 
 // ===== Angka yang diminta =====
+ada(html, "Uang masuk dari pendana", "label uang masuk dari pendana");
+ada(html, "Rp 2.500.000", "total uang masuk Rp2.500.000 tampil");
+ada(
+  html,
+  "2 setoran terverifikasi sudah masuk",
+  "jumlah setoran terverifikasi dijelaskan",
+);
 ada(html, "Pokok deposito berjalan", "label pokok berjalan");
 ada(html, "Rp 2.000.000", "pokok Rp2.000.000 tampil");
 ada(html, "Proyeksi imbal", "label proyeksi imbal");
@@ -106,6 +123,12 @@ ada(html, "DEP-20261226-WML5", "nomor referensi setoran tampil");
 ada(html, "Tenor 1 bulan", "tenor tampil");
 ada(html, "23.5% per", "tarif per siklus tampil");
 ada(html, "pokok + seluruh imbal di akhir", "cara cair di akhir dijelaskan");
+ada(html, "Hari alokasi", "label hari alokasi tampil per baris");
+ada(
+  html,
+  `Hari alokasi ${tanggalRingkas(MULAI)}`,
+  "hari alokasi memakai tanggal yang ditetapkan admin",
+);
 ada(html, "Berjalan", "status berjalan tampil");
 ada(html, "Proyeksi imbal", "rincian proyeksi per setoran tampil");
 ada(
@@ -116,12 +139,12 @@ ada(
 ada(
   html,
   "belum dialokasikan ke pinjaman peminjam",
-  "batas deposito terhadap dana tersalurkan dinyatakan",
+  "batas deposito terhadap pinjaman peminjam dinyatakan",
 );
-ada(
+tidakAda(
   html,
-  "Dana tersalurkan (pinjaman",
-  "panel merujuk nama kartu dana tersalurkan",
+  "Dana tersalurkan",
+  "permukaan pendana tidak lagi menyebut dana tersalurkan",
 );
 tidakAda(html, "undefined", "tanpa undefined");
 tidakAda(html, "NaN", "tanpa NaN");
@@ -141,6 +164,11 @@ const kosong = renderToStaticMarkup(
         totalDiterima: 0,
         imbalDibayarkan: 0,
         jatuhTempoTerdekat: null,
+        totalUangMasuk: 0,
+        totalUangMasukDeposito: 0,
+        jumlahUangMasuk: 0,
+        setoranMenunggu: 0,
+        nominalMenunggu: 0,
       },
     }}
   />,
@@ -165,6 +193,7 @@ const menunggu = renderToStaticMarkup(
           berjalan: false,
           sisaHari: 0,
           dikreditkanPada: null,
+          tanggalAlokasi: null,
           mulaiPada: null,
         },
       ],
@@ -176,6 +205,11 @@ const menunggu = renderToStaticMarkup(
         totalDiterima: 0,
         imbalDibayarkan: 0,
         jatuhTempoTerdekat: null,
+        totalUangMasuk: 0,
+        totalUangMasukDeposito: 0,
+        jumlahUangMasuk: 0,
+        setoranMenunggu: 1,
+        nominalMenunggu: 2_000_000,
       },
     }}
   />,
@@ -184,6 +218,36 @@ ada(menunggu, "Belum ada deposito yang sedang berjalan", "keadaan belum aktif");
 ada(menunggu, "Menunggu verifikasi", "status menunggu verifikasi tampil");
 ada(menunggu, "DEP-MENUNGGU", "setoran menunggu tetap tampil di daftar");
 tidakAda(menunggu, "Pokok deposito berjalan", "ringkasan aktif tidak tampil");
+ada(menunggu, "Uang masuk dari pendana", "uang masuk tetap tampil saat menunggu");
+ada(
+  menunggu,
+  "1 setoran menunggu verifikasi",
+  "setoran menunggu verifikasi tidak dihitung sebagai uang masuk",
+);
+
+// ===== Hari alokasi jatuh ke mulaiPada bila tanggalAlokasi belum diatur =====
+{
+  const fallback = renderToStaticMarkup(
+    <DepositoPendana
+      data={{
+        ...CAROLA,
+        baris: [
+          {
+            ...CAROLA.baris[0],
+            tanggalAlokasi: null,
+            mulaiPada: MULAI,
+            dikreditkanPada: MULAI,
+          },
+        ],
+      }}
+    />,
+  );
+  ada(
+    fallback,
+    `Hari alokasi ${tanggalRingkas(MULAI)}`,
+    "hari alokasi memakai mulaiPada bila tanggalAlokasi kosong",
+  );
+}
 
 // ===== Halaman ruang pendana memasang panel ini =====
 const halaman = readFileSync("src/pages/PenyediaDana.tsx", "utf8");
@@ -205,8 +269,56 @@ cek(
 );
 cek(
   halaman.includes('label="Dana tersalurkan (pinjaman + gadai)"'),
-  "kartu dana tersalurkan tetap menghitung pinjaman + gadai",
+  "blok dana tersalurkan tetap tersedia untuk admin dan pemantau",
 );
+cek(
+  halaman.includes('label="Uang masuk dari pendana"'),
+  "ringkasan atas pendana menampilkan uang masuk dari pendana",
+);
+cek(
+  halaman.includes('label="Proyeksi imbal pinjaman (perkiraan)"'),
+  "ringkasan atas pendana menampilkan proyeksi imbal pinjaman",
+);
+cek(
+  halaman.includes('label="Imbal deposito sudah dibayar"'),
+  "ringkasan atas pendana memisahkan imbal yang sudah dibayar",
+);
+cek(
+  halaman.includes('label="Setoran menunggu verifikasi"'),
+  "ringkasan atas pendana menampilkan setoran yang menunggu verifikasi",
+);
+{
+  // Blok pendana dan blok pengelola dipisah: angka lama hanya untuk pengelola.
+  const mulaiPendana = halaman.indexOf('label="Uang masuk dari pendana"');
+  const awalPengelola = halaman.indexOf(
+    'label="Dana tersalurkan (pinjaman + gadai)"',
+  );
+  const pemisah = halaman.indexOf(") : (", mulaiPendana);
+  cek(
+    mulaiPendana !== -1 &&
+      pemisah !== -1 &&
+      pemisah < awalPengelola &&
+      awalPengelola !== -1,
+    "blok pendana dan blok pengelola dipisah",
+  );
+  const heroPendana = halaman.slice(mulaiPendana, pemisah);
+  cek(
+    !heroPendana.includes("Dana tersalurkan"),
+    "hero pendana tidak memuat angka dana tersalurkan",
+  );
+  cek(
+    !heroPendana.includes("Masih berjalan (pinjaman + gadai)"),
+    "hero pendana tidak memuat angka masih berjalan (pinjaman + gadai)",
+  );
+  cek(
+    heroPendana.includes('label="Deposito berjalan (pokok terkunci)"'),
+    "hero pendana memuat deposito berjalan (pokok terkunci)",
+  );
+  cek(
+    heroPendana.includes('label="Proyeksi imbal deposito (perkiraan)"'),
+    "hero pendana memuat proyeksi imbal deposito (perkiraan)",
+  );
+}
 
 // Riwayat setoran ikut menampilkan proyeksi imbal.
 const ajukan = readFileSync(

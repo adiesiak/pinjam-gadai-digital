@@ -619,6 +619,69 @@ cek(
   "navigasi jangkar memuat bagian 2, 4, dan 6 yang sebelumnya dilewati",
 );
 
+// 11. Ringkasan pendana berfokus pada uang masuk, proyeksi imbal, dan hari
+// alokasi; ringkasan pengelola (admin/pemantau) tetap memakai blok lama.
+// Halaman utuh butuh sesi Convex, jadi bentuknya diperiksa dari sumber dan
+// aturan perhitungannya dirender untuk kedua peran.
+{
+  cek(
+    halaman.includes('label="Uang masuk dari pendana"') &&
+      halaman.includes('label="Proyeksi imbal pinjaman (perkiraan)"') &&
+      halaman.includes('label="Imbal deposito sudah dibayar"') &&
+      halaman.includes('label="Setoran menunggu verifikasi"'),
+    "ringkasan pendana berfokus uang masuk, proyeksi imbal, dan setoran menunggu",
+  );
+  cek(
+    halaman.includes(
+      '<AturanPerhitungan peran={isPendana ? "pendana" : "pengelola"} />',
+    ),
+    "halaman memilih aturan perhitungan sesuai peran pembaca",
+  );
+  const mulaiPendana = halaman.indexOf('label="Uang masuk dari pendana"');
+  const awalPengelola = halaman.indexOf(
+    'label="Dana tersalurkan (pinjaman + gadai)"',
+  );
+  const pemisah = halaman.indexOf(") : (", mulaiPendana);
+  cek(
+    mulaiPendana !== -1 && pemisah !== -1 && awalPengelola > pemisah,
+    "ringkasan pendana dan ringkasan pengelola dipisah",
+  );
+  const heroPendana = halaman.slice(mulaiPendana, pemisah);
+  cek(
+    !heroPendana.includes("Dana tersalurkan") &&
+      !heroPendana.includes("Masih berjalan (pinjaman + gadai)"),
+    "hero pendana tidak memuat angka dana tersalurkan dan masih berjalan",
+  );
+  cek(
+    halaman.includes('label="Dana tersalurkan (pinjaman + gadai)"') &&
+      halaman.includes('label="Masih berjalan (pinjaman + gadai)"') &&
+      halaman.includes('label="Keuntungan dibukukan (pinjaman tunai)"') &&
+      halaman.includes('label="Estimasi keuntungan (perkiraan)"'),
+    "blok ringkasan pengelola dipertahankan untuk admin dan pemantau",
+  );
+
+  const aturanPendana = renderToStaticMarkup(
+    createElement(AturanPerhitungan, {
+      peran: "pendana",
+      bukaAwal: [4],
+    }),
+  );
+  cek(
+    aturanPendana.includes("Uang masuk dari pendana dan proyeksi imbal") &&
+      aturanPendana.includes("Hari alokasi") &&
+      aturanPendana.includes("bukan jaminan"),
+    "aturan perhitungan pendana menjelaskan uang masuk, hari alokasi, dan proyeksi imbal",
+  );
+  cek(
+    !aturanPendana.includes("Dana tersalurkan"),
+    "aturan perhitungan pendana tidak menyebut dana tersalurkan",
+  );
+  cek(
+    aturan.includes("Dana tersalurkan dan masih berjalan"),
+    "aturan perhitungan pengelola tetap memakai istilah dana tersalurkan",
+  );
+}
+
 const jumlah = lulus + gagal;
 console.log(`qa-ruang-pendana: ${lulus}/${jumlah} lulus`);
 if (gagal > 0) process.exit(1);

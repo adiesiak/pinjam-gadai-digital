@@ -358,6 +358,9 @@ export function AjukanPenempatan({ className }: { className?: string }) {
                   : d.statusPencocokan === "dicocokkan"
                     ? "dicocokkan"
                     : (d.status as StatusSetoran);
+            // Hari alokasi diutamakan dari tanggal yang ditetapkan admin; bila
+            // belum diatur, server mengisi `mulaiPada` dari waktu kredit.
+            const hariAlokasi = d.tanggalAlokasi ?? d.mulaiPada;
             return (
               <li
                 key={d._id}
@@ -416,6 +419,11 @@ export function AjukanPenempatan({ className }: { className?: string }) {
                         {formatRupiah(d.proyeksiImbal)}
                       </strong>
                     </span>
+                    {hariAlokasi !== null && (
+                      <span>
+                        · hari alokasi {tanggalRingkas(hariAlokasi)}
+                      </span>
+                    )}
                     {d.jatuhTempo !== null && (
                       <span>
                         · jatuh tempo {tanggalRingkas(d.jatuhTempo)}

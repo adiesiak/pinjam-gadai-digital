@@ -38,6 +38,13 @@ type Aturan = { nomor: number; judul: string; isi: ReactNode };
  * Imbal Hasil 30% flat, terpisah dari tarif harian/bulanan yang berlaku untuk
  * pinjaman nasabah.
  *
+ * Ada dua pembaca di ruang yang sama. Pengelola (admin dan pemantau) melihat
+ * angka penyaluran pinjaman/gadai, jadi aturan keempatnya menjelaskan "Dana
+ * tersalurkan" dan "Masih berjalan". Pendana kini membaca ringkasan uang masuk
+ * dan proyeksi imbal, jadi aturan keempatnya menjelaskan uang masuk, hari
+ * alokasi, dan proyeksi imbal. Prop `peran` memilih salah satu; bawaannya
+ * `pengelola` supaya pemanggil lama dan uji markup lama tidak berubah.
+ *
  * Bentuk lipatan bertingkat (dan bukan dinding teks): bagiannya sendiri tertutup
  * secara bawaan dengan tarif yang berlaku tetap tercetak di kepalanya, dan di
  * dalamnya semua judul aturan tampil sekaligus sehingga pembaca bisa langsung
@@ -50,6 +57,7 @@ type Aturan = { nomor: number; judul: string; isi: ReactNode };
  */
 export function AturanPerhitungan({
   bukaAwal = [],
+  peran = "pengelola",
 }: {
   /**
    * Nomor aturan yang dibuka sejak awal. Dipakai uji markup: isi accordion yang
@@ -57,6 +65,12 @@ export function AturanPerhitungan({
    * aturannya tidak bisa diverifikasi lewat HTML.
    */
   bukaAwal?: readonly number[];
+  /**
+   * Pembaca yang dituju. `pengelola` (bawaan) mempertahankan istilah "Dana
+   * tersalurkan"; `pendana` memakai istilah uang masuk, hari alokasi, dan
+   * proyeksi imbal yang sesuai dengan ringkasan di halaman.
+   */
+  peran?: "pendana" | "pengelola";
 }) {
   // Contoh memakai jalur uang yang sama dengan perhitungan sebenarnya, supaya
   // angka yang dibaca pendana tidak berbeda dari angkanya di tabel.
@@ -164,8 +178,46 @@ export function AturanPerhitungan({
     },
     {
       nomor: 4,
-      judul: "Dana tersalurkan dan masih berjalan",
-      isi: (
+      judul:
+        peran === "pendana"
+          ? "Uang masuk dari pendana dan proyeksi imbal"
+          : "Dana tersalurkan dan masih berjalan",
+      isi: peran === "pendana" ? (
+        <>
+          <p>
+            <strong>Uang masuk dari pendana</strong> adalah semua setoran yang
+            sudah terverifikasi admin dan masuk ke dompet Anda, termasuk
+            setoran lama tanpa tenor. Angka ini mencatat uang yang sudah
+            benar-benar masuk, bukan pokok yang sedang terkunci di deposito.
+          </p>
+          <p className="mt-2">
+            <strong>Hari alokasi</strong> adalah tanggal setoran mulai berjalan
+            dan diatur admin. <strong>Jatuh tempo</strong> dihitung dari hari
+            alokasi ditambah tenor × 30 hari, bukan dari tanggal transfer atau
+            saat formulir dikirim. Hari alokasi dan jatuh tempo tiap setoran
+            tampil di panel Deposito &amp; proyeksi imbal.
+          </p>
+          <p className="mt-2">
+            <strong>Deposito berjalan</strong> adalah pokok yang terkunci sampai
+            jatuh tempo dan belum dialokasikan ke pinjaman peminjam. Proyeksi
+            imbal deposito memakai tarif tenor yang tersimpan saat setoran dan
+            dihitung dengan mesin yang sama dengan pembayaran imbal.
+          </p>
+          <p className="mt-2">
+            <strong>Proyeksi imbal pinjaman</strong> adalah imbal konvensional
+            atas pinjaman yang masih berjalan, terpisah dari nisbah syariah.
+            Semua proyeksi imbal adalah perkiraan, bukan jaminan: nilainya baru
+            menjadi uang Anda setelah pinjaman lunas atau imbal deposito
+            dibayarkan.
+          </p>
+          <p className="mt-2">
+            <strong>Imbal yang sudah dibayar atau dibukukan</strong> adalah
+            imbal deposito yang sudah dibayarkan mesin deposito dan keuntungan
+            pinjaman yang sudah lunas. Setoran yang masih menunggu verifikasi
+            belum dihitung sebagai uang masuk sampai admin mencocokkan mutasi.
+          </p>
+        </>
+      ) : (
         <>
           <p>
             <strong>Dana tersalurkan</strong> adalah pokok yang sudah cair ke peminjam: pinjaman

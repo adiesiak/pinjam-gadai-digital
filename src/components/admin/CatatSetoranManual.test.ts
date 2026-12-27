@@ -6,6 +6,11 @@
  * aturan isian yang menahan kiriman sebelum menyentuh jaringan (fungsi murni
  * `validasiSetoranManual`), serta bahwa form terpasang di tab Setoran dan
  * memanggil mutation server yang benar.
+ *
+ * Sejak hari alokasi ditambahkan, ikut diuji: hari alokasi adalah tanggal yang
+ * DITETAPKAN admin (boleh lebih awal dari tanggal transfer), tidak boleh
+ * melewati hari ini, tidak sebelum 1 Januari 2020, serta form mengirim
+ * `tanggalAlokasi` yang sama dengan yang dipakai pratinjau jatuh tempo.
  */
 import { readFileSync } from "node:fs";
 
@@ -26,6 +31,7 @@ const DASAR = {
   jumlah: 2_000_000,
   metode: "transfer" as const,
   tanggal: Date.UTC(2026, 11, 26, 5, 0, 0),
+  tanggalAlokasi: Date.UTC(2026, 11, 26, 0, 0, 0),
   referensiMutasi: "MUTASI-BNI-20261226",
   tenorBulan: 1 as const,
   caraCair: "akhir" as const,
@@ -80,6 +86,35 @@ cek(
   validasiSetoranManual({ ...DASAR, metode: "tunai" }) === null,
   "metode tunai diterima",
 );
+cek(
+  validasiSetoranManual({ ...DASAR, tanggalAlokasi: DASAR.tanggal }) === null,
+  "hari alokasi sama dengan tanggal dana diterima diterima",
+);
+cek(
+  validasiSetoranManual({
+    ...DASAR,
+    tanggalAlokasi: Date.UTC(2026, 11, 20, 0, 0, 0),
+  }) === null,
+  "hari alokasi lebih awal dari tanggal dana diterima tetap diterima",
+);
+cek(
+  validasiSetoranManual({
+    ...DASAR,
+    tanggalAlokasi: Date.UTC(2019, 11, 31, 16, 0, 0),
+  }) !== null,
+  "hari alokasi sebelum 1 Januari 2020 ditolak",
+);
+cek(
+  validasiSetoranManual({
+    ...DASAR,
+    tanggalAlokasi: DASAR.sekarang + 10 * 60_000,
+  }) !== null,
+  "hari alokasi melewati hari ini ditolak",
+);
+cek(
+  validasiSetoranManual({ ...DASAR, tanggalAlokasi: Number.NaN }) !== null,
+  "hari alokasi kosong/tidak valid ditolak",
+);
 
 // ===== Sambungan ke server dan panel admin =====
 const komponen = readFileSync(
@@ -103,8 +138,34 @@ cek(
   komponen.includes("metodePembayaran: metode") &&
     komponen.includes("tenorBulan,") &&
     komponen.includes("caraCairKeuntungan: caraCair") &&
-    komponen.includes("referensiMutasi: referensiMutasi.trim()"),
+    komponen.includes("referensiMutasi: referensiMutasi.trim()") &&
+    komponen.includes("tanggalAlokasi: alokasiMs"),
   "seluruh isian penting dikirim ke server",
+);
+cek(
+  komponen.includes("Hari alokasi (mulai berjalan)") &&
+    komponen.includes('id="manual-hari-alokasi"') &&
+    komponen.includes('type="date"'),
+  "form punya input hari alokasi bertanggal",
+);
+cek(
+  komponen.includes("Jatuh tempo = hari alokasi + tenor x 30 hari"),
+  "pratinjau menyebut jatuh tempo dihitung dari hari alokasi + tenor x 30 hari",
+);
+cek(
+  /hitungProyeksi\(\s*nominal,\s*tenorBulan,\s*alokasiMs\s*,?\s*\)/.test(
+    komponen,
+  ),
+  "pratinjau jatuh tempo memakai hari alokasi, bukan waktu sekarang",
+);
+cek(
+  komponen.includes("setTanggalAlokasi(hariIni())"),
+  "reset mengembalikan hari alokasi ke hari ini",
+);
+cek(
+  komponen.includes("BATAS_BAWAH_HARI_ALOKASI") &&
+    !komponen.includes("tidak boleh sebelum tanggal dana diterima"),
+  "batas hari alokasi hanya valid, tidak melewati hari ini, dan tidak sebelum 2020 (bukan tanggal transfer)",
 );
 cek(
   komponen.includes("<Tooltip") &&
