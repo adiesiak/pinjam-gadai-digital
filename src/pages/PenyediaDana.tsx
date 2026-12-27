@@ -2307,11 +2307,21 @@ function IsiRuang() {
    */
   const daftarBagian = [
     { id: "ringkasan", nomor: 1, teks: "Ringkasan" },
-    { id: "kesehatan", nomor: 2, teks: "Kesehatan" },
+    // Pendana deposito-saja tidak punya pinjaman: kesehatan portofolio,
+    // aturan hitung pinjaman, dan ringkasan keuntungan pinjaman tidak
+    // dirender, jadi tautan jangkarnya juga tidak dicantumkan. Nomor bagian
+    // memakai nomor folio tetap, bukan urutan tampilan.
+    ...(pendanaDepositoSaja
+      ? []
+      : [{ id: "kesehatan", nomor: 2, teks: "Kesehatan" }]),
     { id: ANCHOR_RISIKO_PENDANAAN, nomor: 3, teks: "Risiko" },
     { id: "persetujuan", nomor: 4, teks: "Persetujuan" },
-    { id: "aturan-perhitungan", nomor: 5, teks: "Aturan hitung" },
-    { id: "keuntungan", nomor: 6, teks: "Keuntungan" },
+    ...(pendanaDepositoSaja
+      ? []
+      : [{ id: "aturan-perhitungan", nomor: 5, teks: "Aturan hitung" }]),
+    ...(pendanaDepositoSaja
+      ? []
+      : [{ id: "keuntungan", nomor: 6, teks: "Keuntungan" }]),
     ...(rekapPendana.length > 0
       ? [{ id: "pendana", nomor: 7, teks: "Pendana" }]
       : []),
@@ -2406,9 +2416,11 @@ function IsiRuang() {
                 {/* Badge peran hanya sekali, di bilah atas: mengulanginya di sini
                     membuat dua label yang sama bersaing di layar sempit. */}
                 <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium uppercase tracking-[0.14em] text-slate-600">
-                  {bolehBerkas
-                    ? "Berkas & lokasi terakhir ditampilkan"
-                    : "Angka pengajuan & lokasi · berkas khusus akun email"}
+                  {pendanaDepositoSaja
+                    ? "Deposito berjangka · pokok terkunci sampai jatuh tempo"
+                    : bolehBerkas
+                      ? "Berkas & lokasi terakhir ditampilkan"
+                      : "Angka pengajuan & lokasi · berkas khusus akun email"}
                 </span>
                 {samar && (
                   <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium uppercase tracking-[0.14em] text-emerald-800">
@@ -2422,7 +2434,9 @@ function IsiRuang() {
               </h1>
               <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-600">
                 {isPendana
-                  ? "Halaman ini merangkum uang yang sudah masuk dari Anda, proyeksi imbal deposito dan pinjaman, serta hari alokasi dan jatuh tempo tiap setoran. Imbal yang sudah dibayar atau dibukukan dipisahkan dari angka perkiraan yang bukan jaminan."
+                  ? pendanaDepositoSaja
+                    ? "Halaman ini merangkum uang yang sudah masuk dari Anda, proyeksi imbal deposito, saldo dompet, serta hari alokasi dan jatuh tempo tiap setoran. Imbal yang sudah dibayar dipisahkan dari angka perkiraan yang bukan jaminan."
+                    : "Halaman ini merangkum uang yang sudah masuk dari Anda, proyeksi imbal deposito dan pinjaman, serta hari alokasi dan jatuh tempo tiap setoran. Imbal yang sudah dibayar atau dibukukan dipisahkan dari angka perkiraan yang bukan jaminan."
                   : role === "admin"
                     ? "Halaman ini memantau posisi dana seluruh pendana: berapa yang sudah tersalurkan, berapa yang masih berjalan, dan berapa keuntungan yang sudah dibukukan maupun yang masih perkiraan."
                     : "Halaman ini menampilkan posisi dana yang dapat Anda pantau: berapa yang sudah tersalurkan, berapa yang masih berjalan, dan berapa keuntungan yang sudah dibukukan maupun yang masih perkiraan."}
@@ -2463,40 +2477,44 @@ function IsiRuang() {
 
               {/* Keterangan panjang dipindah ke lipatan: tetap bisa dibaca siapa
                   pun yang membutuhkannya, tetapi tidak lagi menjadi dinding teks
-                  yang harus dilewati setiap kali membuka halaman. */}
-              <details
-                className={`${FOLIO.jalur} mt-4 max-w-3xl px-4 py-3 text-xs leading-6 text-slate-700`}
-              >
-                <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-sm text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2">
-                  Cara membaca ruang ini
-                </summary>
-                <p className="mt-2">
-                  Catatan internal PINDAI untuk pinjaman tunai, gadai, dan
-                  kredit barang. Tidak ada tindakan alokasi maupun pencairan
-                  dari ruang ini
-                  {role === "admin"
-                    ? "; sebagai Super Admin Anda dapat mengoreksi data pinjaman (termasuk menetapkan pendananya) lewat tombol Ubah — setiap perubahan tercatat di audit trail, dan catatan koreksinya boleh dikosongkan."
-                    : ": Anda hanya dapat membaca catatan ini."}{" "}
-                  Tombol <strong>Detail</strong> membuka titik lokasi terakhir
-                  peminjam
-                  {bolehBerkas
-                    ? ", dan foto barang jaminan bila ada."
-                    : " — foto barang jaminan hanya dibuka untuk akun pendana beremail, bukan untuk sesi kode akses bersama."}{" "}
-                  NIK, nomor rekening, nomor WhatsApp, dan alamat tidak dikirim
-                  sebagai kolom terpisah. Dokumen identitas (KTP, selfie, slip,
-                  tanda tangan) tidak dibagikan ke ruang pendana; peninjauannya
-                  dilakukan tim PINDAI yang berwenang.{" "}
-                  {samar && (
-                    <>
-                      Nama orang (peminjam maupun pendana) ditampilkan tersamar
-                      di layar ini; kode pseudonim peminjam dan nomor referensi
-                      tetap utuh sebagai penanda. Nama Anda sendiri tetap
-                      terbaca. Penyamaran berlaku pada tampilan: data asli tetap
-                      dipakai server untuk pencocokan dan audit.
-                    </>
-                  )}
-                </p>
-              </details>
+                  yang harus dilewati setiap kali membuka halaman. Isinya soal
+                  catatan pinjaman, jadi tidak ditampilkan untuk pendana
+                  deposito-saja. */}
+              {!pendanaDepositoSaja && (
+                <details
+                  className={`${FOLIO.jalur} mt-4 max-w-3xl px-4 py-3 text-xs leading-6 text-slate-700`}
+                >
+                  <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-sm text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2">
+                    Cara membaca ruang ini
+                  </summary>
+                  <p className="mt-2">
+                    Catatan internal PINDAI untuk pinjaman tunai, gadai, dan
+                    kredit barang. Tidak ada tindakan alokasi maupun pencairan
+                    dari ruang ini
+                    {role === "admin"
+                      ? "; sebagai Super Admin Anda dapat mengoreksi data pinjaman (termasuk menetapkan pendananya) lewat tombol Ubah — setiap perubahan tercatat di audit trail, dan catatan koreksinya boleh dikosongkan."
+                      : ": Anda hanya dapat membaca catatan ini."}{" "}
+                    Tombol <strong>Detail</strong> membuka titik lokasi terakhir
+                    peminjam
+                    {bolehBerkas
+                      ? ", dan foto barang jaminan bila ada."
+                      : " — foto barang jaminan hanya dibuka untuk akun pendana beremail, bukan untuk sesi kode akses bersama."}{" "}
+                    NIK, nomor rekening, nomor WhatsApp, dan alamat tidak dikirim
+                    sebagai kolom terpisah. Dokumen identitas (KTP, selfie, slip,
+                    tanda tangan) tidak dibagikan ke ruang pendana; peninjauannya
+                    dilakukan tim PINDAI yang berwenang.{" "}
+                    {samar && (
+                      <>
+                        Nama orang (peminjam maupun pendana) ditampilkan tersamar
+                        di layar ini; kode pseudonim peminjam dan nomor referensi
+                        tetap utuh sebagai penanda. Nama Anda sendiri tetap
+                        terbaca. Penyamaran berlaku pada tampilan: data asli tetap
+                        dipakai server untuk pencocokan dan audit.
+                      </>
+                    )}
+                  </p>
+                </details>
+              )}
 
               {/* Angka pokok ruang ini diletakkan di dalam panel judul supaya
                   tidak perlu digulir, dan dipisah garis rambut tipis agar tetap
@@ -2815,7 +2833,7 @@ function IsiRuang() {
                 {CATATAN_INTERNAL_SINGKAT}
               </p>
 
-              {isPendana && (
+              {isPendana && !pendanaDepositoSaja && (
                 <BatasBagian nama="siklus pencairan">
                   <CatatanSiklus />
                 </BatasBagian>
@@ -2941,10 +2959,14 @@ function IsiRuang() {
             )}
 
             {/* Kesehatan portofolio dulu, lalu penjelasan risikonya: keadaan dana
-                sebelum aturan mainnya. */}
-            <div id="kesehatan" className="scroll-mt-20">
-              <KesehatanPortofolio angka={kesehatan} />
-            </div>
+                sebelum aturan mainnya. Untuk pendana deposito-saja seluruh
+                angkanya nol karena tidak ada pinjaman, jadi bagian ini
+                disembunyikan. */}
+            {!pendanaDepositoSaja && (
+              <div id="kesehatan" className="scroll-mt-20">
+                <KesehatanPortofolio angka={kesehatan} />
+              </div>
+            )}
 
             <PanelRisikoPendanaan />
 
@@ -2963,11 +2985,14 @@ function IsiRuang() {
             {/* Pengingat jatuh tempo pribadi pendana — sesudah keadaan dana dan
                 risikonya, tetapi sebelum aturan hitung dan angka keuntungan,
                 karena waktu yang mendesak harus terbaca lebih dahulu. Tidak
-                tampil saat tidak ada pinjaman berjalan atas nama pembaca. */}
-            <PengingatJatuhTempoPendana
-              rows={jatuhTempoSaya}
-              sekarang={sekarang}
-            />
+                tampil saat tidak ada pinjaman berjalan atas nama pembaca
+                (termasuk pendana deposito-saja). */}
+            {!pendanaDepositoSaja && (
+              <PengingatJatuhTempoPendana
+                rows={jatuhTempoSaya}
+                sekarang={sekarang}
+              />
+            )}
 
             {/*
              * Aturan perhitungan menggantikan kotak "untuk apa porsi platform
@@ -2975,21 +3000,28 @@ function IsiRuang() {
              * `?` yang dulu ditempel berulang di kartu angka: satu tempat untuk
              * semua cara angka di halaman ini dihitung, terbuka sesuai kebutuhan.
              */}
-            <AturanPerhitungan peran={isPendana ? "pendana" : "pengelola"} />
+            {!pendanaDepositoSaja && (
+              <AturanPerhitungan peran={isPendana ? "pendana" : "pengelola"} />
+            )}
 
-            {/* Ringkasan keuntungan selalu tampil: pertanyaan pendana
-                ("berapa yang sudah jadi uang, berapa yang masih perkiraan")
-                dijawab di puncak halaman, bukan di tengah daftar angka. */}
-            <div id="keuntungan" className="scroll-mt-20">
-              <RingkasanKeuntungan
-                ringkasan={data.ringkasan}
-                pribadi={isPendana}
-              />
-            </div>
+            {/* Ringkasan keuntungan selalu tampil untuk pengelola dan pendana
+                campuran: pertanyaan pendana ("berapa yang sudah jadi uang,
+                berapa yang masih perkiraan") dijawab di puncak halaman, bukan
+                di tengah daftar angka. Untuk pendana deposito-saja angkanya
+                nol (imbal deposito sudah tampil di hero dan panel deposito),
+                jadi bagian ini disembunyikan. */}
+            {!pendanaDepositoSaja && (
+              <div id="keuntungan" className="scroll-mt-20">
+                <RingkasanKeuntungan
+                  ringkasan={data.ringkasan}
+                  pribadi={isPendana}
+                />
+              </div>
+            )}
 
             {/* Siklus 30 hari: menjawab kapan pokok + imbal benar-benar cair,
                 dan bahwa pelunasan awal peminjam tidak mempercepatnya. */}
-            {isPendana && (
+            {isPendana && !pendanaDepositoSaja && (
               <BatasBagian nama="kartu siklus">
                 <KartuSiklusPendana />
               </BatasBagian>
@@ -3005,7 +3037,7 @@ function IsiRuang() {
 
             {/* Skema pendana TETAP: kalkulator dan portofolio per alokasi.
                 Hanya untuk akun pendana; admin memakai tabel rekap di bawah. */}
-            {isPendana && (
+            {isPendana && !pendanaDepositoSaja && (
               <>
                 {/*
                  * Kalkulator dilipat: ia alat bantu, bukan keadaan dana.
@@ -3093,11 +3125,13 @@ function IsiRuang() {
             )}
 
             {/* Pengaturan kontak laporan + tombol minta laporan, hanya untuk akun
-                pemilik portofolio: laporan ini salinan angka di atasnya, dan
-                admin/pemantau tidak punya laporan untuk dikirim ke dirinya
-                sendiri. Diletakkan persis sesudah angka portofolionya supaya
-                yang diminta jelas: berkas berisi angka yang baru dibaca. */}
-            {isPendana && (
+                pemilik portofolio: laporan ini salinan angka pinjaman di atasnya,
+                dan admin/pemantau tidak punya laporan untuk dikirim ke dirinya
+                sendiri. Pendana deposito-saja tidak punya portofolio pinjaman,
+                jadi laporan ini tidak relevan baginya. Diletakkan persis sesudah
+                angka portofolionya supaya yang diminta jelas: berkas berisi
+                angka yang baru dibaca. */}
+            {isPendana && !pendanaDepositoSaja && (
               <BatasBagian nama="laporan portofolio">
                 <BagianLaporan />
               </BatasBagian>

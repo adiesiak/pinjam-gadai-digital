@@ -516,8 +516,10 @@ cek(
   "kartu membaca nomor dari akun, bukan dari isian yang diketik ulang",
 );
 cek(
-  /isPendana\s*&&\s*\(\s*<BatasBagian nama="laporan portofolio">/.test(halaman),
-  "kartu laporan hanya untuk akun pemilik portofolio, bukan admin atau pemantau",
+  /isPendana\s*&&\s*!pendanaDepositoSaja\s*&&\s*\(\s*<BatasBagian nama="laporan portofolio">/.test(
+    halaman,
+  ),
+  "kartu laporan hanya untuk akun pemilik portofolio non-deposito-saja, bukan admin atau pemantau",
 );
 const pelaporan = baca("src/convex/laporanPendana.ts");
 cek(
@@ -862,6 +864,89 @@ cek(
       ajukan.includes("nomor referensi") &&
       ajukan.includes("menunggu verifikasi"),
     "konfirmasi setoran menyebut nomor referensi dan status menunggu verifikasi",
+  );
+}
+
+// 13. Untuk pendana deposito-saja, sisa bagian yang hanya bermakna bagi
+// portofolio pinjaman ikut disembunyikan: kesehatan portofolio, ringkasan
+// keuntungan pinjaman, aturan hitung pinjaman, kartu siklus, simulasi dan
+// portofolio per alokasi, laporan portofolio, pengingat jatuh tempo pinjaman,
+// catatan siklus, serta panduan membaca catatan pinjaman. Tautan jangkar yang
+// menunjuk bagian tersembunyi ikut tidak dicantumkan.
+{
+  const pola = [
+    [
+      /\{!pendanaDepositoSaja && \(\s*<div id="kesehatan"/,
+      "kesehatan portofolio pinjaman",
+    ],
+    [
+      /\{!pendanaDepositoSaja && \(\s*<div id="keuntungan"/,
+      "ringkasan keuntungan pinjaman",
+    ],
+    [
+      /\{!pendanaDepositoSaja && \(\s*<AturanPerhitungan peran=/,
+      "aturan hitung pinjaman",
+    ],
+    [
+      /\{isPendana && !pendanaDepositoSaja && \(\s*<BatasBagian nama="kartu siklus">/,
+      "kartu siklus pinjaman",
+    ],
+    [
+      /\{isPendana && !pendanaDepositoSaja && \([\s\S]{0,1000}<KalkulatorImbalPendana \/>/,
+      "simulasi penempatan pinjaman",
+    ],
+    [
+      /\{isPendana && !pendanaDepositoSaja && \([\s\S]{0,1200}<PortofolioPendanaanSection \/>/,
+      "portofolio per alokasi pinjaman",
+    ],
+    [
+      /\{isPendana && !pendanaDepositoSaja && \(\s*<BatasBagian nama="laporan portofolio">/,
+      "laporan portofolio pinjaman",
+    ],
+    [
+      /\{!pendanaDepositoSaja && \(\s*<PengingatJatuhTempoPendana/,
+      "pengingat jatuh tempo pinjaman",
+    ],
+    [
+      /\{isPendana && !pendanaDepositoSaja && \(\s*<BatasBagian nama="siklus pencairan">/,
+      "catatan siklus pencairan pinjaman",
+    ],
+    [
+      /\{!pendanaDepositoSaja && \(\s*<details[\s\S]{0,700}>\s*Cara membaca ruang ini/,
+      "panduan membaca catatan pinjaman",
+    ],
+  ] as const;
+  for (const [polaSumber, label] of pola) {
+    cek(polaSumber.test(halaman), `${label} disembunyikan untuk pendana deposito-saja`);
+  }
+  cek(
+    /pendanaDepositoSaja\s*\?\s*\[\]\s*:\s*\[\{ id: "kesehatan", nomor: 2, teks: "Kesehatan" \}\]/.test(
+      halaman,
+    ) &&
+      /pendanaDepositoSaja\s*\?\s*\[\]\s*:\s*\[\{ id: "aturan-perhitungan", nomor: 5, teks: "Aturan hitung" \}\]/.test(
+        halaman,
+      ) &&
+      /pendanaDepositoSaja\s*\?\s*\[\]\s*:\s*\[\{ id: "keuntungan", nomor: 6, teks: "Keuntungan" \}\]/.test(
+        halaman,
+      ),
+    "tautan jangkar 2, 5, dan 6 tidak ditampilkan untuk pendana deposito-saja",
+  );
+  cek(
+    halaman.includes(
+      '"Deposito berjangka · pokok terkunci sampai jatuh tempo"',
+    ) &&
+      halaman.includes(
+        "proyeksi imbal deposito, saldo dompet, serta hari alokasi",
+      ),
+    "lencana dan pengantar pendana deposito-saja tidak menyebut pinjaman",
+  );
+  cek(
+    halaman.includes("<KesehatanPortofolio angka={kesehatan} />") &&
+      halaman.includes("<RingkasanKeuntungan") &&
+      halaman.includes("<PortofolioPendanaanSection />") &&
+      halaman.includes("<BagianLaporan />") &&
+      halaman.includes("<AturanPerhitungan peran={isPendana ? \"pendana\" : \"pengelola\"} />"),
+    "komponen pinjaman tetap tersedia untuk pengelola dan pendana campuran",
   );
 }
 
