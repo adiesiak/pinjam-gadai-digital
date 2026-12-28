@@ -3423,9 +3423,11 @@ const schema = defineSchema(
       sumber: v.string(),
       /** Waktu baca menurut server (epoch ms). */
       dibacaPada: v.number(),
-    })
-      .index("by_user", ["userId"])
-      .index("by_user_kunci", ["userId", "kunci"]),
+  })
+  .index("by_user", ["userId"])
+  .index("by_user_kunci", ["userId", "kunci"])
+  // Retensi baris baca: cari yang lebih tua dari ambang, bukan memindai tabel.
+  .index("by_dibacaPada", ["dibacaPada"]),
 
     /**
      * Jejak percobaan pengiriman EMAIL notifikasi.

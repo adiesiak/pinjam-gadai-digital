@@ -188,7 +188,7 @@ function kalimatWaktu(waktu: number, sekarang: number): string {
  * sehingga kunci yang boleh ditandai SELALU sama dengan yang sedang terlihat
  * pengguna — tidak ada cara menandai notifikasi yang tidak pernah ada.
  */
-async function susunNotifikasi(
+export async function susunNotifikasi(
   ctx: QueryCtx,
   userId: Id<"users">,
 ): Promise<{ item: ItemInternal[]; belumDibaca: number }> {
@@ -937,7 +937,7 @@ export const daftar = query({
  *    hilang sendiri saat antreannya selesai; kunci stabil mencegah notifikasi
  *    antrean yang sama berbunyi ulang.
  */
-async function susunNotifikasiAdmin(
+export async function susunNotifikasiAdmin(
   ctx: QueryCtx,
   userId: Id<"users">,
 ): Promise<{ item: NotifikasiItem[]; belumDibaca: number }> {

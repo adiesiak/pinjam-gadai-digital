@@ -11,6 +11,8 @@ import { internal } from "./_generated/api";
  *   masih berjalan (ditahan sampai 400 hari sebagai bukti audit).
  * - UTC 17:40 & 17:50 (00:40 & 00:50 WIB) — retensi isi pesan WhatsApp dan
  *   jejak audit, memakai ambang yang diatur admin di Pengaturan Sistem.
+ * - UTC 17:55 — retensi status baca notifikasi: buang baris >90 hari yang
+ *   kuncinya sudah tidak berlaku; kunci yang masih tampil dipertahankan.
  * - UTC 18:00 — retensi kunci idempotensi: buang kunci lebih tua dari 7 hari
  *   (jauh melewati jendela retry jaringan mana pun).
  * - UTC 18:15 — retensi jejak gerbang pengiriman: buang baris pembatas laju
@@ -128,6 +130,17 @@ crons.daily(
   "retensi-audit",
   { hourUTC: 17, minuteUTC: 50 },
   internal.retensi.bersihkanAudit,
+  {},
+);
+
+// Retensi status baca notifikasi: kunci yang sudah tidak berlaku (pengingat
+// lewat, promo berakhir, antrean selesai) tidak boleh menumpuk selamanya di
+// `notifikasiBaca`. Kunci yang masih ada di daftar nyata pemiliknya dihormati
+// agar notifikasi lama tidak kembali "belum dibaca" dan berbunyi ulang.
+crons.daily(
+  "retensi-notifikasi-baca",
+  { hourUTC: 17, minuteUTC: 55 },
+  internal.retensi.bersihkanNotifikasiBaca,
   {},
 );
 
