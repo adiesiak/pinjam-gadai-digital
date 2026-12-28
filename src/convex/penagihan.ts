@@ -108,6 +108,21 @@ const BATAS_PENGADUAN_SAYA = 20;
 /** Batas pesan utas terakhir yang diperiksa per pengaduan nasabah. */
 const BATAS_PESAN_SAYA = 50;
 
+/**
+ * Batas laju pembuatan pengaduan baru per nasabah per 24 jam.
+ *
+ * Kenapa perlu: setiap pengaduan baru berstatus "baru" memicu notifikasi
+ * antrean admin (dan di Android, notifikasi bilah). Tanpa batas, satu akun
+ * nasabah bisa membanjiri antrean admin serta menumpuk baris `pengaduanNasabah`
+ * dan `pengaduanPesan`. Lima per hari jauh di atas kebutuhan wajar nasabah.
+ */
+const BATAS_PENGADUAN_HARIAN = 5;
+
+/** Batas pesan nasabah dalam satu utas per 10 menit — mencegah banjir balasan. */
+const BATAS_PESAN_NASABAH_10_MENIT = 10;
+const JENDELA_PESAN_MS = 10 * 60 * 1000;
+const SEHARI_MS = 24 * 60 * 60 * 1000;
+
 async function requireAdmin(ctx: QueryCtx | MutationCtx) {
   return requireAdminSession(ctx);
 }
@@ -1717,6 +1732,23 @@ export const bukaPengaduanSaya = mutation({
     const sah = validasiPengaduan(isi);
     if (!sah.ok) throw new Error(sah.alasan);
 
+    const now = Date.now();
+    // Batas laju SEBELUM memeriksa/menulis apa pun: kegagalan validasi di atas
+    // tidak boleh ikut terhitung, dan penolakan batas tidak boleh menyisakan
+    // baris setengah jadi.
+    const terakhir = await ctx.db
+      .query("pengaduanNasabah")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .order("desc")
+      .take(BATAS_PENGADUAN_HARIAN + 1);
+    const dalamSehari = terakhir.filter((p) => p.dibuatPada >= now - SEHARI_MS).length;
+    if (dalamSehari >= BATAS_PENGADUAN_HARIAN) {
+      throw new Error(
+        `Batas ${BATAS_PENGADUAN_HARIAN} pengaduan baru per 24 jam tercapai. ` +
+          "Lanjutkan pengaduan yang sudah ada atau coba lagi besok.",
+      );
+    }
+
     let nomorReferensi: string | undefined;
     if (loanId !== undefined) {
       const loan = await ctx.db.get(loanId);
@@ -1728,7 +1760,6 @@ export const bukaPengaduanSaya = mutation({
       nomorReferensi = loan.nomorReferensi;
     }
 
-    const now = Date.now();
     const prioritas = prioritasBawaan(kategori);
     const id = await ctx.db.insert("pengaduanNasabah", {
       loanId,
@@ -1780,6 +1811,21 @@ export const balasPengaduanSaya = mutation({
     if (!boleh.ok) throw new Error(boleh.alasan);
 
     const now = Date.now();
+    // Batas laju balasan: hitung pesan nasabah pada utas ini dalam 10 menit
+    // terakhir (termasuk pesan pembuka dari `bukaPengaduanSaya`).
+    const pesanTerakhir = await ctx.db
+      .query("pengaduanPesan")
+      .withIndex("by_pengaduan_dibuatPada", (q) => q.eq("pengaduanId", pengaduanId))
+      .order("desc")
+      .take(BATAS_PESAN_NASABAH_10_MENIT * 2);
+    const baruSaja = pesanTerakhir.filter(
+      (m) => m.arah === "nasabah" && m.dibuatPada >= now - JENDELA_PESAN_MS,
+    ).length;
+    if (baruSaja >= BATAS_PESAN_NASABAH_10_MENIT) {
+      throw new Error(
+        "Terlalu banyak balasan dalam waktu singkat. Tunggu beberapa menit sebelum mengirim lagi.",
+      );
+    }
     const pesanId = await ctx.db.insert("pengaduanPesan", {
       pengaduanId,
       arah: "nasabah",

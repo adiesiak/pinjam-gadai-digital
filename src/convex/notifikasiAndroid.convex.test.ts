@@ -18,6 +18,7 @@ import type { Id } from "./_generated/dataModel";
 import { ADMIN_ROUTE } from "../lib/routes";
 import schema from "./schema";
 import {
+  aktifkanTotpUntukSesi,
   buatPengguna,
   siapkanPengguna,
   simpanBerkasUji,
@@ -578,16 +579,25 @@ describe("notifikasi Android: antrean admin", () => {
     const pribadi = await admin.sesi.query(api.notifikasi.daftar, {});
     expect(pribadi.item.filter((it) => it.kategori === "admin")).toHaveLength(0);
 
-    // Admin berperan saja (belum verifikasi TOTP di sesi) tetap bisa membaca:
-    // worker latar tidak dapat meminta TOTP. Semua tindakan tetap wajib TOTP.
+    // Admin yang belum mengaktifkan TOTP ditolak: antrean admin setingkat
+    // panel admin web dan berada di balik TOTP.
     const adminTanpaTotp = await buatPengguna(t, "admin-tanpa-totp", {
       email: "admin-tanpa-totp@pindai.test",
       role: "admin",
     });
-    const hasilTanpaTotp = await adminTanpaTotp.sesi.query(api.notifikasi.daftarAdmin, {});
-    expect(hasilTanpaTotp.item.length).toBe(hasil.item.length);
-    // Keadaan baca milik admin lain tidak ikut terbaca.
-    expect(hasilTanpaTotp.belumDibaca).toBe(hasil.item.length);
+    await expect(adminTanpaTotp.sesi.query(api.notifikasi.daftarAdmin, {})).rejects.toThrow(
+      /TOTP/,
+    );
+    // Admin yang sudah mengaktifkan TOTP tetapi belum memverifikasi SESI ini
+    // juga ditolak — TOTP terikat pada sesi Auth, bukan sekadar peran.
+    const adminSesiLain = await buatPengguna(t, "admin-sesi-lain", {
+      email: "admin-sesi-lain@pindai.test",
+      role: "admin",
+    });
+    await aktifkanTotpUntukSesi(t, adminSesiLain.userId, "sesi-admin-lain" as never);
+    await expect(
+      adminSesiLain.sesi.query(api.notifikasi.daftarAdmin, {}),
+    ).rejects.toThrow(/Verifikasi TOTP diperlukan/);
   });
 
   it("non-admin, tamu, dan sesi tanpa identitas ditolak", async () => {

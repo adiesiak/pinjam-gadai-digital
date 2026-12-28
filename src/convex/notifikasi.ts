@@ -11,7 +11,7 @@ import { LABEL_STATUS_PENGADUAN } from "../lib/penagihan";
 import type { KategoriNotifikasi } from "../lib/notifikasi";
 import { JENIS_PROMO_BUNGA, jenisPromoBunga } from "../lib/promoBunga";
 import { ADMIN_ROUTE } from "../lib/routes";
-import { requireAdminRole } from "./adminAuthz";
+import { requireAdminSession } from "./adminAuthz";
 import { pinjamanLunasMilikPendana } from "./penyediaDana";
 
 /**
@@ -39,9 +39,11 @@ import { pinjamanLunasMilikPendana } from "./penyediaDana";
  *
  * Admin punya query terpisah `daftarAdmin` untuk antrean yang menunggu
  * tindakan. Isinya SENGAJA hanya nomor referensi tanpa nama, email, atau
- * nominal, dan dijaga peran admin (bukan TOTP per sesi) supaya notifikasi
- * bilah tetap bisa dibaca pekerja latar di perangkat admin. Semua tindakan
- * lanjut tetap wajib sesi admin ber-TOTP di panel.
+ * nominal, dan dijaga `requireAdminSession` — sesi admin yang sudah lolos
+ * TOTP, sama seperti panel admin web. Worker Android memakai sesi yang sama
+ * dengan aplikasi; admin perlu memverifikasi TOTP sekali di perangkat agar
+ * antrean admin ikut berbunyi. Bila belum, worker melewati antrean admin dan
+ * tetap mengirim notifikasi nasabah (tidak gagal total).
  *
  * Konsekuensinya penting dan disengaja:
  *
@@ -923,11 +925,13 @@ export const daftar = query({
  * Susun antrean admin yang menunggu tindakan untuk bilah notifikasi.
  *
  * Keamanan yang sengaja dipilih:
- *  - Dijaga `requireAdminRole` (peran admin), BUKAN `requireAdminSession`:
- *    notifikasi dibaca worker latar yang tidak bisa meminta TOTP; menuntut
- *    sesi ber-TOTP akan membuat bilah admin tidak pernah berbunyi di perangkat.
- *    Tingkat kepercayaannya sama dengan `adminDashboard:ringkasan` yang juga
- *    peran-saja.
+ *  - Dijaga `requireAdminSession` (peran admin + TOTP terverifikasi pada sesi
+ *    ini), bukan `requireAdminRole` saja: tanpa TOTP, sesi admin yang dicuri
+ *    atau belum diverifikasi tidak boleh membaca antrean. Di web, panel admin
+ *    memang sudah berada di balik `TotpGate`. Di Android, admin memverifikasi
+ *    TOTP sekali pada sesi perangkat; worker memakai sesi itu dan bila gagal
+ *    (TOTP belum/tidak lagi berlaku) ia melewati antrean admin tanpa
+ *    menggagalkan notifikasi nasabah.
  *  - Isi MINIMAL: hanya jenis antrean, nomor referensi, dan umur. Tidak ada
  *    nama, email, nomor telepon, nomor rekening, atau nominal — jadi salinan
  *    yang tampil di layar kunci tidak membuka data pribadi/keuangan.
@@ -1201,7 +1205,7 @@ function labelJenisBukti(jenis: string): string {
 export const daftarAdmin = query({
   args: {},
   handler: async (ctx) => {
-    const { userId } = await requireAdminRole(ctx);
+    const { userId } = await requireAdminSession(ctx);
     return await susunNotifikasiAdmin(ctx, userId);
   },
 });
