@@ -1,9 +1,9 @@
 {
-  "versionCode": 337,
-  "versionName": "8.55.0",
+  "versionCode": 399,
+  "versionName": "9.33.0",
   "minVersionCode": 337,
   "apkUrl": "/pindai.apk",
-  "ukuranByte": 22506713,
-  "sha256": "FCB9DEBE00B73CE6536C14EECD25B1FACC4C932348848E277F7372633E2546FA",
-  "catatan": "Panel admin lengkap: 5 tab kerja, 12 layar baru (keputusan gadai, kalender kas + grafik, penagihan, somasi, alokasi, penyedia dana, syariah, promo bunga, doorprize, laporan pendana), pencarian di layar besar, aksesibilitas tombol kembali, error state konsisten. Beranda rata, navigasi mengapung transparan."
+  "ukuranByte": 22683988,
+  "sha256": "AA959ED46B81D8861C26B8943B19C13395CD23AC7CA0108633531ED7E56EBFA6",
+  "catatan": "Notifikasi bilah status Android untuk nasabah & admin: status pengajuan (diajukan/disetujui/ditolak/didanai/lunas), KYC, promo, tagihan; antrean admin (pengajuan, setoran, penarikan, KYC, bukti bayar, pengaduan); tandai dibaca saat notifikasi diketuk; kartu izin & notifikasi uji + panduan baterai; pusat notifikasi admin dengan filter kategori."
 }
