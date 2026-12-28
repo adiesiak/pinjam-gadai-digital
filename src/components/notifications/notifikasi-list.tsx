@@ -116,7 +116,7 @@ export function NotifikasiList({
           type="button"
           size="sm"
           variant="ghost"
-          className="h-7 shrink-0 px-2 text-[11px]"
+          className="min-h-11 shrink-0 px-2 text-[11px]"
           disabled={sibuk || belumDibaca === 0}
           onClick={onTandaiSemuaDibaca}
         >
@@ -237,7 +237,7 @@ export function NotifikasiList({
                       type="button"
                       size="sm"
                       variant="ghost"
-                      className="mt-0.5 h-7 shrink-0 px-2 text-[11px]"
+                      className="mt-0.5 min-h-11 shrink-0 px-2 text-[11px]"
                       disabled={sibuk}
                       aria-label={`Tandai dibaca: ${it.judul}`}
                       onClick={() => onTandaiDibaca(it)}
@@ -276,7 +276,7 @@ function ChipKategori({
       aria-pressed={aktif}
       onClick={onClick}
       className={cn(
-        "min-h-8 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors",
+        "min-h-11 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors",
         "outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
         aktif
           ? "border-primary bg-primary text-primary-foreground"
