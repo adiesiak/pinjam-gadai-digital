@@ -1,9 +1,9 @@
 {
-  "versionCode": 399,
-  "versionName": "9.33.0",
+  "versionCode": 400,
+  "versionName": "9.34.0",
   "minVersionCode": 337,
   "apkUrl": "/pindai.apk",
   "ukuranByte": 22683988,
-  "sha256": "AA959ED46B81D8861C26B8943B19C13395CD23AC7CA0108633531ED7E56EBFA6",
-  "catatan": "Notifikasi bilah status Android untuk nasabah & admin: status pengajuan (diajukan/disetujui/ditolak/didanai/lunas), KYC, promo, tagihan; antrean admin (pengajuan, setoran, penarikan, KYC, bukti bayar, pengaduan); tandai dibaca saat notifikasi diketuk; kartu izin & notifikasi uji + panduan baterai; pusat notifikasi admin dengan filter kategori."
+  "sha256": "0A5F7E184293DEA7C6F638AB3DFE97BFB2E4F2277680FAABF47167F512640780",
+  "catatan": "Perbaikan keamanan: antrean notifikasi admin hanya untuk sesi ber-TOTP; token per pemasangan pada Intent notifikasi (anti-spoof); batas laju pengaduan & balasan. Termasuk filter kategori, tandai dibaca saat diketuk, kartu izin/uji notifikasi + panduan baterai."
 }
