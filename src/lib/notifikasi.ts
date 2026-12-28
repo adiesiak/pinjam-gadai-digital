@@ -46,6 +46,51 @@ export type NotifikasiItem = {
   kategori?: KategoriNotifikasi;
 };
 
+/** Label kategori untuk penyaring dan lencana di pusat notifikasi. */
+export const KATEGORI_NOTIFIKASI: Record<KategoriNotifikasi, string> = {
+  pengajuan: "Pengajuan",
+  tagihan: "Tagihan",
+  pembayaran: "Pembayaran",
+  kyc: "Verifikasi",
+  promo: "Promo",
+  akun: "Akun",
+  umum: "Umum",
+  admin: "Antrean admin",
+};
+
+/** Urutan tampil chip penyaring — mengikuti alur kerja, bukan alfabet. */
+export const URUTAN_KATEGORI = [
+  "pengajuan",
+  "kyc",
+  "tagihan",
+  "pembayaran",
+  "promo",
+  "akun",
+  "umum",
+  "admin",
+] as const satisfies readonly KategoriNotifikasi[];
+
+/**
+ * Kategori efektif satu item.
+ *
+ * Server selalu mengisi `kategori`; fallback dari awalan kunci hanya untuk item
+ * lama atau pemanggil yang belum mengirim field itu. Aturannya sama dengan
+ * pemetaan sumber di `convex/notifikasi.ts` supaya chip penyaring tidak
+ * menampilkan kelompok yang berbeda dari kanal Android.
+ */
+export function kategoriDariItem(item: Pick<NotifikasiItem, "kunci" | "kategori">): KategoriNotifikasi {
+  if (item.kategori !== undefined) return item.kategori;
+  const k = item.kunci;
+  if (k.startsWith("admin:")) return "admin";
+  if (k.startsWith("kyc")) return "kyc";
+  if (k.startsWith("promo") || k.startsWith("voucher") || k.startsWith("undian")) return "promo";
+  if (k.startsWith("pinjaman:")) return "pengajuan";
+  if (k.startsWith("pengingat") || k.startsWith("pendana:")) return "tagihan";
+  if (k.startsWith("bukti:")) return "pembayaran";
+  if (k.startsWith("pengaduan") || k.startsWith("lokasi:")) return "akun";
+  return "umum";
+}
+
 /**
  * Label dan nada per jenis.
  *

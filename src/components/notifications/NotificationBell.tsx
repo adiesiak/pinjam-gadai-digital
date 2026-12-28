@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "convex/react";
 import { BellIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { NotifikasiList } from "@/components/notifications/notifikasi-list";
@@ -9,7 +9,11 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { api } from "@/convex/_generated/api";
 import { useAuth } from "@/hooks/use-auth";
 import { useStatusSinkron } from "@/hooks/use-status-sinkron";
-import { hitungBelumDibaca, kunciBaru, pengumumanBaru, type NotifikasiItem } from "@/lib/notifikasi";
+import {
+  kunciBaru,
+  pengumumanBaru,
+  type NotifikasiItem,
+} from "@/lib/notifikasi";
 import { cn } from "@/lib/utils";
 
 /** Kumpulan kunci kosong bersama — dipakai sebelum ada notifikasi baru. */
@@ -41,11 +45,14 @@ const TANPA_KUNCI: ReadonlySet<string> = new Set<string>();
  *   gagal menandai dibaca, atau sambungan ke server terputus (dengan jalan keluar
  *   "muat ulang"), bukan karena jeda sesaat.
  */
-export function NotificationBell() {
+export function NotificationBell({ modeAdmin = false }: { modeAdmin?: boolean } = {}) {
   const { isAuthenticated, isAnonymous } = useAuth();
   const boleh = isAuthenticated && !isAnonymous;
 
-  const hasil = useQuery(api.notifikasi.daftar, boleh ? {} : "skip");
+  const hasilPribadi = useQuery(api.notifikasi.daftar, boleh ? {} : "skip");
+  // Lonceng di panel admin menggabungkan antrean `daftarAdmin` (dijaga peran
+  // admin di server). Lonceng nasabah/pendana tidak memanggilnya sama sekali.
+  const hasilAdmin = useQuery(api.notifikasi.daftarAdmin, boleh && modeAdmin ? {} : "skip");
   const tandaiDibaca = useMutation(api.notifikasi.tandaiDibaca);
   const tandaiSemuaDibaca = useMutation(api.notifikasi.tandaiSemuaDibaca);
   const { terputus } = useStatusSinkron();
@@ -60,26 +67,36 @@ export function NotificationBell() {
   const [kunciBaruSet, setKunciBaruSet] = useState<ReadonlySet<string>>(TANPA_KUNCI);
   const [pengumuman, setPengumuman] = useState<string | null>(null);
 
-  const item = hasil?.item ?? [];
-  const belumDibaca = hitungBelumDibaca(item);
+  // Identitas `item` dijaga stabil selama data server belum berubah; tanpa
+  // memo, efek "notifikasi baru" akan berjalan setiap render dan memicu loop.
+  const item = useMemo(
+    () =>
+      [...(hasilPribadi?.item ?? []), ...(hasilAdmin?.item ?? [])].sort(
+        (a, b) => b.waktu - a.waktu,
+      ),
+    [hasilPribadi, hasilAdmin],
+  );
+  const memuat = hasilPribadi === undefined || (modeAdmin && hasilAdmin === undefined);
+  const belumDibaca =
+    (hasilPribadi?.belumDibaca ?? 0) + (hasilAdmin?.belumDibaca ?? 0);
 
   useEffect(() => {
-    if (hasil === undefined) return;
+    if (memuat) return;
     const sebelumnya = dilihatRef.current;
-    const sekarang = new Set(hasil.item.map((it) => it.kunci));
+    const sekarang = new Set(item.map((it) => it.kunci));
     dilihatRef.current = sekarang;
     // Muat pertama bukan "notifikasi baru": belum ada pembandingnya, dan pengguna
     // baru saja membuka halaman — tidak ada yang perlu diumumkan atau dianimasikan.
-    const baru = sebelumnya === null ? TANPA_KUNCI : kunciBaru(sebelumnya, hasil.item);
+    const baru = sebelumnya === null ? TANPA_KUNCI : kunciBaru(sebelumnya, item);
     // Dijadwalkan sebagai microtask: setState langsung di badan efek dilarang
     // aturan react-hooks (pola yang sama dipakai praisi formulir pengajuan).
     // Convex hanya mengganti identitas hasil saat DATA berubah, jadi efek ini
     // berjalan tepat saat kumpulan notifikasi berubah — bukan setiap render.
     queueMicrotask(() => {
       setKunciBaruSet(baru);
-      setPengumuman(pengumumanBaru(baru.size, hasil.belumDibaca));
+      setPengumuman(pengumumanBaru(baru.size, belumDibaca));
     });
-  }, [hasil]);
+  }, [memuat, belumDibaca, item]);
 
   if (!boleh) return null;
 
@@ -154,7 +171,7 @@ export function NotificationBell() {
         </span>
         <NotifikasiList
           item={item}
-          memuat={hasil === undefined}
+          memuat={memuat}
           galat={
             galatAksi ??
             (terputus

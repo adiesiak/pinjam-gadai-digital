@@ -17,7 +17,7 @@
  * Menjalankan: bunx vitest run src/convex/notifikasi.convex.test.ts
  */
 import { convexTest } from "convex-test";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
@@ -503,7 +503,17 @@ describe("pusat notifikasi: kabar untuk penyedia dana", () => {
       }),
     );
 
-    await sesiAdmin.mutation(api.loans.ubahStatusPinjaman, { loanId, status: "lunas" });
+    // `ubahStatusPinjaman` ke lunas menjadwalkan laporan PDF pelunasan ke
+    // pendana. Selesaikan fungsi terjadwal itu DI DALAM tes; kalau dibiarkan,
+    // ia mencoba memuat modul setelah lingkungan tes dibongkar dan menjadi
+    // galat "EnvironmentTeardownError" yang membuat exit code tes tidak stabil.
+    vi.useFakeTimers();
+    try {
+      await sesiAdmin.mutation(api.loans.ubahStatusPinjaman, { loanId, status: "lunas" });
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+    } finally {
+      vi.useRealTimers();
+    }
 
     const loan = await t.run((ctx) => ctx.db.get(loanId));
     expect(loan?.status).toBe("lunas");

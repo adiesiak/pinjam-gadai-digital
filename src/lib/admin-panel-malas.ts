@@ -136,6 +136,11 @@ export const PanelPpob = lazy(() =>
     default: m.PpobPanel,
   })),
 );
+export const PanelPenagihan = lazy(() =>
+  import("@/components/admin/PenagihanPanel").then((m) => ({
+    default: m.PenagihanPanel,
+  })),
+);
 
 /**
  * Pemuat mentah per modul — dipakai untuk pramuat saat menu disorot.
@@ -165,6 +170,7 @@ const PEMUAT: Partial<Record<NilaiModulAdmin, () => Promise<unknown>>> = {
   plafon: () => import("@/components/admin/PlafonPanel"),
   akses: () => import("@/components/admin/AksesPenyediaDanaPanel"),
   ppob: () => import("@/components/admin/PpobPanel"),
+  penagihan: () => import("@/components/admin/PenagihanPanel"),
 };
 
 /**

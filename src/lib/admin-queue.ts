@@ -37,6 +37,7 @@ export const NILAI_MODUL_ADMIN = [
   "syariah",
   "ppob",
   "kyc",
+  "penagihan",
   "alokasi",
   "undian",
   "rekonsiliasi",
@@ -112,7 +113,7 @@ export const GRUP_NAV: readonly GrupNav[] = [
   {
     id: "pemantauan",
     label: "Pemantauan",
-    modul: ["dpd", "lokasi", "lelang"],
+    modul: ["dpd", "penagihan", "lokasi", "lelang"],
     default: "dpd",
   },
   {

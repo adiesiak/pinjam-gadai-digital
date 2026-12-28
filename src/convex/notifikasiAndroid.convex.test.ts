@@ -556,6 +556,24 @@ describe("notifikasi Android: antrean admin", () => {
       expect(hasil.item[i - 1].waktu).toBeGreaterThanOrEqual(hasil.item[i].waktu);
     }
 
+    // Admin menandai satu antrean dibaca: keadaan baca dipakai bersama oleh
+    // lonceng web, bilah Android, dan tombol "tandai semua dibaca".
+    const kunciKyc = `admin:kyc:${ids.kycPending}`;
+    const tandaiKyc = await admin.sesi.mutation(api.notifikasi.tandaiDibaca, {
+      kunci: kunciKyc,
+    });
+    expect(tandaiKyc).toEqual({ ok: true, sudahDibaca: false });
+    const sesudahBaca = await admin.sesi.query(api.notifikasi.daftarAdmin, {});
+    expect(sesudahBaca.item.find((it) => it.kunci === kunciKyc)?.dibaca).toBe(true);
+    expect(sesudahBaca.belumDibaca).toBe(hasil.item.length - 1);
+
+    // "Tandai semua" admin ikut menutup antrean yang belum dibaca.
+    const semua = await admin.sesi.mutation(api.notifikasi.tandaiSemuaDibaca, {});
+    expect(semua).toEqual({ ok: true, ditandai: hasil.item.length - 1 });
+    const sesudahSemua = await admin.sesi.query(api.notifikasi.daftarAdmin, {});
+    expect(sesudahSemua.belumDibaca).toBe(0);
+    expect(sesudahSemua.item.every((it) => it.dibaca)).toBe(true);
+
     // Antrean admin tidak bocor ke pusat notifikasi pribadi.
     const pribadi = await admin.sesi.query(api.notifikasi.daftar, {});
     expect(pribadi.item.filter((it) => it.kategori === "admin")).toHaveLength(0);
@@ -568,6 +586,8 @@ describe("notifikasi Android: antrean admin", () => {
     });
     const hasilTanpaTotp = await adminTanpaTotp.sesi.query(api.notifikasi.daftarAdmin, {});
     expect(hasilTanpaTotp.item.length).toBe(hasil.item.length);
+    // Keadaan baca milik admin lain tidak ikut terbaca.
+    expect(hasilTanpaTotp.belumDibaca).toBe(hasil.item.length);
   });
 
   it("non-admin, tamu, dan sesi tanpa identitas ditolak", async () => {
@@ -582,5 +602,11 @@ describe("notifikasi Android: antrean admin", () => {
     await expect(t.query(api.notifikasi.daftarAdmin, {})).rejects.toThrow(
       /Harus masuk terlebih dahulu/,
     );
+    // Kunci antrean admin tidak boleh bisa ditandai oleh non-admin.
+    await expect(
+      nasabah.sesi.mutation(api.notifikasi.tandaiDibaca, {
+        kunci: "admin:kyc:tidak-ada",
+      }),
+    ).rejects.toThrow(/tidak ditemukan/);
   });
 });

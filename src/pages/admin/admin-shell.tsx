@@ -404,7 +404,7 @@ export function AdminHeader({
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {/* Lonceng yang sama dengan dashboard nasabah: sumbernya catatan milik
               pengguna yang sedang masuk, jadi tidak ada notifikasi orang lain. */}
-          <NotificationBell />
+          <NotificationBell modeAdmin />
           <TampilanAdmin />
           <StatusSistem killSwitch={killSwitch} seimbang={seimbang} />
           {/* Menu profil: pintu keluar dan perpindahan ke mode nasabah ada di

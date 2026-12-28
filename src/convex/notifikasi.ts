@@ -117,7 +117,8 @@ type ItemInternal = Omit<NotifikasiItem, "kategori"> & {
     | "pembaruan"
     | "voucher"
     | "undian"
-    | "promo";
+    | "promo"
+    | "admin";
   /** Id baris sumber, bila sumbernya berbaris (pengingat/lokasi/bukti). */
   ref: string | null;
 };
@@ -150,6 +151,8 @@ function kategoriUntuk(sumber: ItemInternal["sumber"]): KategoriNotifikasi {
     case "voucher":
     case "promo":
       return "promo";
+    case "admin":
+      return "admin";
   }
 }
 
@@ -659,7 +662,10 @@ async function susunNotifikasi(
     });
   }
   const promoPinjamanBerjalan = (
-    await ctx.db.query("promoPinjaman").collect()
+    await ctx.db
+      .query("promoPinjaman")
+      .withIndex("by_aktif", (q) => q.eq("aktif", true))
+      .collect()
   )
     .filter(
       (p) =>
@@ -863,13 +869,27 @@ async function susunNotifikasi(
   );
 
   // Urutan SELALU menurut waktu server, terbaru lebih dulu.
-  const terurut = lengkap
-    .sort((a, b) => b.waktu - a.waktu)
-    .slice(0, BATAS_TOTAL);
+  const terurut = lengkap.sort((a, b) => b.waktu - a.waktu);
+  // Yang BELUM dibaca tidak boleh terpotong oleh item yang sudah dibaca dan
+  // lebih baru: ambil semua unread lebih dulu (sampai batas), baru isi sisa
+  // kuota dengan item terbaru lain. Tanpa ini, pengguna dengan banyak item
+  // terbaca bisa kehilangan notifikasi lama yang belum sempat dibaca — dan
+  // worker Android tidak akan pernah melihatnya.
+  const terpilih = terurut.filter((it) => !it.dibaca).slice(0, BATAS_TOTAL);
+  const sudahTerpilih = new Set(terpilih.map((it) => it.kunci));
+  for (const it of terurut) {
+    if (terpilih.length >= BATAS_TOTAL) break;
+    if (sudahTerpilih.has(it.kunci)) continue;
+    terpilih.push(it);
+    sudahTerpilih.add(it.kunci);
+  }
+  terpilih.sort((a, b) => b.waktu - a.waktu);
 
   return {
-    item: terurut,
-    belumDibaca: terurut.filter((it) => !it.dibaca).length,
+    item: terpilih,
+    // Cacah sebenarnya dari seluruh daftar, bukan hanya yang tampil di jendela
+    // terbatas — badge lonceng tidak boleh berbohong saat item terpotong.
+    belumDibaca: lengkap.filter((it) => !it.dibaca).length,
   };
 }
 
@@ -911,16 +931,26 @@ export const daftar = query({
  *  - Isi MINIMAL: hanya jenis antrean, nomor referensi, dan umur. Tidak ada
  *    nama, email, nomor telepon, nomor rekening, atau nominal — jadi salinan
  *    yang tampil di layar kunci tidak membuka data pribadi/keuangan.
- *  - Tidak ada status baca di sini: item hilang sendiri saat antreannya
- *    selesai. Aplikasi menyaring item yang sudah pernah diberitahukan lewat
- *    kunci stabil, sehingga satu antrean tidak mengulang notifikasi.
+ *  - Status baca disimpan di `notifikasiBaca` per admin (kunci `admin:...`),
+ *    sama seperti notifikasi nasabah. Dengan begitu lonceng web, bilah Android,
+ *    dan tombol "tandai semua dibaca" berbagi keadaan yang sama. Item tetap
+ *    hilang sendiri saat antreannya selesai; kunci stabil mencegah notifikasi
+ *    antrean yang sama berbunyi ulang.
  */
 async function susunNotifikasiAdmin(
   ctx: QueryCtx,
+  userId: Id<"users">,
 ): Promise<{ item: NotifikasiItem[]; belumDibaca: number }> {
   const sekarang = Date.now();
   const item: NotifikasiItem[] = [];
   const tautan = (tab: string) => `${ADMIN_ROUTE}?tab=${tab}`;
+  const baca = await ctx.db
+    .query("notifikasiBaca")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .collect();
+  const sudahDibaca = new Set(
+    baca.map((b) => b.kunci).filter((k) => k.startsWith("admin:")),
+  );
   const tambah = (
     kunci: string,
     judul: string,
@@ -935,7 +965,7 @@ async function susunNotifikasiAdmin(
       ringkasan,
       waktu,
       tautan: tautanTujuan,
-      dibaca: false,
+      dibaca: sudahDibaca.has(kunci),
       kategori: "admin",
     });
   };
@@ -1021,10 +1051,12 @@ async function susunNotifikasiAdmin(
 
   // ===== 5. Verifikasi KYC yang menunggu ditinjau
   {
-    // `kycProfil` tidak punya indeks status; tabelnya satu baris per nasabah
-    // (kecil), dan pengambilan ini sudah dilakukan `daftarKycAdmin`.
-    const rows = (await ctx.db.query("kycProfil").collect())
-      .filter((k) => k.status === "PENDING_REVIEW")
+    const rows = (
+      await ctx.db
+        .query("kycProfil")
+        .withIndex("by_status", (q) => q.eq("status", "PENDING_REVIEW"))
+        .collect()
+    )
       .sort(
         (a, b) =>
           (b.diajukanPada ?? b._creationTime) - (a.diajukanPada ?? a._creationTime),
@@ -1132,10 +1164,22 @@ async function susunNotifikasiAdmin(
     }
   }
 
-  const terurut = item
-    .sort((a, b) => b.waktu - a.waktu)
-    .slice(0, BATAS_ADMIN_TOTAL);
-  return { item: terurut, belumDibaca: terurut.length };
+  const terurut = item.sort((a, b) => b.waktu - a.waktu);
+  // Sama seperti daftar nasabah: yang belum dibaca tidak boleh terpotong oleh
+  // item yang sudah dibaca dan lebih baru.
+  const terpilih = terurut.filter((it) => !it.dibaca).slice(0, BATAS_ADMIN_TOTAL);
+  const sudahTerpilih = new Set(terpilih.map((it) => it.kunci));
+  for (const it of terurut) {
+    if (terpilih.length >= BATAS_ADMIN_TOTAL) break;
+    if (sudahTerpilih.has(it.kunci)) continue;
+    terpilih.push(it);
+    sudahTerpilih.add(it.kunci);
+  }
+  terpilih.sort((a, b) => b.waktu - a.waktu);
+  return {
+    item: terpilih,
+    belumDibaca: terurut.filter((it) => !it.dibaca).length,
+  };
 }
 
 /** Label jenis bukti untuk ringkasan admin — tanpa nominal atau nama. */
@@ -1157,19 +1201,47 @@ function labelJenisBukti(jenis: string): string {
 export const daftarAdmin = query({
   args: {},
   handler: async (ctx) => {
-    await requireAdminRole(ctx);
-    return await susunNotifikasiAdmin(ctx);
+    const { userId } = await requireAdminRole(ctx);
+    return await susunNotifikasiAdmin(ctx, userId);
   },
 });
 
-/** Satu notifikasi yang cocok dengan kunci pada daftar yang sedang berlaku. */
+/**
+ * Satu notifikasi yang cocok dengan kunci pada daftar yang sedang berlaku.
+ *
+ * Untuk akun admin, kunci antrean (`admin:...`) juga dicari di daftar admin —
+ * tanpa ini, mengetuk notifikasi antrean di bilah Android atau menekan
+ * "Dibaca" di lonceng web selalu ditolak "tidak ditemukan".
+ */
 async function cariItem(
   ctx: QueryCtx,
   userId: Id<"users">,
   kunci: string,
 ): Promise<ItemInternal | null> {
   const { item } = await susunNotifikasi(ctx, userId);
-  return item.find((it) => it.kunci === kunci) ?? null;
+  const ketemu = item.find((it) => it.kunci === kunci);
+  if (ketemu !== undefined) return ketemu;
+  if (kunci.startsWith("admin:")) {
+    const user = await ctx.db.get(userId);
+    if (user !== null && user.role === "admin") {
+      const admin = await susunNotifikasiAdmin(ctx, userId);
+      const antrean = admin.item.find((it) => it.kunci === kunci);
+      if (antrean !== undefined) {
+        return {
+          kunci: antrean.kunci,
+          jenis: antrean.jenis,
+          judul: antrean.judul,
+          ringkasan: antrean.ringkasan,
+          waktu: antrean.waktu,
+          tautan: antrean.tautan,
+          dibaca: antrean.dibaca,
+          sumber: "admin",
+          ref: null,
+        };
+      }
+    }
+  }
+  return null;
 }
 
 /**
@@ -1242,6 +1314,32 @@ export const tandaiSemuaDibaca = mutation({
       if (it.dibaca) continue;
       await catatDibaca(ctx, userId, it, sekarang);
       ditandai += 1;
+    }
+    // Admin: "tandai semua" juga menutup antrean di lonceng yang sama, supaya
+    // badge tidak tersisa setelah pengguna merasa sudah membaca semuanya.
+    const user = await ctx.db.get(userId);
+    if (user !== null && user.role === "admin") {
+      const admin = await susunNotifikasiAdmin(ctx, userId);
+      for (const it of admin.item) {
+        if (it.dibaca) continue;
+        await catatDibaca(
+          ctx,
+          userId,
+          {
+            kunci: it.kunci,
+            jenis: it.jenis,
+            judul: it.judul,
+            ringkasan: it.ringkasan,
+            waktu: it.waktu,
+            tautan: it.tautan,
+            dibaca: it.dibaca,
+            sumber: "admin",
+            ref: null,
+          },
+          sekarang,
+        );
+        ditandai += 1;
+      }
     }
     return { ok: true as const, ditandai };
   },

@@ -3240,6 +3240,9 @@ const schema = defineSchema(
       ),
     })
       .index("by_user", ["userId"])
+      // Antrean KYC menunggu tinjauan (panel admin & notifikasi admin) membaca
+      // lewat indeks status, bukan memindai seluruh tabel.
+      .index("by_status", ["status"])
       // Profil KYC juga sumber nomor WhatsApp terverifikasi; dipakai klaim
       // akun lama untuk menemukan pemilik data impor lewat nomornya.
       .index("by_nomorWhatsApp", ["nomorWhatsApp"])
@@ -4150,7 +4153,10 @@ const schema = defineSchema(
       dibuatPada: v.number(),
       diperbaruiPada: v.number(),
       diperbaruiOleh: v.string(),
-    }).index("by_diperbarui", ["diperbaruiPada"]),
+    })
+      .index("by_diperbarui", ["diperbaruiPada"])
+      // Promo yang sedang berjalan dicari per status aktif + waktu mulai.
+      .index("by_aktif", ["aktif", "mulai"]),
 
     /**
      * Banner promo bergambar — satu baris satu kampanye.

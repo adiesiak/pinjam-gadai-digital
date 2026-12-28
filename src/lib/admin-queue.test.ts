@@ -397,8 +397,8 @@ eq(
 
 eq(
   NILAI_MODUL_ADMIN.length,
-  31,
-  "31 nilai modul yang ada (konvensional menggabungkan pinjaman, gadai, kredit; voucher, kalender kas, banner, PPOB, dan editor promo)",
+  32,
+  "32 nilai modul yang ada (termasuk penagihan/pengaduan yang kini juga tersedia di web; konvensional menggabungkan pinjaman, gadai, kredit)",
 );
 eq(
   new Set(NILAI_MODUL_ADMIN).size,
@@ -421,16 +421,16 @@ eq(
   "hari-ini,operasional,pemantauan,konten,sistem",
   "lima tab bawah berurutan",
 );
-eq(
-  GRUP_NAV.map((g) => g.modul.length).join(","),
-  "1,10,3,10,7",
-  "jumlah modul tiap tab (1+10+3+10+7 = 31)",
-);
+  eq(
+    GRUP_NAV.map((g) => g.modul.length).join(","),
+    "1,10,4,10,7",
+    "jumlah modul tiap tab (1+10+4+10+7 = 32)",
+  );
 eq(
   GRUP_NAV.reduce((total, g) => total + g.modul.length, 0),
-  NILAI_MODUL_ADMIN.length,
-  "GRUP_NAV memuat seluruh modul yang sudah ada (31)",
-);
+    NILAI_MODUL_ADMIN.length,
+    "GRUP_NAV memuat seluruh modul yang sudah ada (32)",
+  );
 
 // Modul default tiap grup harus salah satu anggotanya.
 for (const grup of GRUP_NAV) {

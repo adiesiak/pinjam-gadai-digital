@@ -1,13 +1,17 @@
 import { BellOff, CircleAlert, CircleCheck, Info, TriangleAlert } from "lucide-react";
-import type { ComponentType } from "react";
+import { useMemo, useState, type ComponentType } from "react";
 
 import { Button } from "@/components/ui/button";
 import { GalatMuat, SkeletonBarisDaftar } from "@/components/ui/loading";
 import { cn } from "@/lib/utils";
 import {
+  kategoriDariItem,
   hitungBelumDibaca,
   JENIS_NOTIFIKASI,
+  KATEGORI_NOTIFIKASI,
+  URUTAN_KATEGORI,
   waktuRelatif,
+  type KategoriNotifikasi,
   type NotifikasiItem,
   type NotifikasiJenis,
 } from "@/lib/notifikasi";
@@ -49,6 +53,7 @@ export function NotifikasiList({
   sibuk = false,
   kunciBaruSet,
   sekarang,
+  saringKategori = true,
 }: {
   item: readonly NotifikasiItem[];
   memuat?: boolean;
@@ -63,8 +68,33 @@ export function NotifikasiList({
   kunciBaruSet?: ReadonlySet<string>;
   /** Jam tetap untuk uji/perenderan statis; kosong = memakai jam perangkat. */
   sekarang?: number;
+  /** Tampilkan chip penyaring kategori (default aktif). */
+  saringKategori?: boolean;
 }) {
   const belumDibaca = hitungBelumDibaca(item);
+  const [kategoriAktif, setKategoriAktif] = useState<KategoriNotifikasi | "semua">("semua");
+
+  // Hitungan per kategori dari SELURUH daftar (bukan hanya yang lolos saringan),
+  // supaya angka di chip tidak berubah-ubah saat pengguna berpindah chip.
+  const hitungKategori = useMemo(() => {
+    const peta = new Map<KategoriNotifikasi, number>();
+    for (const it of item) {
+      const k = kategoriDariItem(it);
+      peta.set(k, (peta.get(k) ?? 0) + 1);
+    }
+    return peta;
+  }, [item]);
+  const kategoriTersedia = URUTAN_KATEGORI.filter((k) => (hitungKategori.get(k) ?? 0) > 0);
+  // Bila chip "semua" tidak lagi menampilkan apa pun sementara ada kategori
+  // lain, jangan biarkan pengguna terjebak di chip yang kosong.
+  const kategoriEfektif: KategoriNotifikasi | "semua" =
+    kategoriAktif !== "semua" && !kategoriTersedia.includes(kategoriAktif)
+      ? "semua"
+      : kategoriAktif;
+  const itemTampil =
+    kategoriEfektif === "semua"
+      ? item
+      : item.filter((it) => kategoriDariItem(it) === kategoriEfektif);
 
   return (
     <div className="flex max-h-[70dvh] w-[min(22rem,calc(100vw-2rem))] flex-col">
@@ -94,11 +124,40 @@ export function NotifikasiList({
         </Button>
       </div>
 
+      {saringKategori && kategoriTersedia.length > 1 && (
+        <div
+          role="group"
+          aria-label="Saring notifikasi menurut kategori"
+          className="flex flex-wrap gap-1 border-b border-slate-200 py-2"
+        >
+          <ChipKategori
+            aktif={kategoriEfektif === "semua"}
+            onClick={() => setKategoriAktif("semua")}
+            label={`Semua (${item.length})`}
+          />
+          {kategoriTersedia.map((k) => (
+            <ChipKategori
+              key={k}
+              aktif={kategoriEfektif === k}
+              onClick={() => setKategoriAktif(k)}
+              label={`${KATEGORI_NOTIFIKASI[k]} (${hitungKategori.get(k) ?? 0})`}
+            />
+          ))}
+        </div>
+      )}
+
       <div className="min-h-0 flex-1 overflow-y-auto py-1">
         {memuat ? (
           <SkeletonBarisDaftar baris={3} />
         ) : galat !== null ? (
           <GalatMuat pesan={galat} onCoba={onCoba} className="mt-2" />
+        ) : itemTampil.length === 0 && item.length > 0 ? (
+          <div className="animate-masuk px-3 py-6 text-center">
+            <p className="text-sm font-semibold text-navy">Tidak ada di kategori ini</p>
+            <p className="mx-auto mt-1 max-w-[16rem] text-xs leading-5 text-muted-foreground">
+              Pilih <span className="font-semibold">Semua</span> untuk melihat {belumDibaca > 0 ? `${belumDibaca} notifikasi belum dibaca` : "seluruh notifikasi"}.
+            </p>
+          </div>
         ) : item.length === 0 ? (
           <div className="animate-masuk px-3 py-6 text-center">
             <span className="mx-auto flex size-10 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-slate-400">
@@ -112,10 +171,11 @@ export function NotifikasiList({
           </div>
         ) : (
           <ul aria-label="Daftar notifikasi" className="divide-y divide-slate-100">
-            {item.map((it) => {
+            {itemTampil.map((it) => {
               const meta = JENIS_NOTIFIKASI[it.jenis];
               const Ikon = IKON_JENIS[it.jenis];
               const baru = kunciBaruSet?.has(it.kunci) === true;
+              const kategori = kategoriDariItem(it);
               return (
                 <li
                   key={it.kunci}
@@ -151,6 +211,9 @@ export function NotifikasiList({
                         {it.ringkasan}
                       </span>
                       <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px]">
+                        <span className="rounded-full border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-semibold uppercase tracking-[0.1em] text-slate-600">
+                          {KATEGORI_NOTIFIKASI[kategori]}
+                        </span>
                         <span
                           className={cn(
                             "rounded-full border px-1.5 py-0.5 font-semibold uppercase tracking-[0.1em]",
@@ -194,5 +257,33 @@ export function NotifikasiList({
         pembayaran, pengumuman). Panel ini tidak mengirim pesan apa pun.
       </p>
     </div>
+  );
+}
+
+/** Chip penyaring kecil — target sentuh diperbesar lewat padding, fokus terlihat. */
+function ChipKategori({
+  aktif,
+  label,
+  onClick,
+}: {
+  aktif: boolean;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={aktif}
+      onClick={onClick}
+      className={cn(
+        "min-h-8 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors",
+        "outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+        aktif
+          ? "border-primary bg-primary text-primary-foreground"
+          : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
+      )}
+    >
+      {label}
+    </button>
   );
 }
