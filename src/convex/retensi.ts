@@ -93,23 +93,34 @@ export const bersihkanNotifikasiBaca = internalMutation({
       .query("notifikasiBaca")
       .withIndex("by_dibacaPada", (q) => q.lt("dibacaPada", batas))
       .take(BATCH);
+    // Kelompokkan per pengguna: `susunNotifikasi` cukup dihitung SEKALI per
+    // pengguna, bukan sekali per baris baca.
+    const perPengguna = new Map<Id<"users">, typeof kandidat>();
+    for (const baris of kandidat) {
+      const daftar = perPengguna.get(baris.userId) ?? [];
+      daftar.push(baris);
+      perPengguna.set(baris.userId, daftar);
+    }
     let dihapus = 0;
     let disimpan = 0;
-    for (const baris of kandidat) {
-      let masihAda = true;
+    for (const [userId, daftar] of perPengguna) {
+      let kunciAktif: Set<string> | null = null;
       try {
-        masihAda = await kunciMasihBerlaku(ctx, baris.userId, baris.kunci);
+        kunciAktif = await kunciAktifPengguna(ctx, userId);
       } catch {
-        // Ragu → simpan. Lebih baik baris yatim tersisa daripada notifikasi
-        // hidup kehilangan status baca lalu berbunyi ulang.
-        masihAda = true;
+        // Ragu → jangan hapus satu pun baris pengguna ini. Lebih baik baris
+        // yatim tersisa daripada notifikasi hidup kehilangan status baca lalu
+        // berbunyi ulang.
+        kunciAktif = null;
       }
-      if (masihAda) {
-        disimpan += 1;
-        continue;
+      for (const baris of daftar) {
+        if (kunciAktif !== null && !kunciAktif.has(baris.kunci)) {
+          await ctx.db.delete(baris._id);
+          dihapus += 1;
+        } else {
+          disimpan += 1;
+        }
       }
-      await ctx.db.delete(baris._id);
-      dihapus += 1;
     }
     await catatDenyut(ctx, "retensi-notifikasi-baca");
     return { dihapus, disimpan };
@@ -117,25 +128,23 @@ export const bersihkanNotifikasiBaca = internalMutation({
 });
 
 /**
- * Apakah satu kunci masih muncul di daftar notifikasi nyata pemiliknya.
+ * Semua kunci notifikasi yang MASIH berlaku bagi satu pengguna.
  *
  * Memakai `susunNotifikasi`/`susunNotifikasiAdmin` — sumber yang sama dengan
- * layar — bukan salinan aturan. Dipanggil hanya untuk baris kandidat yang
- * sudah >90 hari, jadi jumlah panggilan kecil.
+ * layar — bukan salinan aturan. Kunci `admin:` ikut dihitung untuk akun admin
+ * yang antreannya masih ada. Dipanggil sekali per pengguna yang punya baris
+ * baca >90 hari.
  */
-async function kunciMasihBerlaku(
+async function kunciAktifPengguna(
   ctx: MutationCtx,
   userId: Id<"users">,
-  kunci: string,
-): Promise<boolean> {
+): Promise<Set<string>> {
   const { item } = await susunNotifikasi(ctx, userId);
-  if (item.some((it) => it.kunci === kunci)) return true;
-  if (kunci.startsWith("admin:")) {
-    const user = await ctx.db.get(userId);
-    if (user !== null && user.role === "admin") {
-      const admin = await susunNotifikasiAdmin(ctx, userId);
-      if (admin.item.some((it) => it.kunci === kunci)) return true;
-    }
+  const kunci = new Set(item.map((it) => it.kunci));
+  const user = await ctx.db.get(userId);
+  if (user !== null && user.role === "admin") {
+    const admin = await susunNotifikasiAdmin(ctx, userId);
+    for (const it of admin.item) kunci.add(it.kunci);
   }
-  return false;
+  return kunci;
 }
