@@ -598,6 +598,19 @@ describe("notifikasi Android: antrean admin", () => {
     await expect(
       adminSesiLain.sesi.query(api.notifikasi.daftarAdmin, {}),
     ).rejects.toThrow(/Verifikasi TOTP diperlukan/);
+
+    // Mark-read kunci antrean juga menuntut TOTP: sesi admin tanpa TOTP tidak
+    // mendapat oracle keberadaan kunci dan tidak bisa menandai antrean dibaca.
+    await expect(
+      adminSesiLain.sesi.mutation(api.notifikasi.tandaiDibaca, {
+        kunci: `admin:kyc:${ids.kycPending}`,
+      }),
+    ).rejects.toThrow(/tidak ditemukan/);
+    const semuaTanpaTotp = await adminSesiLain.sesi.mutation(
+      api.notifikasi.tandaiSemuaDibaca,
+      {},
+    );
+    expect(semuaTanpaTotp).toEqual({ ok: true, ditandai: 0 });
   });
 
   it("non-admin, tamu, dan sesi tanpa identitas ditolak", async () => {

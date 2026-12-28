@@ -118,10 +118,22 @@ const BATAS_PESAN_SAYA = 50;
  */
 const BATAS_PENGADUAN_HARIAN = 5;
 
+/**
+ * Batas pengaduan TERBUKA (status `baru`/`ditinjau`) per nasabah. Melengkapi
+ * batas harian: pengguna dengan banyak akun tetap dibatasi per akun, dan
+ * antrean admin tidak bisa dipenuhi tumpukan pengaduan terbuka dari satu akun.
+ */
+const BATAS_PENGADUAN_TERBUKA = 3;
+
 /** Batas pesan nasabah dalam satu utas per 10 menit — mencegah banjir balasan. */
 const BATAS_PESAN_NASABAH_10_MENIT = 10;
 const JENDELA_PESAN_MS = 10 * 60 * 1000;
 const SEHARI_MS = 24 * 60 * 60 * 1000;
+
+/** Normalisasi isi pengaduan untuk deteksi kiriman ganda. */
+function normalIsiPengaduan(teks: string): string {
+  return teks.trim().toLowerCase().replace(/\s+/g, " ");
+}
 
 async function requireAdmin(ctx: QueryCtx | MutationCtx) {
   return requireAdminSession(ctx);
@@ -1740,12 +1752,34 @@ export const bukaPengaduanSaya = mutation({
       .query("pengaduanNasabah")
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .order("desc")
-      .take(BATAS_PENGADUAN_HARIAN + 1);
+      .take(30);
     const dalamSehari = terakhir.filter((p) => p.dibuatPada >= now - SEHARI_MS).length;
     if (dalamSehari >= BATAS_PENGADUAN_HARIAN) {
       throw new Error(
         `Batas ${BATAS_PENGADUAN_HARIAN} pengaduan baru per 24 jam tercapai. ` +
           "Lanjutkan pengaduan yang sudah ada atau coba lagi besok.",
+      );
+    }
+    const terbuka = terakhir.filter((p) => p.status === "baru" || p.status === "ditinjau").length;
+    if (terbuka >= BATAS_PENGADUAN_TERBUKA) {
+      throw new Error(
+        `Masih ada ${terbuka} pengaduan terbuka. Selesaikan atau tunggu tanggapan petugas ` +
+          `sebelum mengirim pengaduan baru (maksimal ${BATAS_PENGADUAN_TERBUKA} terbuka).`,
+      );
+    }
+    // Kiriman ganda (klik ganda / isi sama dalam 24 jam) ditolak: baris kembar
+    // hanya menambah antrean admin tanpa informasi baru.
+    const isiNormal = normalIsiPengaduan(isi);
+    const ganda = terakhir.some(
+      (p) =>
+        p.dibuatPada >= now - SEHARI_MS &&
+        p.kategori === kategori &&
+        normalIsiPengaduan(p.isi) === isiNormal,
+    );
+    if (ganda) {
+      throw new Error(
+        "Pengaduan dengan isi yang sama sudah dikirim dalam 24 jam terakhir. " +
+          "Lihat pengaduan Anda atau tambahkan keterangan pada utas yang sama.",
       );
     }
 

@@ -1215,7 +1215,9 @@ export const daftarAdmin = query({
  *
  * Untuk akun admin, kunci antrean (`admin:...`) juga dicari di daftar admin —
  * tanpa ini, mengetuk notifikasi antrean di bilah Android atau menekan
- * "Dibaca" di lonceng web selalu ditolak "tidak ditemukan".
+ * "Dibaca" di lonceng web selalu ditolak "tidak ditemukan". Kunci admin
+ * menuntut sesi ber-TOTP yang sama dengan `daftarAdmin`: sesi admin tanpa TOTP
+ * tidak boleh mendapat oracle "kunci ini ada" atau menandai antrean dibaca.
  */
 async function cariItem(
   ctx: QueryCtx,
@@ -1225,25 +1227,28 @@ async function cariItem(
   const { item } = await susunNotifikasi(ctx, userId);
   const ketemu = item.find((it) => it.kunci === kunci);
   if (ketemu !== undefined) return ketemu;
-  if (kunci.startsWith("admin:")) {
-    const user = await ctx.db.get(userId);
-    if (user !== null && user.role === "admin") {
-      const admin = await susunNotifikasiAdmin(ctx, userId);
-      const antrean = admin.item.find((it) => it.kunci === kunci);
-      if (antrean !== undefined) {
-        return {
-          kunci: antrean.kunci,
-          jenis: antrean.jenis,
-          judul: antrean.judul,
-          ringkasan: antrean.ringkasan,
-          waktu: antrean.waktu,
-          tautan: antrean.tautan,
-          dibaca: antrean.dibaca,
-          sumber: "admin",
-          ref: null,
-        };
-      }
-    }
+  if (!kunci.startsWith("admin:")) return null;
+  try {
+    await requireAdminSession(ctx);
+  } catch {
+    // Bukan admin, atau sesi admin belum/tidak lagi TOTP-verified → jangan
+    // mengungkap keberadaan kunci antrean.
+    return null;
+  }
+  const admin = await susunNotifikasiAdmin(ctx, userId);
+  const antrean = admin.item.find((it) => it.kunci === kunci);
+  if (antrean !== undefined) {
+    return {
+      kunci: antrean.kunci,
+      jenis: antrean.jenis,
+      judul: antrean.judul,
+      ringkasan: antrean.ringkasan,
+      waktu: antrean.waktu,
+      tautan: antrean.tautan,
+      dibaca: antrean.dibaca,
+      sumber: "admin",
+      ref: null,
+    };
   }
   return null;
 }
@@ -1319,10 +1324,17 @@ export const tandaiSemuaDibaca = mutation({
       await catatDibaca(ctx, userId, it, sekarang);
       ditandai += 1;
     }
-    // Admin: "tandai semua" juga menutup antrean di lonceng yang sama, supaya
-    // badge tidak tersisa setelah pengguna merasa sudah membaca semuanya.
-    const user = await ctx.db.get(userId);
-    if (user !== null && user.role === "admin") {
+    // Admin: "tandai semua" juga menutup antrean di lonceng yang sama, asalkan
+    // sesi admin ini sudah TOTP-verified — sesi admin tanpa TOTP tidak boleh
+    // menandai antrean dibaca (dan tidak mendapat hitungan antreannya).
+    let adminTerverifikasi = false;
+    try {
+      await requireAdminSession(ctx);
+      adminTerverifikasi = true;
+    } catch {
+      adminTerverifikasi = false;
+    }
+    if (adminTerverifikasi) {
       const admin = await susunNotifikasiAdmin(ctx, userId);
       for (const it of admin.item) {
         if (it.dibaca) continue;

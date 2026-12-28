@@ -37,6 +37,9 @@ describe("batas laju pengaduan nasabah", () => {
         isi: `${ISI} (pengaduan ${i + 1})`,
       });
       expect(hasil.ok).toBe(true);
+      // Tutup segera supaya batas pengaduan TERBUKA (3) tidak memblokir lebih
+      // dulu — tes ini menguji batas harian (5).
+      await t.run((ctx) => ctx.db.patch(hasil.pengaduanId, { status: "selesai" }));
     }
 
     await expect(
@@ -84,6 +87,52 @@ describe("batas laju pengaduan nasabah", () => {
       isi: `${ISI} (baru)`,
     });
     expect(hasil.ok).toBe(true);
+  });
+
+  it("membatasi 3 pengaduan terbuka per nasabah dan menolak kiriman ganda", async () => {
+    const t = buatKontek();
+    const nasabah = await siapkanPengguna(t, "nasabah-batas-terbuka", {
+      email: "nasabah-batas-terbuka@pindai.test",
+      role: "peminjam",
+    });
+
+    const satu = await nasabah.sesi.mutation(api.penagihan.bukaPengaduanSaya, {
+      kategori: "lainnya",
+      isi: `${ISI} (terbuka 1)`,
+    });
+    expect(satu.ok).toBe(true);
+
+    // Isi sama persis dalam 24 jam ditolak sebagai kiriman ganda.
+    await expect(
+      nasabah.sesi.mutation(api.penagihan.bukaPengaduanSaya, {
+        kategori: "lainnya",
+        isi: `  ${ISI}   (TERBUKA 1)  `,
+      }),
+    ).rejects.toThrow(/isi yang sama sudah dikirim/);
+
+    // Isi berbeda tetap boleh sampai batas 3 pengaduan terbuka.
+    await nasabah.sesi.mutation(api.penagihan.bukaPengaduanSaya, {
+      kategori: "lainnya",
+      isi: `${ISI} (terbuka 2)`,
+    });
+    await nasabah.sesi.mutation(api.penagihan.bukaPengaduanSaya, {
+      kategori: "lainnya",
+      isi: `${ISI} (terbuka 3)`,
+    });
+    await expect(
+      nasabah.sesi.mutation(api.penagihan.bukaPengaduanSaya, {
+        kategori: "lainnya",
+        isi: `${ISI} (terbuka 4)`,
+      }),
+    ).rejects.toThrow(/Masih ada 3 pengaduan terbuka/);
+
+    // Setelah satu pengaduan ditutup, pengaduan baru diizinkan lagi.
+    await t.run((ctx) => ctx.db.patch(satu.pengaduanId, { status: "selesai" }));
+    const lagi = await nasabah.sesi.mutation(api.penagihan.bukaPengaduanSaya, {
+      kategori: "lainnya",
+      isi: `${ISI} (terbuka 4 setelah satu ditutup)`,
+    });
+    expect(lagi.ok).toBe(true);
   });
 
   it("membatasi banjir balasan nasabah dalam satu utas (10 pesan / 10 menit)", async () => {
