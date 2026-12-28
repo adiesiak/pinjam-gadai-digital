@@ -16,6 +16,22 @@
 
 export type NotifikasiJenis = "info" | "sukses" | "peringatan" | "error";
 
+/**
+ * Kelompok notifikasi untuk kanal sistem (Android) dan penyaringan tampilan.
+ *
+ * Ditentukan server supaya aplikasi tidak menebak dari awalan kunci; kunci
+ * hanya identitas baca, bukan taksonomi.
+ */
+export type KategoriNotifikasi =
+  | "pengajuan"
+  | "tagihan"
+  | "pembayaran"
+  | "kyc"
+  | "promo"
+  | "akun"
+  | "umum"
+  | "admin";
+
 export type NotifikasiItem = {
   kunci: string;
   jenis: NotifikasiJenis;
@@ -26,6 +42,8 @@ export type NotifikasiItem = {
   /** Rute dalam aplikasi untuk membuka detail terkait. */
   tautan: string;
   dibaca: boolean;
+  /** Kelompok notifikasi; server selalu mengirimnya, klien lama boleh abaikan. */
+  kategori?: KategoriNotifikasi;
 };
 
 /**

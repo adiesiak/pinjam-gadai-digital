@@ -8,6 +8,10 @@ import { formatTanggalWIB } from "../lib/waktu";
 import { kunciNotifikasiPembaruan } from "../lib/pembaruanAplikasi";
 import { LABEL_STATUS_KYC, type StatusKyc } from "../lib/kycStatus";
 import { LABEL_STATUS_PENGADUAN } from "../lib/penagihan";
+import type { KategoriNotifikasi } from "../lib/notifikasi";
+import { JENIS_PROMO_BUNGA, jenisPromoBunga } from "../lib/promoBunga";
+import { ADMIN_ROUTE } from "../lib/routes";
+import { requireAdminRole } from "./adminAuthz";
 import { pinjamanLunasMilikPendana } from "./penyediaDana";
 
 /**
@@ -30,6 +34,14 @@ import { pinjamanLunasMilikPendana } from "./penyediaDana";
  * | `pembaruanAplikasi`    | info                    | `notifikasiBaca`          |
  * | `voucher` (H-3)        | peringatan              | `notifikasiBaca`          |
  * | `doorprizeUndian`      | sukses                  | `notifikasiBaca`          |
+ * | `promoBunga` / `promoPinjaman` (sedang berjalan) | info | `notifikasiBaca` |
+ * | `kycProfil` (PENDING_REVIEW) | info               | `notifikasiBaca`          |
+ *
+ * Admin punya query terpisah `daftarAdmin` untuk antrean yang menunggu
+ * tindakan. Isinya SENGAJA hanya nomor referensi tanpa nama, email, atau
+ * nominal, dan dijaga peran admin (bukan TOTP per sesi) supaya notifikasi
+ * bilah tetap bisa dibaca pekerja latar di perangkat admin. Semua tindakan
+ * lanjut tetap wajib sesi admin ber-TOTP di panel.
  *
  * Konsekuensinya penting dan disengaja:
  *
@@ -61,6 +73,8 @@ export type NotifikasiItem = {
   /** Rute dalam aplikasi untuk membuka detail terkait. */
   tautan: string;
   dibaca: boolean;
+  /** Kelompok kanal notifikasi; selalu diisi saat dikirim ke klien. */
+  kategori: KategoriNotifikasi;
 };
 
 /** Batas per sumber, supaya satu sumber tidak menelan seluruh daftar. */
@@ -81,9 +95,15 @@ const BATAS_VOUCHER = 12;
 const VOUCHER_INGAT_HARI = 3;
 /** Batas undian terakhir yang diperiksa untuk kabar kemenangan. */
 const BATAS_UNDIAN = 12;
+/** Batas promo berjalan yang dikabarkan per tabel. */
+const BATAS_PROMO = 3;
+/** Batas antrean admin per sumber. */
+const BATAS_ADMIN_PER_SUMBER = 4;
+/** Batas total item pada daftar admin. */
+const BATAS_ADMIN_TOTAL = 14;
 
 /** Notifikasi beserta rujukan internalnya — dipakai untuk menandai dibaca. */
-type ItemInternal = NotifikasiItem & {
+type ItemInternal = Omit<NotifikasiItem, "kategori"> & {
   sumber:
     | "pengingat"
     | "pengingatAngsuran"
@@ -96,10 +116,42 @@ type ItemInternal = NotifikasiItem & {
     | "pendana"
     | "pembaruan"
     | "voucher"
-    | "undian";
+    | "undian"
+    | "promo";
   /** Id baris sumber, bila sumbernya berbaris (pengingat/lokasi/bukti). */
   ref: string | null;
 };
+
+/**
+ * Kelompok kanal untuk satu sumber notifikasi nasabah.
+ *
+ * Dipetakan di server (bukan ditebak dari awalan kunci di aplikasi) supaya
+ * penamaan kunci bebas berubah tanpa memindahkan kanal pengguna.
+ */
+function kategoriUntuk(sumber: ItemInternal["sumber"]): KategoriNotifikasi {
+  switch (sumber) {
+    case "pengingat":
+    case "pengingatAngsuran":
+      return "tagihan";
+    case "lokasi":
+    case "pengaduan":
+      return "akun";
+    case "bukti":
+    case "pendana":
+      return "pembayaran";
+    case "pengumuman":
+    case "pembaruan":
+    case "undian":
+      return "umum";
+    case "kyc":
+      return "kyc";
+    case "pinjaman":
+      return "pengajuan";
+    case "voucher":
+    case "promo":
+      return "promo";
+  }
+}
 
 /** Sesi wajib: hanya pengguna masuk non-tamu yang punya notifikasi. */
 async function requirePengguna(ctx: QueryCtx) {
@@ -411,14 +463,80 @@ async function susunNotifikasi(
   }
   item.push(...itemKyc);
 
+  // ===== Sumber 6b: pengajuan KYC yang sedang menunggu tinjauan
+  //
+  // Sumbernya `kycProfil` (keadaan SEKARANG), bukan `kycRiwayat`: yang perlu
+  // diketahui nasabah adalah "berkas saya sedang ditinjau", dan status itu bisa
+  // berakhir tanpa transisi baru. Transisi IN_PROGRESS tetap tidak dikabarkan;
+  // hanya PENDING_REVIEW yang berarti berkas sudah lengkap dan menunggu petugas.
+  // Waktu memakai `diajukanPada` (ditulis saat status masuk PENDING_REVIEW) —
+  // baris lama tanpa penanda dilewati, bukan diberi tanggal karangan.
+  const kycProfilSaya = await ctx.db
+    .query("kycProfil")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .first();
+  if (
+    kycProfilSaya !== null &&
+    kycProfilSaya.status === "PENDING_REVIEW" &&
+    kycProfilSaya.diajukanPada !== undefined
+  ) {
+    const waktuKirim = kycProfilSaya.diajukanPada;
+    item.push({
+      // Kunci memuat `diajukanPada`: pengiriman ulang setelah perbaikan adalah
+      // peristiwa baru, sedangkan status yang sama tidak mengulang kabar.
+      kunci: `kycProses:${kycProfilSaya._id}:${waktuKirim}`,
+      sumber: "kyc",
+      ref: kycProfilSaya._id,
+      jenis: "info",
+      judul: "Verifikasi identitas sedang ditinjau",
+      ringkasan: `Berkas dikirim ${kalimatWaktu(waktuKirim, sekarang)} dan sedang menunggu tinjauan petugas. Tidak ada yang perlu Anda lakukan sekarang; hasilnya akan muncul di pusat notifikasi.`,
+      waktu: waktuKirim,
+      tautan: "/dashboard?tab=kyc",
+      dibaca: false,
+    });
+  }
+
   // ===== Sumber 7: status pinjaman berubah
   //
   // Waktunya diambil dari tanggal yang MEMANG menandai perpindahan itu
   // (didanaiPada/lunasPada/dibatalkanPada) atau `diputuskanPada` untuk keputusan
-  // admin (ditolak/ditinjau). Baris lama tanpa penanda dilewati — lebih baik
-  // tidak ada notifikasi daripada notifikasi bertanggal karangan.
+  // admin (ditolak/ditinjau/disetujui). Baris lama tanpa penanda dilewati — lebih
+  // baik tidak ada notifikasi daripada notifikasi bertanggal karangan.
+  // Khusus `diajukan`, waktu pengajuan memang `_creationTime` barisnya (sama
+  // dengan yang dipakai antrean admin), jadi fallback itu sah dan bukan karangan.
   const itemPinjaman: ItemInternal[] = [];
   for (const loan of pinjamanTerbaru) {
+    if (loan.status === "diajukan") {
+      const waktu = loan.diajukanPada ?? loan._creationTime;
+      itemPinjaman.push({
+        kunci: `pinjaman:${loan._id}:diajukan`,
+        sumber: "pinjaman",
+        ref: loan._id,
+        jenis: "info",
+        judul: "Pengajuan pinjaman Anda diterima",
+        ringkasan: `${loan.nomorReferensi} · diterima ${kalimatWaktu(waktu, sekarang)}. Pengajuan menunggu tinjauan petugas; kabar berikutnya muncul di pusat notifikasi.`,
+        waktu,
+        tautan: "/dashboard?tab=pinjaman",
+        dibaca: false,
+      });
+      continue;
+    }
+    if (loan.status === "disetujui") {
+      const waktu = loan.diputuskanPada;
+      if (waktu === undefined) continue;
+      itemPinjaman.push({
+        kunci: `pinjaman:${loan._id}:disetujui`,
+        sumber: "pinjaman",
+        ref: loan._id,
+        jenis: "sukses",
+        judul: "Pengajuan pinjaman disetujui",
+        ringkasan: `${loan.nomorReferensi} · disetujui ${kalimatWaktu(waktu, sekarang)}. Dana akan dicairkan setelah proses pencairan selesai.`,
+        waktu,
+        tautan: "/dashboard?tab=pinjaman",
+        dibaca: false,
+      });
+      continue;
+    }
     if (loan.status === "dibatalkan") {
       const waktu = loan.dibatalkanPada ?? loan.diputuskanPada;
       if (waktu === undefined) continue;
@@ -500,6 +618,73 @@ async function susunNotifikasi(
     }
   }
   item.push(...itemPinjaman.slice(0, BATAS_PER_SUMBER));
+
+  // ===== Sumber 7b: promo yang SEDANG berjalan
+  //
+  // Hanya kampanye aktif yang rentangnya sudah mulai dan belum selesai. Promo
+  // terjadwal atau sudah berakhir tidak dikabarkan; keduanya bukan tawaran yang
+  // bisa dipakai sekarang. Kunci per baris + waktu `mulai` membuat satu
+  // kampanye hanya muncul sekali di puncak daftar.
+  const promoBungaBerjalan = (
+    await ctx.db
+      .query("promoBunga")
+      .withIndex("by_aktif", (q) => q.eq("aktif", true))
+      .collect()
+  )
+    .filter((p) => p.mulai <= sekarang && p.selesai >= sekarang)
+    .sort((a, b) => b.mulai - a.mulai)
+    .slice(0, BATAS_PROMO);
+  for (const p of promoBungaBerjalan) {
+    const jenis = jenisPromoBunga(p);
+    const labelJenis =
+      JENIS_PROMO_BUNGA.find((j) => j.value === jenis)?.label ?? jenis;
+    const angka =
+      jenis === "bunga_pengganti"
+        ? `bunga ${p.persenBunga}%`
+        : jenis === "potongan_bunga"
+          ? `potongan ${p.potonganPersen ?? 0}%`
+          : "bebas biaya admin";
+    const daftarTenor =
+      p.tenor.length > 0 ? ` · tenor ${p.tenor.join("/")} hari` : "";
+    item.push({
+      kunci: `promoBunga:${p._id}`,
+      sumber: "promo",
+      ref: p._id,
+      jenis: "info",
+      judul: "Promo bunga sedang berjalan",
+      ringkasan: `${p.nama} · ${labelJenis} (${angka})${daftarTenor} · berlaku sampai ${formatTanggalWIB(p.selesai)}.`,
+      waktu: p.mulai,
+      tautan: "/dashboard?tab=form",
+      dibaca: false,
+    });
+  }
+  const promoPinjamanBerjalan = (
+    await ctx.db.query("promoPinjaman").collect()
+  )
+    .filter(
+      (p) =>
+        p.aktif &&
+        p.mulai <= sekarang &&
+        p.selesai >= sekarang &&
+        // Penempatan "promo" khusus halaman internal admin; kampanye yang hanya
+        // di sana bukan tawaran untuk nasabah.
+        p.penempatan.some((tempat) => tempat !== "promo"),
+    )
+    .sort((a, b) => b.mulai - a.mulai)
+    .slice(0, BATAS_PROMO);
+  for (const p of promoPinjamanBerjalan) {
+    item.push({
+      kunci: `promoPinjaman:${p._id}`,
+      sumber: "promo",
+      ref: p._id,
+      jenis: "info",
+      judul: p.judul.trim() || "Promo pinjaman sedang berjalan",
+      ringkasan: `${p.deskripsi.trim()} · berlaku sampai ${formatTanggalWIB(p.selesai)}.`.trim(),
+      waktu: p.mulai,
+      tautan: "/dashboard?tab=form",
+      dibaca: false,
+    });
+  }
 
   // ===== Sumber 8: pinjaman yang DIDANAI akun ini tercatat lunas
   //
@@ -699,7 +884,7 @@ export const daftar = query({
     const { item, belumDibaca } = await susunNotifikasi(ctx, userId);
     // `sumber`/`ref` adalah urusan internal — klien hanya perlu kuncinya.
     return {
-      item: item.map(({ kunci, jenis, judul, ringkasan, waktu, tautan, dibaca }) => ({
+      item: item.map(({ kunci, jenis, judul, ringkasan, waktu, tautan, dibaca, sumber }) => ({
         kunci,
         jenis,
         judul,
@@ -707,9 +892,273 @@ export const daftar = query({
         waktu,
         tautan,
         dibaca,
+        kategori: kategoriUntuk(sumber),
       })),
       belumDibaca,
     };
+  },
+});
+
+/**
+ * Susun antrean admin yang menunggu tindakan untuk bilah notifikasi.
+ *
+ * Keamanan yang sengaja dipilih:
+ *  - Dijaga `requireAdminRole` (peran admin), BUKAN `requireAdminSession`:
+ *    notifikasi dibaca worker latar yang tidak bisa meminta TOTP; menuntut
+ *    sesi ber-TOTP akan membuat bilah admin tidak pernah berbunyi di perangkat.
+ *    Tingkat kepercayaannya sama dengan `adminDashboard:ringkasan` yang juga
+ *    peran-saja.
+ *  - Isi MINIMAL: hanya jenis antrean, nomor referensi, dan umur. Tidak ada
+ *    nama, email, nomor telepon, nomor rekening, atau nominal — jadi salinan
+ *    yang tampil di layar kunci tidak membuka data pribadi/keuangan.
+ *  - Tidak ada status baca di sini: item hilang sendiri saat antreannya
+ *    selesai. Aplikasi menyaring item yang sudah pernah diberitahukan lewat
+ *    kunci stabil, sehingga satu antrean tidak mengulang notifikasi.
+ */
+async function susunNotifikasiAdmin(
+  ctx: QueryCtx,
+): Promise<{ item: NotifikasiItem[]; belumDibaca: number }> {
+  const sekarang = Date.now();
+  const item: NotifikasiItem[] = [];
+  const tautan = (tab: string) => `${ADMIN_ROUTE}?tab=${tab}`;
+  const tambah = (
+    kunci: string,
+    judul: string,
+    ringkasan: string,
+    waktu: number,
+    tautanTujuan: string,
+  ) => {
+    item.push({
+      kunci,
+      jenis: "info",
+      judul,
+      ringkasan,
+      waktu,
+      tautan: tautanTujuan,
+      dibaca: false,
+      kategori: "admin",
+    });
+  };
+
+  // ===== 1. Pinjaman yang menunggu keputusan / pencairan
+  for (const status of ["diajukan", "sedang_direview", "disetujui"] as const) {
+    const rows = await ctx.db
+      .query("loans")
+      .withIndex("by_status", (q) => q.eq("status", status))
+      .order("desc")
+      .take(BATAS_ADMIN_PER_SUMBER);
+    for (const l of rows) {
+      const waktu = l.diajukanPada ?? l._creationTime;
+      tambah(
+        `admin:pinjaman:${l._id}`,
+        status === "disetujui"
+          ? "Pinjaman disetujui menunggu pencairan"
+          : "Pengajuan pinjaman menunggu ditinjau",
+        `${l.nomorReferensi} · ${kalimatWaktu(waktu, sekarang)}.`,
+        waktu,
+        tautan("konvensional"),
+      );
+    }
+  }
+
+  // ===== 2. Gadai yang menunggu penilaian / keputusan
+  for (const status of ["diajukan", "sedang_dinilai", "disetujui"] as const) {
+    const rows = await ctx.db
+      .query("pawns")
+      .withIndex("by_status", (q) => q.eq("status", status))
+      .order("desc")
+      .take(BATAS_ADMIN_PER_SUMBER);
+    for (const p of rows) {
+      tambah(
+        `admin:gadai:${p._id}`,
+        status === "disetujui"
+          ? "Gadai disetujui menunggu pencairan"
+          : "Pengajuan gadai menunggu ditinjau",
+        `${p.nomorReferensi} · ${kalimatWaktu(p._creationTime, sekarang)}.`,
+        p._creationTime,
+        tautan("gadai"),
+      );
+    }
+  }
+
+  // ===== 3. Kredit barang yang menunggu keputusan / pencairan
+  for (const status of ["diajukan", "sedang_ditinjau", "disetujui"] as const) {
+    const rows = await ctx.db
+      .query("kreditBarang")
+      .withIndex("by_status", (q) => q.eq("status", status))
+      .order("desc")
+      .take(BATAS_ADMIN_PER_SUMBER);
+    for (const k of rows) {
+      tambah(
+        `admin:kredit:${k._id}`,
+        status === "disetujui"
+          ? "Kredit barang disetujui menunggu pencairan"
+          : "Pengajuan kredit barang menunggu ditinjau",
+        `${k.nomorReferensi} · ${kalimatWaktu(k._creationTime, sekarang)}.`,
+        k._creationTime,
+        tautan("kredit"),
+      );
+    }
+  }
+
+  // ===== 4. Pengajuan syariah yang menunggu keputusan
+  {
+    const rows = await ctx.db
+      .query("pengajuanSyariah")
+      .withIndex("by_status", (q) => q.eq("status", "diajukan"))
+      .order("desc")
+      .take(BATAS_ADMIN_PER_SUMBER);
+    for (const s of rows) {
+      tambah(
+        `admin:syariah:${s._id}`,
+        "Pengajuan syariah menunggu ditinjau",
+        `${s.nomorReferensi} · ${kalimatWaktu(s.dibuatPada, sekarang)}.`,
+        s.dibuatPada,
+        tautan("syariah"),
+      );
+    }
+  }
+
+  // ===== 5. Verifikasi KYC yang menunggu ditinjau
+  {
+    // `kycProfil` tidak punya indeks status; tabelnya satu baris per nasabah
+    // (kecil), dan pengambilan ini sudah dilakukan `daftarKycAdmin`.
+    const rows = (await ctx.db.query("kycProfil").collect())
+      .filter((k) => k.status === "PENDING_REVIEW")
+      .sort(
+        (a, b) =>
+          (b.diajukanPada ?? b._creationTime) - (a.diajukanPada ?? a._creationTime),
+      )
+      .slice(0, BATAS_ADMIN_PER_SUMBER);
+    for (const k of rows) {
+      const waktu = k.diajukanPada ?? k._creationTime;
+      tambah(
+        `admin:kyc:${k._id}`,
+        "Verifikasi KYC menunggu ditinjau",
+        `Diajukan ${kalimatWaktu(waktu, sekarang)}.`,
+        waktu,
+        tautan("kyc"),
+      );
+    }
+  }
+
+  // ===== 6. Setoran pendana yang menunggu verifikasi
+  {
+    // Sama seperti `pendingDeposits`/`pendingDepositEvidence`: hanya baris yang
+    // BELUM diputuskan (`statusPencocokan` kosong). Setoran yang ditolak tetap
+    // berstatus `menunggu_verifikasi` dengan `statusPencocokan: "ditolak"`.
+    const rows = (
+      await ctx.db
+        .query("deposits")
+        .withIndex("by_status", (q) => q.eq("status", "menunggu_verifikasi"))
+        .order("desc")
+        .take(40)
+    )
+      .filter((d) => d.statusPencocokan === undefined)
+      .slice(0, BATAS_ADMIN_PER_SUMBER);
+    for (const d of rows) {
+      tambah(
+        `admin:setoran:${d._id}`,
+        d.buktiPembayaranId === undefined
+          ? "Setoran pendana menunggu verifikasi"
+          : "Bukti setoran pendana menunggu dicocokkan",
+        `${d.nomorReferensi} · ${kalimatWaktu(d._creationTime, sekarang)}.`,
+        d._creationTime,
+        tautan("akses"),
+      );
+    }
+  }
+
+  // ===== 7. Penarikan pendana yang menunggu diproses
+  {
+    const rows = await ctx.db
+      .query("withdrawals")
+      .withIndex("by_status", (q) => q.eq("status", "menunggu_proses"))
+      .order("desc")
+      .take(BATAS_ADMIN_PER_SUMBER);
+    for (const w of rows) {
+      tambah(
+        `admin:penarikan:${w._id}`,
+        "Penarikan pendana menunggu diproses",
+        `${w.nomorReferensi} · ${kalimatWaktu(w._creationTime, sekarang)}.`,
+        w._creationTime,
+        tautan("akses"),
+      );
+    }
+  }
+
+  // ===== 8. Bukti pembayaran yang menunggu pencocokan
+  {
+    const rows = await ctx.db
+      .query("manualPaymentReceipts")
+      .withIndex("by_status", (q) => q.eq("status", "menunggu_pencocokan"))
+      .order("desc")
+      .take(BATAS_ADMIN_PER_SUMBER);
+    for (const r of rows) {
+      const tujuan =
+        r.jenis === "kredit_barang"
+          ? tautan("kredit")
+          : r.jenis === "gadai"
+            ? tautan("gadai")
+            : tautan("rekonsiliasi");
+      tambah(
+        `admin:bukti:${r._id}`,
+        "Bukti pembayaran menunggu pencocokan",
+        `${r.nomorReferensi} · ${labelJenisBukti(r.jenis)} · ${kalimatWaktu(r._creationTime, sekarang)}.`,
+        r._creationTime,
+        tujuan,
+      );
+    }
+  }
+
+  // ===== 9. Pengaduan nasabah yang belum disentuh petugas
+  {
+    const rows = await ctx.db
+      .query("pengaduanNasabah")
+      .withIndex("by_status", (q) => q.eq("status", "baru"))
+      .order("desc")
+      .take(BATAS_ADMIN_PER_SUMBER);
+    for (const p of rows) {
+      tambah(
+        `admin:pengaduan:${p._id}`,
+        "Pengaduan nasabah baru",
+        `${p.nomorReferensi ?? "Pengaduan"} · ${kalimatWaktu(p.dibuatPada, sekarang)}.`,
+        p.dibuatPada,
+        // Panel penagihan/pengaduan belum menjadi modul menu web; server web
+        // jatuh ke meja kerja. Aplikasi Android memetakan `penagihan` ke layar
+        // Penagihan yang memang memuat tab Pengaduan.
+        tautan("penagihan"),
+      );
+    }
+  }
+
+  const terurut = item
+    .sort((a, b) => b.waktu - a.waktu)
+    .slice(0, BATAS_ADMIN_TOTAL);
+  return { item: terurut, belumDibaca: terurut.length };
+}
+
+/** Label jenis bukti untuk ringkasan admin — tanpa nominal atau nama. */
+function labelJenisBukti(jenis: string): string {
+  return jenis === "kredit_barang"
+    ? "cicilan kredit barang"
+    : jenis === "gadai"
+      ? "pembayaran gadai"
+      : "angsuran pinjaman";
+}
+
+/**
+ * Antrean admin yang menunggu tindakan, untuk notifikasi bilah Android.
+ *
+ * Bukan pengganti pusat notifikasi nasabah (`daftar`): admin tetap dapat
+ * notifikasi pribadinya lewat `daftar`, sedangkan query ini khusus pekerjaan
+ * antrean. Tidak ada tanda baca di sini — item hilang saat antrean selesai.
+ */
+export const daftarAdmin = query({
+  args: {},
+  handler: async (ctx) => {
+    await requireAdminRole(ctx);
+    return await susunNotifikasiAdmin(ctx);
   },
 });
 
