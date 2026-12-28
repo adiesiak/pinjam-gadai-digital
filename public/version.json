@@ -1,9 +1,9 @@
 {
-  "versionCode": 401,
-  "versionName": "9.35.0",
+  "versionCode": 402,
+  "versionName": "9.36.0",
   "minVersionCode": 337,
   "apkUrl": "/pindai.apk",
-  "ukuranByte": 22683988,
-  "sha256": "D97DADE617AC4AFBA0A99392569D4D4C2B11705825E2806A5551ED1BDABB2807",
-  "catatan": "Perangkat admin tepercaya (token 30 hari, dihapus saat keluar), kode TOTP salah kini ditolak jujur, worker notifikasi admin dipicu setelah TOTP; mark-read antrean admin menuntut TOTP; batas pengaduan (5/24 jam, 3 terbuka, tolak duplikat 24 jam, 10 balasan/10 menit)."
+  "ukuranByte": 22700408,
+  "sha256": "D9DA267EFFC3842D6C0506C8DC0DD02001AD3A8177F6916D8F3A21116F9C1A66",
+  "catatan": "Notifikasi Android kini dikelompokkan per kanal dengan ringkasan (InboxStyle) dan tombol Tandai"
 }
