@@ -340,13 +340,13 @@ function KartuSetoran({
     <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-slate-500">
+          <p className="text-xs font-medium uppercase tracking-[0.12em] text-slate-500">
             {row.nomorReferensi}
           </p>
           <p className="mt-1 break-words text-sm font-semibold text-navy">
             {row.emailDana ?? "Akun pendana"}
           </p>
-          <p className="mt-0.5 text-[11px] leading-5 text-muted-foreground">
+          <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
             {metodeLabel(row.metodePembayaran)} · transfer{" "}
             {row.tanggalTransfer === null
               ? "tanpa tanggal"
@@ -354,14 +354,14 @@ function KartuSetoran({
           </p>
         </div>
         <div className="text-right">
-          <p className="text-[11px] text-muted-foreground">Diklaim</p>
+          <p className="text-xs text-muted-foreground">Diklaim</p>
           <p className="text-lg font-bold tabular-nums text-navy">
             {formatRupiah(row.jumlah)}
           </p>
         </div>
       </div>
 
-      <p className="mt-2 break-words rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2 text-[11px] leading-5 text-slate-600">
+      <p className="mt-2 break-words rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2 text-xs leading-5 text-slate-600">
         Referensi transfer: <span className="font-medium text-slate-900">{row.referensiTransfer}</span>
       </p>
 
@@ -383,7 +383,7 @@ function KartuSetoran({
           <span className="text-amber-700">Bukti tidak dapat dibuka.</span>
         ) : null}
         {!punyaBukti && (
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             Setoran lama tanpa bukti unggahan.
           </span>
         )}
@@ -427,7 +427,7 @@ function KartuSetoran({
               />
             </div>
           )}
-          <label className="flex min-h-11 items-start gap-2 py-1 text-[11px] leading-5 text-slate-700 sm:col-span-2">
+          <label className="flex min-h-11 items-start gap-2 py-1 text-xs leading-5 text-slate-700 sm:col-span-2">
             <input
               type="checkbox"
               checked={setuju}
@@ -477,7 +477,7 @@ function KartuSetoran({
           className="mt-3 grid gap-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-3 sm:grid-cols-[1fr_auto]"
         >
           <div className="space-y-1.5">
-            <Label htmlFor={`ref-lama-${row._id}`} className="text-[11px] text-emerald-950">
+            <Label htmlFor={`ref-lama-${row._id}`} className="text-xs text-emerald-950">
               Referensi mutasi bank
             </Label>
             <Input
@@ -499,7 +499,7 @@ function KartuSetoran({
                 disabled={busy !== null}
               />
             )}
-            <label className="flex min-h-11 items-start gap-2 py-1 text-[11px] leading-5 text-emerald-950">
+            <label className="flex min-h-11 items-start gap-2 py-1 text-xs leading-5 text-emerald-950">
               <input
                 type="checkbox"
                 checked={setuju}
@@ -536,7 +536,7 @@ function KartuSetoran({
           onSubmit={simpanTolak}
           className="mt-3 rounded-xl border border-rose-200 bg-rose-50/50 p-3"
         >
-          <Label htmlFor={`alasan-setoran-${row._id}`} className="text-[11px] text-rose-900">
+          <Label htmlFor={`alasan-setoran-${row._id}`} className="text-xs text-rose-900">
             Alasan penolakan
           </Label>
           <Textarea
@@ -638,13 +638,13 @@ function KartuKreditSetoran({ row }: { row: BarisKredit }) {
     <article className="rounded-xl border border-emerald-200 bg-white p-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-slate-500">
+          <p className="text-xs font-medium uppercase tracking-[0.12em] text-slate-500">
             {row.nomorReferensi}
           </p>
           <p className="mt-0.5 break-words text-sm font-semibold text-navy">
             {row.emailDana ?? "Akun pendana"}
           </p>
-          <p className="mt-0.5 text-[11px] leading-5 text-muted-foreground">
+          <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
             Referensi transfer: {row.referensiTransfer} · mutasi{" "}
             {row.referensiMutasi ?? "tidak tercatat"}
           </p>
@@ -680,7 +680,7 @@ function KartuKreditSetoran({ row }: { row: BarisKredit }) {
             disabled={busy}
           />
         )}
-        <label className="flex min-h-11 items-start gap-2 py-1 text-[11px] leading-5 text-slate-700">
+        <label className="flex min-h-11 items-start gap-2 py-1 text-xs leading-5 text-slate-700">
           <input
             type="checkbox"
             checked={setuju}
@@ -788,7 +788,7 @@ export function RekonsiliasiSetoranPendana() {
         </Badge>
       </header>
 
-      <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-900">
+      <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
         <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
         <p>
           Pencocokan mengkreditkan saldo dan menulis jurnal. Pastikan mutasi bank
@@ -808,9 +808,9 @@ export function RekonsiliasiSetoranPendana() {
             <h4 className="text-xs font-semibold uppercase tracking-[0.12em] text-emerald-900">
               Sudah dicocokkan, belum dikreditkan
             </h4>
-            <span className="text-[11px] text-emerald-900">{siapKredit.length} baris</span>
+            <span className="text-xs text-emerald-900">{siapKredit.length} baris</span>
           </div>
-          <p className="mt-1 text-[11px] leading-5 text-emerald-950">
+          <p className="mt-1 text-xs leading-5 text-emerald-950">
             Baris ini berasal dari pencocokan lama yang hanya menyimpan metadata.
             Kreditkan sekali setelah mutasi bank diperiksa; jangan mencocokkan ulang.
           </p>
@@ -827,7 +827,7 @@ export function RekonsiliasiSetoranPendana() {
           <h4 className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
             Bukti transfer
           </h4>
-          <span className="text-[11px] text-muted-foreground">{denganBukti.length} baris</span>
+          <span className="text-xs text-muted-foreground">{denganBukti.length} baris</span>
         </div>
         {denganBukti.length === 0 ? (
           <p className="mt-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-4 text-xs text-muted-foreground">
@@ -848,9 +848,9 @@ export function RekonsiliasiSetoranPendana() {
             <h4 className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
               Setoran lama tanpa bukti
             </h4>
-            <span className="text-[11px] text-muted-foreground">{tanpaBukti.length} baris</span>
+            <span className="text-xs text-muted-foreground">{tanpaBukti.length} baris</span>
           </div>
-          <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
             Baris warisan ini tidak punya file bukti. Kredit hanya boleh dilakukan
             setelah admin memeriksa mutasi bank dan mengisi referensinya.
           </p>

@@ -224,20 +224,20 @@ export function PengingatPembaruanPanel() {
         </div>
         {terbaru !== null ? (
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="outline" className="text-[11px] tabular-nums">
+            <Badge variant="outline" className="text-xs tabular-nums">
               terumumkan: {terbaru.versiNama} · kode {terbaru.versiKode}
             </Badge>
             {terbaru.wajibDiperbarui && (
               <Badge
                 variant="outline"
-                className="border-amber-300 text-[11px] text-amber-800"
+                className="border-amber-300 text-xs text-amber-800"
               >
                 wajib diperbarui
               </Badge>
             )}
           </div>
         ) : (
-          <Badge variant="outline" className="text-[11px]">
+          <Badge variant="outline" className="text-xs">
             belum ada versi diumumkan
           </Badge>
         )}
@@ -256,7 +256,7 @@ export function PengingatPembaruanPanel() {
                 value={kode}
                 onChange={(e) => setKode(e.target.value.replace(/[^\d]/g, ""))}
               />
-              <p className="mt-1 text-[11px] leading-4 text-muted-foreground">
+              <p className="mt-1 text-xs leading-4 text-muted-foreground">
                 Angka yang dibandingkan Android. Harus lebih besar dari versi yang sedang
                 terpasang{versiTerbit === null ? "" : ` (versi terbit ${versiTerbit.versiNama} · kode ${versiTerbit.versiKode})`}.
               </p>
@@ -270,7 +270,7 @@ export function PengingatPembaruanPanel() {
                 value={nama}
                 onChange={(e) => setNama(e.target.value)}
               />
-              <p className="mt-1 text-[11px] leading-4 text-muted-foreground">
+              <p className="mt-1 text-xs leading-4 text-muted-foreground">
                 Bentuk <code className="font-mono">1.2</code> atau{" "}
                 <code className="font-mono">1.2.0</code>.
               </p>
@@ -285,7 +285,7 @@ export function PengingatPembaruanPanel() {
               value={tautan}
               onChange={(e) => setTautan(e.target.value)}
             />
-            <p className="mt-1 text-[11px] leading-4 text-muted-foreground">
+            <p className="mt-1 text-xs leading-4 text-muted-foreground">
               {alamatUnduh === null
                 ? "Tautan belum bisa dibuka penerima."
                 : `Penerima membuka: ${alamatUnduh}`}
@@ -315,7 +315,7 @@ export function PengingatPembaruanPanel() {
               <Label htmlFor="pembaruan-wajib" className="text-xs font-semibold text-navy">
                 Wajib diperbarui
               </Label>
-              <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">
+              <p className="mt-0.5 text-xs leading-4 text-muted-foreground">
                 APK dengan kode lebih kecil berhenti di layar “PINDAI perlu diperbarui” dan
                 tidak bisa dipakai sampai versi ini terpasang. Tandai hanya setelah berkas APK
                 versi ini benar-benar tersedia di tautan di atas.
@@ -377,7 +377,7 @@ export function PengingatPembaruanPanel() {
             </div>
           </dl>
           {status.duplikat > 0 && (
-            <p className="mt-2 text-[11px] leading-4 text-muted-foreground">
+            <p className="mt-2 text-xs leading-4 text-muted-foreground">
               {status.duplikat} akun memakai nomor yang sama — hanya satu pesan dikirim ke nomor itu.
             </p>
           )}
@@ -403,9 +403,9 @@ export function PengingatPembaruanPanel() {
           </Button>
 
           {progres !== null && (
-            <p className="mt-2 text-[11px] leading-4 text-muted-foreground">{progres}</p>
+            <p className="mt-2 text-xs leading-4 text-muted-foreground">{progres}</p>
           )}
-          <p className="mt-2 text-[11px] leading-4 text-muted-foreground">
+          <p className="mt-2 text-xs leading-4 text-muted-foreground">
             Dikirim lewat gateway yang diatur di panel WhatsApp. Bila gateway belum aktif, pesan
             dicatat gagal — bukan dianggap terkirim.
           </p>
@@ -417,7 +417,7 @@ export function PengingatPembaruanPanel() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-semibold text-navy">Penerima versi terbaru</p>
             {penerima.terpotong && (
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Ditampilkan {penerima.daftar.length} dari {penerima.jumlah} penerima.
               </p>
             )}
@@ -427,7 +427,7 @@ export function PengingatPembaruanPanel() {
               <caption className="sr-only">
                 Penerima versi aplikasi terbaru beserta nomor WhatsApp dan status pengirimannya
               </caption>
-              <thead className="sticky top-0 bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
+              <thead className="sticky top-0 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th scope="col" className="px-3 py-2 font-medium">
                     Nama
@@ -448,7 +448,7 @@ export function PengingatPembaruanPanel() {
                     <td className="px-3 py-1.5">
                       <span
                         className={cn(
-                          "text-[11px] font-medium",
+                          "text-xs font-medium",
                           p.status === "terkirim"
                             ? "text-emerald-700"
                             : p.status === "gagal"

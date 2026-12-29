@@ -209,7 +209,7 @@ export function StatusSistem({
         <p className="text-xs font-semibold text-slate-900">Status sistem</p>
         <ul className="mt-2 space-y-1.5">
           {baris.map((b) => (
-            <li key={b.label} className="flex items-start justify-between gap-3 text-[11px] leading-5">
+            <li key={b.label} className="flex items-start justify-between gap-3 text-xs leading-5">
               <span className="text-muted-foreground">{b.label}</span>
               <span
                 className={`text-right font-medium ${
@@ -227,7 +227,7 @@ export function StatusSistem({
             </li>
           ))}
         </ul>
-        <p className="mt-2 border-t border-slate-100 pt-2 text-[11px] leading-4 text-muted-foreground">
+        <p className="mt-2 border-t border-slate-100 pt-2 text-xs leading-4 text-muted-foreground">
           Kill switch darurat sekarang diatur dari menu Kill Switch di grup Sistem, bukan dari kepala panel.
         </p>
       </PopoverContent>
@@ -483,14 +483,14 @@ export function AdminStats({
     <section aria-label="Statistik operasional" className="mt-5">
       {/* Satu bar filter produk untuk seluruh ringkasan — bukan tab di dalam kartu. */}
       <div role="group" aria-label="Saring produk" className="flex flex-wrap items-center gap-2">
-        <span className="text-[11px] font-medium text-muted-foreground">Produk</span>
+        <span className="text-xs font-medium text-muted-foreground">Produk</span>
         {(Object.keys(NAMA_PRODUK) as ProdukAdmin[]).map((id) => (
           <button
             key={id}
             type="button"
             aria-pressed={produk === id}
             onClick={() => setProduk(id)}
-            className={`min-h-9 rounded-xl border px-3 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
+            className={`min-h-9 rounded-xl border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
               produk === id
                 ? "border-primary bg-primary text-primary-foreground"
                 : "border-border bg-card text-slate-600 hover:border-primary/40 hover:text-primary"
@@ -525,7 +525,7 @@ export function AdminStats({
               <CountUp value={nilai} format={rupiah ? formatRupiah : undefined} />
             </p>
             {catatan !== null && (
-              <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{catatan}</p>
+              <p className="mt-1 text-xs leading-4 text-muted-foreground">{catatan}</p>
             )}
           </motion.div>
         ))}
@@ -549,7 +549,7 @@ export function AdminStats({
                     <Info className="size-4" />
                   </button>
                 </TooltipTrigger>
-                <TooltipContent className="max-w-64 text-[11px] leading-5">
+                <TooltipContent className="max-w-64 text-xs leading-5">
                   Tercatat = bagian admin dari pinjaman yang sudah lunas dan sudah
                   dibukukan. Belum tercatat = bagian dari pinjaman yang masih berjalan;
                   angkanya masih bisa berubah sampai pelunasan.
@@ -559,7 +559,7 @@ export function AdminStats({
           </div>
           <dl className="mt-2 space-y-1">
             <div className="flex items-baseline justify-between gap-2">
-              <dt className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+              <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Coins className="size-3.5" aria-hidden /> Tercatat
               </dt>
               <dd className="text-lg font-semibold tabular-nums text-slate-900">
@@ -567,7 +567,7 @@ export function AdminStats({
               </dd>
             </div>
             <div className="flex items-baseline justify-between gap-2">
-              <dt className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+              <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <BadgeCheck className="size-3.5" aria-hidden /> Belum tercatat
               </dt>
               <dd className="text-sm font-medium tabular-nums text-slate-600">

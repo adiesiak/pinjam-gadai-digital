@@ -187,7 +187,7 @@ function FormPengaturanKas({
           <Save className="size-4" aria-hidden="true" />
           {menyimpan ? "Menyimpan…" : "Simpan pengaturan"}
         </Button>
-        <p className="text-[11px] text-slate-500">
+        <p className="text-xs text-slate-500">
           {pengaturan.saldoDiperbaruiPada === null
             ? "Saldo belum pernah disimpan."
             : `Saldo diperbarui ${formatTanggalWIB(pengaturan.saldoDiperbaruiPada)}.`}
@@ -384,7 +384,7 @@ export function KalenderKasPanel() {
         </dl>
 
         {data.hariTerberat !== null && (
-          <p className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-900">
+          <p className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
             <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
             <span>
               Hari terberat: {formatTanggalWIB(data.hariTerberat.tanggal)} dengan kewajiban{" "}
@@ -398,7 +398,7 @@ export function KalenderKasPanel() {
             mendatar untuk dibaca. */}
         <div className="hidden max-h-[28rem] overflow-auto rounded-xl border border-slate-200 md:block">
           <table className="w-full min-w-[34rem] text-xs">
-            <thead className="sticky top-0 z-10 bg-slate-50 text-left text-[10px] uppercase tracking-wide text-slate-500">
+            <thead className="sticky top-0 z-10 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="px-3 py-2 font-semibold">Tanggal</th>
                 <th className="px-3 py-2 text-right font-semibold">Masuk</th>
@@ -436,7 +436,7 @@ export function KalenderKasPanel() {
                         {(baris.jumlahAngsuran > 0 ||
                           baris.jumlahSiklus > 0 ||
                           baris.jumlahBiaya > 0) && (
-                          <span className="ml-1.5 text-[10px] text-slate-500">
+                          <span className="ml-1.5 text-xs text-slate-500">
                             {[
                               baris.jumlahAngsuran > 0 ? `${baris.jumlahAngsuran} angsuran` : "",
                               baris.jumlahSiklus > 0 ? `${baris.jumlahSiklus} siklus` : "",
@@ -507,7 +507,7 @@ export function KalenderKasPanel() {
                       {formatRupiahAman(saldoHari)}
                     </p>
                   </div>
-                  <p className="mt-0.5 text-[10px] text-slate-500">
+                  <p className="mt-0.5 text-xs text-slate-500">
                     {[
                       baris.jumlahAngsuran > 0 ? `${baris.jumlahAngsuran} angsuran` : "",
                       baris.jumlahSiklus > 0 ? `${baris.jumlahSiklus} siklus` : "",
@@ -516,7 +516,7 @@ export function KalenderKasPanel() {
                       .filter(Boolean)
                       .join(" · ") || "tanpa transaksi"}
                   </p>
-                  <dl className="mt-1 grid grid-cols-3 gap-2 text-[11px]">
+                  <dl className="mt-1 grid grid-cols-3 gap-2 text-xs">
                     <div>
                       <dt className="text-slate-500">Masuk</dt>
                       <dd className="tabular-nums text-emerald-800">
@@ -542,7 +542,7 @@ export function KalenderKasPanel() {
           )}
         </ul>
 
-        <p className="text-[11px] leading-5 text-slate-500">
+        <p className="text-xs leading-5 text-slate-500">
           Cakupan: angsuran pinjaman tunai yang belum dibayar, siklus pendana berstatus berjalan,
           dan biaya operasional aktif. Belum termasuk gadai, kredit barang, akad syariah, dan denda
           — barisnya tidak menyimpan tanggal jatuh tempo.
@@ -561,7 +561,7 @@ export function KalenderKasPanel() {
 
         <div className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_9rem_7rem_auto]">
           <div>
-            <Label htmlFor="biaya-judul" className="text-[11px]">
+            <Label htmlFor="biaya-judul" className="text-xs">
               Nama biaya
             </Label>
             <Input
@@ -573,7 +573,7 @@ export function KalenderKasPanel() {
             />
           </div>
           <div>
-            <Label htmlFor="biaya-nominal" className="text-[11px]">
+            <Label htmlFor="biaya-nominal" className="text-xs">
               Nominal
             </Label>
             <Input
@@ -586,7 +586,7 @@ export function KalenderKasPanel() {
             />
           </div>
           <div>
-            <Label htmlFor="biaya-tanggal" className="text-[11px]">
+            <Label htmlFor="biaya-tanggal" className="text-xs">
               Tanggal
             </Label>
             <Input
@@ -628,7 +628,7 @@ export function KalenderKasPanel() {
                   {formatRupiahAman(baris.nominal)}
                 </span>
                 <span className="text-slate-500">tgl {baris.hariDalamBulan}</span>
-                <label className="flex items-center gap-1.5 text-[11px] text-slate-600">
+                <label className="flex items-center gap-1.5 text-xs text-slate-600">
                   <Switch
                     checked={baris.aktif}
                     onCheckedChange={(nilai) => void ubah(baris, { aktif: nilai })}
@@ -698,12 +698,12 @@ function Kotak({
         : "border-slate-200 bg-slate-50 text-slate-800";
   return (
     <div className={cn("rounded-xl border px-3 py-2", kelas)}>
-      <dt className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide opacity-80">
+      <dt className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide opacity-80">
         <Icon className="size-3" aria-hidden="true" />
         {label}
       </dt>
       <dd className="mt-1 text-base font-semibold tabular-nums">{nilai}</dd>
-      <p className="mt-0.5 text-[10px] opacity-70">{detail}</p>
+      <p className="mt-0.5 text-xs opacity-70">{detail}</p>
     </div>
   );
 }

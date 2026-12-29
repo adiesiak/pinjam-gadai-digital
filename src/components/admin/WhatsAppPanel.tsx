@@ -130,7 +130,7 @@ export function EditorTemplateWa({
       </div>
 
       <div>
-        <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+        <p className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">
           Placeholder yang bisa dipakai
         </p>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -144,7 +144,7 @@ export function EditorTemplateWa({
                 title={KETERANGAN_PLACEHOLDER_WA[nama]}
                 onClick={() => sisip(nama)}
                 disabled={sibuk}
-                className={`inline-flex min-h-11 items-center rounded-full border px-3 text-[11px] font-medium tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-50 ${
+                className={`inline-flex min-h-11 items-center rounded-full border px-3 text-xs font-medium tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-50 ${
                   wajib && !terpakai
                     ? "border-red-300 bg-red-50 text-red-700 hover:bg-red-100"
                     : terpakai
@@ -154,7 +154,7 @@ export function EditorTemplateWa({
               >
                 {`+{${nama}}`}
                 {wajib && (
-                  <span className="ml-1 text-[10px] font-semibold">wajib</span>
+                  <span className="ml-1 text-xs font-semibold">wajib</span>
                 )}
               </button>
             );
@@ -210,17 +210,17 @@ export function EditorTemplateWa({
           <RotateCcw className="mr-1.5 size-3.5" aria-hidden="true" />
           Reset
         </Button>
-        <span className="text-[11px] leading-4 text-muted-foreground">
+        <span className="text-xs leading-4 text-muted-foreground">
           Lihat bawaan mengisi kolom dengan teks bawaan; Reset mengosongkannya.
         </span>
       </div>
 
       <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+          <p className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">
             Pratinjau pesan
           </p>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             Data contoh, bukan data nasabah
           </span>
         </div>
@@ -278,7 +278,7 @@ export function ManajemenTemplateWa({
               type="button"
               aria-pressed={aktif}
               onClick={() => onPilihJenis(jenis)}
-              className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-[11px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none ${
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none ${
                 aktif
                   ? "border-primary bg-primary text-primary-foreground"
                   : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
@@ -521,7 +521,7 @@ export function WhatsAppPanel() {
                   lain yang menerima JSON berisi nomor dan pesan. Gateway dengan
                   bentuk permintaan khusus seperti Meta Cloud API belum
                   didukung. API key diisi di environment variabel{" "}
-                  <code className="rounded bg-slate-100 px-1 py-0.5 text-[11px]">
+                  <code className="rounded bg-slate-100 px-1 py-0.5 text-xs">
                     WHATSAPP_API_KEY
                   </code>
                   , dan tidak pernah disimpan di database.
@@ -650,7 +650,7 @@ export function WhatsAppPanel() {
                     <p className="text-lg font-semibold tabular-nums text-navy">
                       {value}
                     </p>
-                    <p className="text-[11px] text-muted-foreground">{label}</p>
+                    <p className="text-xs text-muted-foreground">{label}</p>
                   </div>
                 ))}
               </div>
@@ -680,7 +680,7 @@ export function WhatsAppPanel() {
                 </Button>
               </div>
               {testPreview && (
-                <p className="text-[11px] leading-4 text-muted-foreground">
+                <p className="text-xs leading-4 text-muted-foreground">
                   Terakhir dikirim ke {testPreview.to}: {testPreview.text}
                 </p>
               )}
@@ -692,7 +692,7 @@ export function WhatsAppPanel() {
                 <p className="text-sm font-semibold text-navy">
                   Log pengiriman (terbaru)
                 </p>
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   {data.logs.length} baris
                 </span>
               </div>
@@ -709,7 +709,7 @@ export function WhatsAppPanel() {
                       className="rounded-xl border border-slate-200 bg-white p-3"
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <p className="text-[11px] tabular-nums text-muted-foreground">
+                        <p className="text-xs tabular-nums text-muted-foreground">
                           {formatWaktuWIB(log.waktu)} WIB
                         </p>
                         <Badge className={kelasStatusLog(log.status)}>{log.status}</Badge>
@@ -717,14 +717,14 @@ export function WhatsAppPanel() {
                       <p className="mt-1 text-sm font-medium tabular-nums text-slate-900">
                         {log.nomorTujuan}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-muted-foreground">
+                      <p className="mt-0.5 text-xs text-muted-foreground">
                         {jenisRamahWa(log.jenis)}
                       </p>
                       <p className="mt-2 line-clamp-3 text-xs leading-5 text-slate-700">
                         {log.isiPesan}
                       </p>
                       {log.respon && (
-                        <p className="mt-1 line-clamp-2 text-[11px] text-muted-foreground">
+                        <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
                           {log.respon.slice(0, 80)}
                         </p>
                       )}
@@ -759,7 +759,7 @@ export function WhatsAppPanel() {
                     <TableBody>
                       {data.logs.map((log) => (
                         <TableRow key={log._id}>
-                          <TableCell className="align-top text-[11px] tabular-nums text-muted-foreground">
+                          <TableCell className="align-top text-xs tabular-nums text-muted-foreground">
                             {formatWaktuWIB(log.waktu)} WIB
                           </TableCell>
                           <TableCell className="align-top text-xs font-medium tabular-nums">
@@ -774,7 +774,7 @@ export function WhatsAppPanel() {
                           <TableCell className="max-w-[16rem] whitespace-normal align-top text-xs text-slate-700">
                             <span className="line-clamp-2">{log.isiPesan}</span>
                             {log.respon && (
-                              <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
+                              <span className="mt-0.5 block truncate text-xs text-muted-foreground">
                                 {log.respon.slice(0, 80)}
                               </span>
                             )}

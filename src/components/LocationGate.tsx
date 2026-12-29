@@ -573,7 +573,7 @@ export function LocationGate({
               <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden />
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold">Mode baca-saja · transaksi tertahan</p>
-                <p className="mt-0.5 text-[11px] leading-5">{pesanLunak}</p>
+                <p className="mt-0.5 text-xs leading-5">{pesanLunak}</p>
               </div>
               {didukung && izin !== "siap" && (
                 <Button
@@ -830,7 +830,7 @@ function Kartu({
       <span className="clay-icon-blue inline-flex size-11 items-center justify-center">
         {ikon}
       </span>
-      <p className="mt-4 text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
+      <p className="mt-4 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
         {kode}
       </p>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight">{judul}</h1>

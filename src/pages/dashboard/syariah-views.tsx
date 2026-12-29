@@ -121,10 +121,10 @@ export function KartuPilihanAkad({
               <Ikon className="size-4 shrink-0" aria-hidden />
               {akad.label}
             </span>
-            <span className="text-[11px] font-medium leading-4 text-amber-900">
+            <span className="text-xs font-medium leading-4 text-amber-900">
               {akad.ringkas}
             </span>
-            <span className="text-[11px] leading-4 text-slate-600">{akad.isi}</span>
+            <span className="text-xs leading-4 text-slate-600">{akad.isi}</span>
           </button>
         );
       })}
@@ -142,7 +142,7 @@ export function PratinjauAkadSyariah({
     <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3">
       <div className="grid gap-2 sm:grid-cols-2">
         <div>
-          <p className="text-[11px] font-medium text-amber-900">
+          <p className="text-xs font-medium text-amber-900">
             Total kewajiban Anda
           </p>
           <p className="mt-0.5 text-lg font-semibold tabular-nums text-amber-950">
@@ -150,7 +150,7 @@ export function PratinjauAkadSyariah({
           </p>
         </div>
         <div>
-          <p className="text-[11px] font-medium text-slate-600">
+          <p className="text-xs font-medium text-slate-600">
             {rencana.jenis === "qardh"
               ? "Dikembalikan ke pendana"
               : `Nisbah pendana (${rencana.persenPendana}%)`}
@@ -250,7 +250,7 @@ export function LencanaStatusSyariah({
   return (
     <span
       className={cn(
-        "inline-flex rounded-md border px-2 py-0.5 text-[10px] font-semibold",
+        "inline-flex rounded-md border px-2 py-0.5 text-xs font-semibold",
         kelas,
       )}
     >
@@ -347,7 +347,7 @@ export function DaftarPengajuanSyariah({
               <p className="text-sm font-semibold text-navy">
                 {LABEL_JENIS_AKAD[row.jenis]} · {row.nomorReferensi}
               </p>
-              <p className="mt-0.5 text-[11px] leading-5 text-slate-600">
+              <p className="mt-0.5 text-xs leading-5 text-slate-600">
                 Pokok {formatRupiah(row.pokok)} · tenor {row.tenorHari} hari ·
                 total kewajiban {formatRupiah(row.totalKewajiban)} · diajukan{" "}
                 {tanggal(row.dibuatPada)}
@@ -356,10 +356,10 @@ export function DaftarPengajuanSyariah({
             <LencanaStatusSyariah status={row.status} />
           </div>
 
-          <p className="mt-1.5 text-[11px] leading-5 text-slate-600">{row.tujuan}</p>
+          <p className="mt-1.5 text-xs leading-5 text-slate-600">{row.tujuan}</p>
 
           {row.namaBarang !== null && (
-            <p className="mt-1 text-[11px] leading-5 text-slate-700">
+            <p className="mt-1 text-xs leading-5 text-slate-700">
               <span className="font-semibold">
                 {row.jenis === "rahn" ? "Jaminan:" : "Barang:"}
               </span>{" "}
@@ -374,13 +374,13 @@ export function DaftarPengajuanSyariah({
           {row.status === "disetujui" && (
             <div className="mt-1.5 space-y-1.5">
               {row.akadNomor === null ? (
-                <p className="flex items-start gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] leading-5 text-emerald-900">
+                <p className="flex items-start gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs leading-5 text-emerald-900">
                   <Check className="mt-0.5 size-3 shrink-0" aria-hidden />
                   Angka akad sudah ditetapkan petugas. Pencairan mengikuti
                   pencatatan akad; dana belum masuk sebelum akad dicatat.
                 </p>
               ) : (
-                <p className="flex items-start gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] leading-5 text-emerald-900">
+                <p className="flex items-start gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs leading-5 text-emerald-900">
                   <Check className="mt-0.5 size-3 shrink-0" aria-hidden />
                   Akad {row.akadNomor} tercatat
                   {akadTercatat === null
@@ -390,7 +390,7 @@ export function DaftarPengajuanSyariah({
               )}
               {row.namaBarang !== null &&
                 (row.statusPenyerahan === "terkirim" ? (
-                  <p className="rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] leading-5 text-sky-900">
+                  <p className="rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-xs leading-5 text-sky-900">
                     Barang sudah diserahkan
                     {row.diserahkanPada === null
                       ? ""
@@ -401,7 +401,7 @@ export function DaftarPengajuanSyariah({
                     untuk pencocokan bila ada kendala.
                   </p>
                 ) : (
-                  <p className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] leading-5 text-slate-600">
+                  <p className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs leading-5 text-slate-600">
                     Barang belum ditandai terkirim. Petugas mencatat nomor resi,
                     ID transaksi, atau nomor token setelah mitra mengirim.
                   </p>
@@ -409,13 +409,13 @@ export function DaftarPengajuanSyariah({
             </div>
           )}
           {row.status === "ditolak" && row.alasanTolak !== null && (
-            <p className="mt-1.5 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] leading-5 text-red-900">
+            <p className="mt-1.5 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs leading-5 text-red-900">
               {row.alasanTolak}
             </p>
           )}
           {row.status === "diajukan" && (
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <p className="text-[11px] leading-5 text-muted-foreground">
+              <p className="text-xs leading-5 text-muted-foreground">
                 Menunggu keputusan petugas. Satu akun boleh punya satu pengajuan
                 yang menunggu.
               </p>
@@ -423,7 +423,7 @@ export function DaftarPengajuanSyariah({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="min-h-9 text-[11px] text-red-800 hover:bg-red-50"
+                className="min-h-9 text-xs text-red-800 hover:bg-red-50"
                 disabled={membatalkan === row._id}
                 onClick={async () => {
                   setMembatalkan(row._id);
@@ -640,7 +640,7 @@ export function FormPengajuanSyariah({
             Murabahah atau taksiran Rahn sebelum akad dicatat.
           </p>
         </div>
-        <span className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-[11px] font-medium tabular-nums text-amber-900">
+        <span className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-medium tabular-nums text-amber-900">
           Sisa plafon {formatRupiah(tersedia ?? 0)}
         </span>
       </div>
@@ -676,7 +676,7 @@ export function FormPengajuanSyariah({
             }}
             className="mt-1"
           />
-          <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
             {barangTerpilih === null
               ? `${formatRupiah(pokokDipakai)} · batas ${formatRupiah(batasPokok)}`
               : `Harga katalog · batas ${formatRupiah(batasPokok)}`}
@@ -724,7 +724,7 @@ export function FormPengajuanSyariah({
                 setNomorTujuan("");
                 setNamaBarang("");
               }}
-              className="text-[11px] font-semibold text-amber-900 underline underline-offset-2 hover:text-amber-950 disabled:opacity-60"
+              className="text-xs font-semibold text-amber-900 underline underline-offset-2 hover:text-amber-950 disabled:opacity-60"
             >
               {pakaiKatalog ? "Tulis barang sendiri" : "Pilih dari katalog"}
             </button>
@@ -757,17 +757,17 @@ export function FormPengajuanSyariah({
 
           {barangTerpilih !== null && (
             <div className="mt-2 rounded-xl border border-amber-300/70 bg-amber-50/60 px-3 py-2.5">
-              <p className="text-[11px] font-semibold tabular-nums text-amber-950">
+              <p className="text-xs font-semibold tabular-nums text-amber-950">
                 {barangTerpilih.nama} · {formatRupiah(barangTerpilih.harga)}
               </p>
-              <p className="mt-0.5 text-[11px] leading-5 text-amber-950/80">
+              <p className="mt-0.5 text-xs leading-5 text-amber-950/80">
                 {CATATAN_PENGIRIMAN[barangTerpilih.jenisBarang]}
               </p>
               {barangTerpilih.jenisBarang === "digital" && (
                 <div className="mt-2">
                   <Label
                     htmlFor="syariah-nomor-tujuan"
-                    className="text-[11px]"
+                    className="text-xs"
                   >
                     {labelNomorTujuan(barangTerpilih)}
                   </Label>
@@ -785,7 +785,7 @@ export function FormPengajuanSyariah({
                     onChange={(event) => setNomorTujuan(event.target.value)}
                     className="mt-1 bg-white"
                   />
-                  <p className="mt-1 text-[11px] leading-5 text-amber-950/80">
+                  <p className="mt-1 text-xs leading-5 text-amber-950/80">
                     Produk dikirim ke nomor ini setelah akad dicatat, bukan
                     saldo dompet yang bisa dicairkan.
                   </p>
@@ -826,7 +826,7 @@ export function FormPengajuanSyariah({
             onChange={(event) => setTaksiranTeks(event.target.value)}
             className="mt-1"
           />
-          <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
             Angka ini perkiraan Anda. Petugas menetapkan taksiran final saat
             keputusan.
           </p>
@@ -844,7 +844,7 @@ export function FormPengajuanSyariah({
           onChange={(event) => setTujuan(event.target.value)}
           className="mt-1"
         />
-        <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">
           Tulis 5-300 karakter. Tujuan yang jelas mempercepat pemeriksaan.
         </p>
       </div>
@@ -853,13 +853,13 @@ export function FormPengajuanSyariah({
         {rencana !== null ? (
           <PratinjauAkadSyariah rencana={rencana} />
         ) : (
-          <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[11px] leading-5 text-slate-600">
+          <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs leading-5 text-slate-600">
             {pesanRencana ?? "Lengkapi angka untuk melihat pratinjau akad."}
           </p>
         )}
       </div>
 
-      <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-5 text-muted-foreground">
+      <p className="mt-2 flex items-start gap-1.5 text-xs leading-5 text-muted-foreground">
         <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
         {jenis === "murabahah"
           ? `Margin ${marginSyariah}% dari harga pokok untuk seluruh tenor. Angka final dapat disesuaikan petugas dalam rentang ${MARGIN_MURABAHAH_MIN_PERSEN}-${MARGIN_MURABAHAH_MAX_PERSEN}% sebelum akad.`
@@ -904,7 +904,7 @@ export function FormPengajuanSyariah({
         <Send className="size-4" aria-hidden />
         {mengirim ? "Mengirim…" : "Kirim pengajuan akad"}
       </Button>
-      <p className="mt-1.5 text-[11px] leading-5 text-muted-foreground">
+      <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
         Pengajuan belum menjadi akad. Persetujuan petugas menetapkan angka akad;
         pencairan dana mengikuti pencatatan akad PINDAI.
       </p>

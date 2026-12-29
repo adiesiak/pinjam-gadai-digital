@@ -115,7 +115,7 @@ export function CatatCicilanKredit({
         <ReceiptText className="size-3.5 text-emerald-700" aria-hidden />
         Catat cicilan diterima
       </p>
-      <p className="mt-1 text-[11px] leading-4 text-slate-600">
+      <p className="mt-1 text-xs leading-4 text-slate-600">
         Bulan {tagihan.bulan} dari {row.totalBulan} · tagihan{" "}
         <strong className="tabular-nums">{formatRupiah(tagihan.total)}</strong> (pokok{" "}
         {formatRupiah(tagihan.pokok)} + margin {formatRupiah(tagihan.margin)}).
@@ -123,13 +123,13 @@ export function CatatCicilanKredit({
 
       {bukti !== undefined && bukti.length > 0 && (
         <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2">
-          <p className="text-[11px] font-semibold text-amber-900">
+          <p className="text-xs font-semibold text-amber-900">
             Bukti transfer menunggu pencocokan
           </p>
           <ul className="mt-1 space-y-1">
             {bukti.map((b) => (
               <li key={b._id}>
-                <label className="flex cursor-pointer items-start gap-2 text-[11px] leading-4 text-amber-900">
+                <label className="flex cursor-pointer items-start gap-2 text-xs leading-4 text-amber-900">
                   <input
                     type="radio"
                     name={`bukti-${row._id}`}
@@ -157,7 +157,7 @@ export function CatatCicilanKredit({
             <button
               type="button"
               onClick={() => setReceiptId("")}
-              className="mt-1 text-[11px] font-semibold text-amber-800 underline underline-offset-2"
+              className="mt-1 text-xs font-semibold text-amber-800 underline underline-offset-2"
             >
               Lepas bukti
             </button>
@@ -166,7 +166,7 @@ export function CatatCicilanKredit({
       )}
 
       <div className="mt-2 grid gap-2 sm:grid-cols-2">
-        <label className="block text-[11px] font-medium text-slate-700">
+        <label className="block text-xs font-medium text-slate-700">
           Nominal diterima
           <Input
             value={jumlah}
@@ -175,7 +175,7 @@ export function CatatCicilanKredit({
             className="mt-1 h-9 tabular-nums"
           />
         </label>
-        <label className="block text-[11px] font-medium text-slate-700">
+        <label className="block text-xs font-medium text-slate-700">
           Tanggal diterima
           <Input
             type="date"
@@ -184,7 +184,7 @@ export function CatatCicilanKredit({
             className="mt-1 h-9"
           />
         </label>
-        <label className="block text-[11px] font-medium text-slate-700 sm:col-span-2">
+        <label className="block text-xs font-medium text-slate-700 sm:col-span-2">
           Referensi mutasi bank
           <Input
             value={referensi}
@@ -193,7 +193,7 @@ export function CatatCicilanKredit({
             className="mt-1 h-9 font-mono text-xs"
           />
         </label>
-        <label className="block text-[11px] font-medium text-slate-700 sm:col-span-2">
+        <label className="block text-xs font-medium text-slate-700 sm:col-span-2">
           Catatan (opsional)
           <Input
             value={catatan}
@@ -205,7 +205,7 @@ export function CatatCicilanKredit({
       </div>
 
       {error !== null && (
-        <p role="alert" className="mt-2 rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] font-medium text-rose-800">
+        <p role="alert" className="mt-2 rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-800">
           {error}
         </p>
       )}

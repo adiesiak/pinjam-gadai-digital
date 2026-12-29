@@ -404,7 +404,7 @@ export function AnnouncementCms() {
               <div className="flex items-center gap-2 border-b border-slate-200 px-4 py-3">
                 <ArrowLeftRight className="size-4 text-primary" />
                 <span className="text-sm font-semibold text-navy">Live Mockup Simulator</span>
-                <span className="ml-auto text-[11px] text-muted-foreground">
+                <span className="ml-auto text-xs text-muted-foreground">
                   50% · pratinjau real-time
                 </span>
               </div>
@@ -524,11 +524,11 @@ function SitePreview({
       )}
 
       {/* Indikator versi preview */}
-      <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-[11px] text-muted-foreground">
+      <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-xs text-muted-foreground">
         Pratinjau CMS · tanpa publish
       </div>
 
-      <p className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] leading-5 text-muted-foreground">
+      <p className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs leading-5 text-muted-foreground">
         Hero, kartu layanan, dan panduan beranda tidak dipratinjau di sini — teksnya
         diatur di panel Konten Beranda.
       </p>

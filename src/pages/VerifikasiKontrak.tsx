@@ -34,7 +34,7 @@ export default function VerifikasiKontrak() {
 
         <section className="mt-6 overflow-hidden rounded-3xl border border-emerald-950/10 bg-white shadow-[0_24px_70px_-48px_rgba(6,78,59,0.55)]">
           <header className="border-b border-emerald-950/10 bg-[#064E3B] px-6 py-6 text-white sm:px-8">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-emerald-100/80">
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-emerald-100/80">
               Verifikasi dokumen
             </p>
             <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -86,31 +86,31 @@ export default function VerifikasiKontrak() {
 
                 <dl className="grid gap-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 text-sm sm:grid-cols-2 sm:p-5">
                   <div>
-                    <dt className="text-[11px] font-medium uppercase tracking-[0.14em] text-slate-500">
+                    <dt className="text-xs font-medium uppercase tracking-[0.14em] text-slate-500">
                       Jenis dokumen
                     </dt>
                     <dd className="mt-1 font-medium capitalize">{hasil.jenis}</dd>
                   </div>
                   <div>
-                    <dt className="text-[11px] font-medium uppercase tracking-[0.14em] text-slate-500">
+                    <dt className="text-xs font-medium uppercase tracking-[0.14em] text-slate-500">
                       Nomor referensi
                     </dt>
                     <dd className="mt-1 font-mono font-medium">{hasil.nomorReferensi}</dd>
                   </div>
                   <div>
-                    <dt className="text-[11px] font-medium uppercase tracking-[0.14em] text-slate-500">
+                    <dt className="text-xs font-medium uppercase tracking-[0.14em] text-slate-500">
                       Pokok tercatat
                     </dt>
                     <dd className="mt-1 font-medium tabular-nums">{formatRupiah(hasil.pokok)}</dd>
                   </div>
                   <div>
-                    <dt className="text-[11px] font-medium uppercase tracking-[0.14em] text-slate-500">
+                    <dt className="text-xs font-medium uppercase tracking-[0.14em] text-slate-500">
                       Diterbitkan
                     </dt>
                     <dd className="mt-1 font-medium">{waktuTerbitWib(hasil.diterbitkanPada)} WIB</dd>
                   </div>
                   <div className="sm:col-span-2">
-                    <dt className="text-[11px] font-medium uppercase tracking-[0.14em] text-slate-500">
+                    <dt className="text-xs font-medium uppercase tracking-[0.14em] text-slate-500">
                       SHA-256
                     </dt>
                     <dd className="mt-1 break-all font-mono text-xs leading-6 text-slate-700">
@@ -118,7 +118,7 @@ export default function VerifikasiKontrak() {
                     </dd>
                   </div>
                   <div className="sm:col-span-2">
-                    <dt className="text-[11px] font-medium uppercase tracking-[0.14em] text-slate-500">
+                    <dt className="text-xs font-medium uppercase tracking-[0.14em] text-slate-500">
                       Versi syarat
                     </dt>
                     <dd className="mt-1 font-medium">{hasil.versi}</dd>

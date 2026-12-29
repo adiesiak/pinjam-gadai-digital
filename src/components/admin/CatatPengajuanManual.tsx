@@ -251,7 +251,7 @@ export function CatatPengajuanManualButton({ jenis }: { jenis: JenisPengajuan })
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
                 <div className="min-w-0">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">
                     Nasabah tujuan
                   </p>
                   <p className="mt-0.5 truncate text-sm font-semibold text-navy">{namaHurufBesar(nasabah.nama)}</p>

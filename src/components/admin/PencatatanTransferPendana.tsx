@@ -235,7 +235,7 @@ export function PencatatanTransferPendana() {
       </header>
 
       {adaBelum && (
-        <p className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-800">
+        <p className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800">
           <TriangleAlert className="size-3.5 shrink-0" aria-hidden />
           {ringkasan.jumlahBelumDicatat} transfer keuntungan belum dicatat (
           {formatRupiah(ringkasan.nilaiBelumDicatat)})
@@ -243,7 +243,7 @@ export function PencatatanTransferPendana() {
       )}
 
       {terpotong && (
-        <p className="mt-2 text-[11px] leading-5 text-muted-foreground">
+        <p className="mt-2 text-xs leading-5 text-muted-foreground">
           Daftar memuat pinjaman yang paling baru lunas. Kewajiban yang lebih lama dari itu
           tidak ditampilkan — periksa pinjaman lama satu per satu lewat pencarian pinjaman.
         </p>
@@ -293,7 +293,7 @@ export function PencatatanTransferPendana() {
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-navy">{r.pendanaNama}</p>
-                    <p className="mt-0.5 text-[11px] tabular-nums text-muted-foreground">
+                    <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
                       {r.referensi} · lunas {tanggalRingkas(r.lunasPada)}
                     </p>
                   </div>
@@ -306,7 +306,7 @@ export function PencatatanTransferPendana() {
                 </div>
 
                 {tercatat && (
-                  <p className="mt-2 rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2 text-[11px] leading-5 text-muted-foreground">
+                  <p className="mt-2 rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2 text-xs leading-5 text-muted-foreground">
                     {labelMetode(r.transfer.metode)}
                     {r.transfer.referensi ? ` · ${r.transfer.referensi}` : ""} ·{" "}
                     {tanggalRingkas(r.transfer.dicatatPada)} oleh{" "}
@@ -316,7 +316,7 @@ export function PencatatanTransferPendana() {
                 )}
 
                 {r.transfer.status === "dibatalkan" && (
-                  <p className="mt-2 rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2 text-[11px] leading-5 text-slate-600">
+                  <p className="mt-2 rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2 text-xs leading-5 text-slate-600">
                     Catatan dibatalkan{r.transfer.alasanBatal ? `: ${r.transfer.alasanBatal}` : ""}.
                     Tercatat {formatRupiah(r.keuntunganPendana)} masih menunggu transfer.
                   </p>
@@ -374,7 +374,7 @@ export function PencatatanTransferPendana() {
             </DialogHeader>
 
             <div>
-              <Label htmlFor="transfer-metode" className="text-[11px] text-muted-foreground">
+              <Label htmlFor="transfer-metode" className="text-xs text-muted-foreground">
                 Metode pengiriman
               </Label>
               <Select value={metode} onValueChange={(v) => setMetode(v as Metode)}>
@@ -390,7 +390,7 @@ export function PencatatanTransferPendana() {
             </div>
 
             <div>
-              <Label htmlFor="transfer-referensi" className="text-[11px] text-muted-foreground">
+              <Label htmlFor="transfer-referensi" className="text-xs text-muted-foreground">
                 Referensi mutasi (opsional)
               </Label>
               <Input
@@ -405,7 +405,7 @@ export function PencatatanTransferPendana() {
             </div>
 
             <div>
-              <Label htmlFor="transfer-catatan" className="text-[11px] text-muted-foreground">
+              <Label htmlFor="transfer-catatan" className="text-xs text-muted-foreground">
                 Catatan (opsional)
               </Label>
               <Textarea
@@ -463,7 +463,7 @@ export function PencatatanTransferPendana() {
             </DialogHeader>
 
             <div>
-              <Label htmlFor="transfer-alasan" className="text-[11px] text-muted-foreground">
+              <Label htmlFor="transfer-alasan" className="text-xs text-muted-foreground">
                 Alasan pembatalan
               </Label>
               <Textarea

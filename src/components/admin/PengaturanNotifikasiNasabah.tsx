@@ -206,7 +206,7 @@ export function KartuNotifikasiNasabah({
           >
             <BellRing className="size-4" aria-hidden /> Notifikasi nasabah ini
           </h3>
-          <p className="mt-1 text-[11px] leading-4 text-muted-foreground">
+          <p className="mt-1 text-xs leading-4 text-muted-foreground">
             Pengingat tagihan lewat WhatsApp dan email untuk nasabah ini. Hanya
             Super Admin yang dapat menyalakan atau mematikannya. Sakelar global di
             Pengaturan Sistem tetap berlaku untuk semua akun.
@@ -225,14 +225,14 @@ export function KartuNotifikasiNasabah({
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-medium text-navy">{judul}</p>
-                <p id={idTujuan} className="text-[11px] leading-4 text-muted-foreground">
+                <p id={idTujuan} className="text-xs leading-4 text-muted-foreground">
                   {tujuan ?? kosong}
                 </p>
                 <p
                   className={
                     efektif
-                      ? "text-[10px] font-medium text-success-foreground"
-                      : "text-[10px] font-medium text-amber-700"
+                      ? "text-xs font-medium text-success-foreground"
+                      : "text-xs font-medium text-amber-700"
                   }
                 >
                   {efektif
@@ -243,7 +243,7 @@ export function KartuNotifikasiNasabah({
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                <span className="text-[11px] font-medium text-slate-500">
+                <span className="text-xs font-medium text-slate-500">
                   {labelKanalAktif(aktif)}
                 </span>
                 <Switch
@@ -260,17 +260,17 @@ export function KartuNotifikasiNasabah({
       </ul>
 
       {adaYangDitahan && (
-        <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-4 text-amber-900">
+        <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-4 text-amber-900">
           Pilihan ini aktif, tetapi sakelar global sedang mati. Nyalakan sakelar global di
           Pengaturan Sistem agar pengingat berjalan.
         </p>
       )}
 
-      <p role="status" aria-live="polite" className="mt-2 min-h-4 text-[11px] text-slate-500">
+      <p role="status" aria-live="polite" className="mt-2 min-h-4 text-xs text-slate-500">
         {sibuk === null ? "" : "Menyimpan pilihan…"}
       </p>
       {galat !== null && (
-        <p role="alert" className="mt-1 text-[11px] font-medium text-red-700">
+        <p role="alert" className="mt-1 text-xs font-medium text-red-700">
           {galat}
         </p>
       )}

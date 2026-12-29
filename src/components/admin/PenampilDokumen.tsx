@@ -95,7 +95,7 @@ export function PenampilDokumen({
       </div>
 
       <figcaption className="flex flex-wrap items-center justify-between gap-2">
-        <span className="min-w-0 truncate text-[11px] font-medium text-slate-600">{label}</span>
+        <span className="min-w-0 truncate text-xs font-medium text-slate-600">{label}</span>
         <span className="flex shrink-0 items-center gap-1">
           <Button
             type="button"
@@ -107,7 +107,7 @@ export function PenampilDokumen({
           >
             <Minus className="size-3.5" />
           </Button>
-          <span className="w-10 text-center text-[11px] font-semibold tabular-nums text-slate-600">
+          <span className="w-10 text-center text-xs font-semibold tabular-nums text-slate-600">
             {Math.round(zoom * 100)}%
           </span>
           <Button
@@ -134,7 +134,7 @@ export function PenampilDokumen({
       </figcaption>
 
       {petunjuk !== undefined && (
-        <p className="text-[10px] leading-4 text-muted-foreground">{petunjuk}</p>
+        <p className="text-xs leading-4 text-muted-foreground">{petunjuk}</p>
       )}
     </figure>
   );

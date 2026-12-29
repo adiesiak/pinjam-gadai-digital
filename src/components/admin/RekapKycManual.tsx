@@ -27,7 +27,7 @@ export function RekapKycManual({ className }: { className?: string }) {
   return (
     <p
       className={cn(
-        "flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-4 text-slate-600",
+        "flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs leading-4 text-slate-600",
         className,
       )}
     >

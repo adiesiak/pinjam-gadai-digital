@@ -6,8 +6,11 @@ import { tabDariParams } from "@/lib/notifikasi";
 import { Button } from "@/components/ui/button";
 import { JENIS_PENGAJUAN_AWAL, type JenisPengajuan } from "@/lib/jenisPengajuan";
 import { formatRupiah } from "@/lib/money";
+import { pilihPinjamanUtama } from "@/lib/perjalananPinjaman";
 
 import { LocationGate } from "@/components/LocationGate";
+import { KepercayaanPeminjam } from "@/components/KepercayaanPeminjam";
+import { PetaPerjalananPinjaman } from "@/components/PetaPerjalananPinjaman";
 import { SkipLink } from "@/components/SkipLink";
 import { ModeNasabahUji } from "@/components/ModeNasabahUji";
 import { FadeIn } from "@/components/Reveal";
@@ -133,6 +136,7 @@ export default function Dashboard() {
   const summary = useQuery(api.loans.myLoanSummary, argsPeminjam);
   const dueReminder = useQuery(api.loans.dueReminder, argsPeminjam);
   const schedule = useQuery(api.loans.myLoanSchedule, argsPeminjam);
+  const pinjamanUtama = pilihPinjamanUtama(loans);
   const angsuran = useQuery(api.angsuran.myAngsuran, argsPeminjam);
   // Status KYC dipakai untuk lencana tab (butuh tindakan nasabah), tidak ikut
   // menahan seluruh dashboard saat masih dimuat: tanpa data, tabnya cukup tanpa
@@ -582,6 +586,20 @@ export default function Dashboard() {
                     kycStatus={kyc === undefined ? null : kyc.status}
                     onBukaKyc={() => gantiTab("kyc")}
                   />
+
+                  {pinjamanUtama !== null && (
+                    <div className="mt-4">
+                      <PetaPerjalananPinjaman
+                        status={pinjamanUtama.status}
+                        nomorReferensi={pinjamanUtama.nomorReferensi}
+                        jatuhTempo={
+                          schedule?.find((s) => s._id === pinjamanUtama._id)?.nextDueDate ?? null
+                        }
+                      />
+                    </div>
+                  )}
+
+                  <KepercayaanPeminjam />
 
                   {/* Status lokasi adalah syarat transaksi, bukan pekerjaan
                       harian. Ia diletakkan setelah angka pokok agar tidak

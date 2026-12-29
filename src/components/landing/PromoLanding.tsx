@@ -181,15 +181,15 @@ export function PromoSection({ sudahMasuk }: { sudahMasuk: boolean }) {
                       className="group flex h-full flex-col gap-3 rounded-xl border border-[#d8c28c]/35 bg-[#0f3d3a] p-3 shadow-[0_26px_50px_-34px_rgba(15,61,58,0.9)] transition-shadow duration-300 hover:shadow-[0_34px_60px_-30px_rgba(15,61,58,0.95)] sm:p-4"
                     >
                       <span className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-[10px] font-semibold tracking-[0.18em] text-white/45">
+                        <span className="font-mono text-xs font-semibold tracking-[0.18em] text-white/45">
                           {p.nomor}
                         </span>
-                        <span className="text-[9px] font-semibold uppercase tracking-[0.2em] text-[#e6d3a5]">
+                        <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#e6d3a5]">
                           PINDAI
                         </span>
                       </span>
                       <span
-                        className={`hidden w-fit rounded-full border px-2 py-0.5 text-[8px] font-semibold uppercase leading-3 tracking-[0.12em] sm:inline-flex ${
+                        className={`hidden w-fit rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase leading-3 tracking-[0.12em] sm:inline-flex ${
                           PITA_LENCANA[p.aksen] ?? PITA_LENCANA.emas
                         }`}
                       >
@@ -198,10 +198,10 @@ export function PromoSection({ sudahMasuk }: { sudahMasuk: boolean }) {
                       <span className="whitespace-pre-line text-sm font-semibold leading-5 text-white">
                         {p.headline}
                       </span>
-                      <span className="hidden text-[10px] leading-4 text-white/55 sm:block">
+                      <span className="hidden text-xs leading-4 text-white/55 sm:block">
                         {p.description}
                       </span>
-                      <span className="mt-auto hidden border-t border-white/10 pt-2 text-[8px] font-semibold uppercase tracking-[0.16em] text-[#d8c28c]/70 sm:block">
+                      <span className="mt-auto hidden border-t border-white/10 pt-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#d8c28c]/70 sm:block">
                         Pinjam · Gadai Digital
                       </span>
                     </Link>

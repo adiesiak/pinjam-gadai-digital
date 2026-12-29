@@ -192,7 +192,7 @@ const gambar = (terbuka: boolean, drawerTerbuka = false) =>
   );
   cek(
     "1m judul seksi bergaya kecil-kapital redup",
-    cacah(html, "px-3 pb-1 text-[10px] font-semibold uppercase") === GRUP.length,
+    cacah(html, "px-3 pb-1 text-xs font-semibold uppercase") === GRUP.length,
   );
   cek(
     "1n lencana angka tetap tampil di menu yang menunggu tindakan",
@@ -246,7 +246,7 @@ const gambar = (terbuka: boolean, drawerTerbuka = false) =>
   cek(
     "2h judul seksi diganti garis pemisah tipis",
     cacah(html, "border-t border-slate-100") === GRUP.length - 1 &&
-      !html.includes("px-3 pb-1 text-[10px] font-semibold uppercase"),
+      !html.includes("px-3 pb-1 text-xs font-semibold uppercase"),
   );
   cek("2i tanpa NaN", !html.includes("NaN"));
   cek("2j tanpa undefined", !html.includes("undefined"));

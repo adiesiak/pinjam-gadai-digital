@@ -2896,7 +2896,7 @@ function IsiRuang() {
                           <span
                             className={
                               samar
-                                ? "break-all font-mono text-[11px] font-semibold text-slate-900"
+                                ? "break-all font-mono text-xs font-semibold text-slate-900"
                                 : "truncate font-medium uppercase text-slate-900"
                             }
                           >
@@ -2905,7 +2905,7 @@ function IsiRuang() {
                               : tampilNama(b.namaLengkap)}
                           </span>
                           {!samar && (
-                            <span className="font-mono text-[11px] text-slate-500">
+                            <span className="font-mono text-xs text-slate-500">
                               {b.nomorReferensi}
                             </span>
                           )}
@@ -2917,8 +2917,8 @@ function IsiRuang() {
                           <span
                             className={
                               tampilan.mencolok
-                                ? "text-[11px] font-medium text-rose-700"
-                                : "text-[11px] font-medium text-slate-600"
+                                ? "text-xs font-medium text-rose-700"
+                                : "text-xs font-medium text-slate-600"
                             }
                           >
                             {tampilan.ada
@@ -3783,7 +3783,7 @@ function IsiRuang() {
             tidak dijamin oleh LPS atau pihak lain, kecuali ada perjanjian
             tertulis yang menyatakannya.
           </p>
-          <p className="mt-3 max-w-3xl text-[11px] leading-5 text-white/60">
+          <p className="mt-3 max-w-3xl text-xs leading-5 text-white/60">
             {PENAFIAN_PINDAI}
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
@@ -3802,7 +3802,7 @@ function IsiRuang() {
             >
               Dashboard Peminjam
             </Link>
-            <span className="text-[11px] text-white/55">
+            <span className="text-xs text-white/55">
               {HAK_CIPTA_PINDAI}
             </span>
           </div>

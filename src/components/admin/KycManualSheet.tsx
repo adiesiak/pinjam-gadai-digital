@@ -297,7 +297,7 @@ export function KycManualSheet({
               />
             </div>
 
-            <p className="text-[11px] leading-4 text-slate-600">
+            <p className="text-xs leading-4 text-slate-600">
               Hanya akun nasabah yang muncul. Nasabah yang sudah terverifikasi tidak dapat
               dipilih dari sini — gunakan tombol Koreksi data pada panel KYC.
             </p>
@@ -332,21 +332,21 @@ export function KycManualSheet({
                           <span className="block truncate text-[13px] font-semibold text-navy">
                             {item.nama}
                           </span>
-                          <span className="mt-0.5 block truncate text-[11px] text-slate-600">
+                          <span className="mt-0.5 block truncate text-xs text-slate-600">
                             {item.email ?? "tanpa email"}
                             {item.kodePeminjam === null ? "" : ` · ${item.kodePeminjam}`}
                           </span>
                         </span>
                         <span className="flex shrink-0 items-center gap-2">
                           {item.statusKyc === null ? (
-                            <span className="rounded-md bg-slate-100 px-2 py-1 text-[10px] font-medium text-slate-600">
+                            <span className="rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600">
                               Belum ada KYC
                             </span>
                           ) : (
                             <StatusKycBadge status={item.statusKyc} />
                           )}
                           {terverifikasi ? null : (
-                            <span className="text-[11px] font-medium text-primary">Pilih</span>
+                            <span className="text-xs font-medium text-primary">Pilih</span>
                           )}
                         </span>
                       </button>
@@ -360,13 +360,13 @@ export function KycManualSheet({
           <form className="space-y-4" onSubmit={(e) => void kirim(e)}>
             <div className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
               <div className="min-w-0">
-                <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
                   <IdCard className="size-3.5" aria-hidden /> Nasabah dipilih
                 </p>
                 <p className="mt-1 truncate text-sm font-semibold text-navy">
                   {dataDiri === undefined ? "Memuat data nasabah…" : dataDiri.nama}
                 </p>
-                <p className="mt-0.5 text-[11px] text-slate-600">
+                <p className="mt-0.5 text-xs text-slate-600">
                   {dataDiri?.email ?? "tanpa email"}
                   {dataDiri?.ada === true ? " · data diri tersimpan" : " · data diri belum ada"}
                   {adaFotoTersimpan ? " · foto KTP tersedia" : ""}
@@ -386,11 +386,11 @@ export function KycManualSheet({
             </div>
 
             <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5">
-              <p className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-900">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-amber-900">
                 <ShieldCheck className="size-3.5" aria-hidden />
                 {modeKoreksi ? "Koreksi tanpa menurunkan status" : "Verifikasi tanpa pengajuan mandiri"}
               </p>
-              <p className="mt-1 text-[11px] leading-5 text-amber-950">
+              <p className="mt-1 text-xs leading-5 text-amber-950">
                 {modeKoreksi
                   ? "Hanya tulisan yang diperbaiki. Putusan terverifikasi tetap berlaku, dan stempel verifikasi ikut diperbarui agar menunjuk data yang benar."
                   : "Jalur ini menandai KYC terverifikasi. Pastikan dokumen asli sudah diperiksa dan nasabah menyetujui pemrosesan datanya."}{" "}
@@ -414,7 +414,7 @@ export function KycManualSheet({
               }}
               disabled={busy}
             />
-            <p className="flex items-start gap-1.5 text-[11px] leading-4 text-slate-600">
+            <p className="flex items-start gap-1.5 text-xs leading-4 text-slate-600">
               <ImageUp className="mt-0.5 size-3.5 shrink-0 text-slate-500" aria-hidden />
               {adaFoto
                 ? "Foto KTP tersedia — syarat bukti untuk jalur manual terpenuhi."
@@ -571,7 +571,7 @@ export function KycManualSheet({
                 disabled={busy}
                 className="mt-0.5"
               />
-              <span className="text-[11px] leading-5 text-slate-700">
+              <span className="text-xs leading-5 text-slate-700">
                 Saya sudah memeriksa dokumen asli nasabah dan nasabah menyetujui pemrosesan
                 datanya untuk verifikasi ini.
               </span>
@@ -580,14 +580,14 @@ export function KycManualSheet({
             {galat !== null && (
               <p
                 role="alert"
-                className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[11px] leading-5 text-red-800"
+                className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs leading-5 text-red-800"
               >
                 {galat}
               </p>
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3">
-              <p className="flex items-center gap-1.5 text-[11px] text-slate-600">
+              <p className="flex items-center gap-1.5 text-xs text-slate-600">
                 <CheckCircle2 className="size-3.5 text-success-foreground" aria-hidden />
                 Status akhir: {LABEL_STATUS_KYC.VERIFIED} (manual)
               </p>
@@ -641,15 +641,15 @@ function Kolom({
 }) {
   return (
     <div className={cn("min-w-0", className)}>
-      <Label htmlFor={id} className="text-[11px] font-semibold text-slate-700">
+      <Label htmlFor={id} className="text-xs font-semibold text-slate-700">
         {label}
       </Label>
       <div className="mt-1">{children}</div>
       {galat === undefined && petunjuk !== undefined ? (
-        <p className="mt-1 text-[10px] leading-4 text-slate-500">{petunjuk}</p>
+        <p className="mt-1 text-xs leading-4 text-slate-500">{petunjuk}</p>
       ) : null}
       {galat !== undefined ? (
-        <p className="mt-1 text-[11px] leading-4 text-red-700">{galat}</p>
+        <p className="mt-1 text-xs leading-4 text-red-700">{galat}</p>
       ) : null}
     </div>
   );

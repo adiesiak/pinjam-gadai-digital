@@ -101,7 +101,7 @@ function Baris({ r }: { r: BarisRekonsiliasi }) {
           <p className="mt-0.5 text-xs text-muted-foreground">{r.email}</p>
         )}
         {r.selisih.length > 0 && (
-          <p className="mt-0.5 text-[11px] text-amber-800">
+          <p className="mt-0.5 text-xs text-amber-800">
             Beda: {r.selisih.map((k) => LABEL_METRIK[k]).join(", ")}
           </p>
         )}
@@ -152,14 +152,14 @@ function KartuRekonsiliasi({ r }: { r: BarisRekonsiliasi }) {
         <Badge className={meta.className}>{meta.label}</Badge>
       </div>
       {r.selisih.length > 0 && (
-        <p className="mt-1 text-[11px] text-amber-800">
+        <p className="mt-1 text-xs text-amber-800">
           Beda: {r.selisih.map((k) => LABEL_METRIK[k]).join(", ")}
         </p>
       )}
       <dl className="mt-3 grid grid-cols-2 gap-2">
         {metrik.map(([label, nilai]) => (
           <div key={label} className="min-w-0 rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2">
-            <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+            <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">
               {label}
             </dt>
             <dd className="mt-0.5 break-words text-xs font-medium text-slate-900">{nilai}</dd>
@@ -293,7 +293,7 @@ export function RekonsiliasiPendana() {
                     <TableHead
                       key={kolom}
                       scope="col"
-                      className={`text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 ${
+                      className={`text-xs font-semibold uppercase tracking-[0.12em] text-slate-500 ${
                         i >= 1 && i <= 4 ? "text-right" : ""
                       }`}
                     >
@@ -312,7 +312,7 @@ export function RekonsiliasiPendana() {
         </>
       )}
 
-      <p className="mt-2 text-[11px] leading-5 text-muted-foreground">
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">
         Angka bersifat baca-saja dan tidak mengubah catatan. Perbedaan biasanya berasal dari nama
         pendana ganda atau pinjaman yang pendananya belum punya akun.
       </p>

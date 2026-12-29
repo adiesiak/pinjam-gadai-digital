@@ -163,7 +163,7 @@ function KartuIndeks() {
                   to={item.href}
                   className="group flex min-h-16 items-center gap-3 py-3 focus-visible:rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <span className="font-mono text-[11px] text-muted-foreground">
+                  <span className="font-mono text-xs text-muted-foreground">
                     0{i + 1}
                   </span>
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
@@ -292,7 +292,7 @@ export default function Layanan() {
                       <span className="flex size-11 items-center justify-center rounded-xl bg-secondary text-primary">
                         <Ikon className="size-5" aria-hidden="true" />
                       </span>
-                      <span className="font-mono text-[11px] text-muted-foreground">
+                      <span className="font-mono text-xs text-muted-foreground">
                         0{i + 1}
                       </span>
                     </div>

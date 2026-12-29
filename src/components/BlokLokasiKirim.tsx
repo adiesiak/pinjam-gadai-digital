@@ -39,7 +39,7 @@ export function BlokLokasiKirim({ lokasi }: { lokasi: TitikLokasiKirim }) {
           {lokasi.lat.toFixed(5)}, {lokasi.lng.toFixed(5)} · perkiraan ketelitian ±
           {Math.round(lokasi.akurasi)} meter
         </p>
-        <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">
+        <p className="mt-0.5 text-xs leading-4 text-muted-foreground">
           {lokasi.waktu === undefined
             ? "Tercatat dari perangkat ini dan ikut terkirim."
             : `Tercatat pukul ${jamWIB(lokasi.waktu)} WIB dari perangkat ini dan ikut terkirim.`}

@@ -106,7 +106,7 @@ export function KartuVerifikasi({
           )}
           {selesai ? "Verifikasi ulang" : "Izinkan & mulai verifikasi"}
         </Button>
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-xs text-muted-foreground">
           Browser akan menampilkan permintaan izin kamera dan lokasi.
         </span>
       </div>

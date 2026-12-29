@@ -199,7 +199,7 @@ export function TabelAkunPendana({
             )}
           </div>
 
-          <p className="mt-2 text-[11px] tabular-nums text-muted-foreground" aria-live="polite">
+          <p className="mt-2 text-xs tabular-nums text-muted-foreground" aria-live="polite">
             {kueri === ""
               ? `Menampilkan ${tampil.length} akun`
               : `${tampil.length} dari ${baris.length} akun cocok dengan “${cari.trim()}”`}
@@ -267,7 +267,7 @@ export function TabelAkunPendana({
                                   {r.email ?? "tanpa email"}
                                 </p>
                                 {r.nomorWhatsApp != null && (
-                                  <p className="truncate text-[11px] text-slate-500">
+                                  <p className="truncate text-xs text-slate-500">
                                     WhatsApp {r.nomorWhatsApp}
                                   </p>
                                 )}
@@ -290,9 +290,9 @@ export function TabelAkunPendana({
                           </TableCell>
                           <TableCell className="text-right">
                             {r.akunBersama ? (
-                              <span className="text-[11px] text-muted-foreground">via kode bersama</span>
+                              <span className="text-xs text-muted-foreground">via kode bersama</span>
                             ) : r.email === null ? (
-                              <span className="text-[11px] text-muted-foreground">tanpa email</span>
+                              <span className="text-xs text-muted-foreground">tanpa email</span>
                             ) : (
                               <span className="inline-flex items-center gap-2">
                                 {busy === r.userId && (
@@ -334,11 +334,11 @@ export function TabelAkunPendana({
                             <p className="truncate text-sm font-semibold text-slate-900">
                               {r.nama}
                             </p>
-                            <p className="truncate text-[11px] text-muted-foreground">
+                            <p className="truncate text-xs text-muted-foreground">
                               {r.email ?? "tanpa email"}
                             </p>
                             {r.nomorWhatsApp != null && (
-                              <p className="truncate text-[11px] text-slate-500">
+                              <p className="truncate text-xs text-slate-500">
                                 WhatsApp {r.nomorWhatsApp}
                               </p>
                             )}
@@ -349,7 +349,7 @@ export function TabelAkunPendana({
 
                       <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2">
                         <div className="min-w-0">
-                          <p className="text-[11px] text-muted-foreground">Status akses</p>
+                          <p className="text-xs text-muted-foreground">Status akses</p>
                           <Badge
                             className={
                               r.aksesAktif
@@ -361,9 +361,9 @@ export function TabelAkunPendana({
                           </Badge>
                         </div>
                         {r.akunBersama ? (
-                          <span className="text-[11px] text-muted-foreground">via kode bersama</span>
+                          <span className="text-xs text-muted-foreground">via kode bersama</span>
                         ) : r.email === null ? (
-                          <span className="text-[11px] text-muted-foreground">tanpa email</span>
+                          <span className="text-xs text-muted-foreground">tanpa email</span>
                         ) : (
                           <span className="inline-flex min-h-11 items-center gap-2">
                             {busy === r.userId && (
@@ -392,7 +392,7 @@ export function TabelAkunPendana({
       )}
 
       {baris !== undefined && terpotong && (
-        <p className="mt-2 text-[11px] leading-5 text-muted-foreground">
+        <p className="mt-2 text-xs leading-5 text-muted-foreground">
           Menampilkan {batas ?? 0} akun pertama. Gunakan pencarian bila akun yang dicari tidak tampil.
         </p>
       )}
@@ -519,7 +519,7 @@ export function PenyediaDanaTable() {
       onUbahAkses={(r, aktif) => void ubah(r, aktif)}
       renderAksi={(r) =>
         r.akunBersama ? (
-          <span className="text-[11px] text-muted-foreground">—</span>
+          <span className="text-xs text-muted-foreground">—</span>
         ) : (
           <MenuKelolaPendana
             targetId={r.userId}

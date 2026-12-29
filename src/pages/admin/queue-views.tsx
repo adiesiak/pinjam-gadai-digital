@@ -113,7 +113,7 @@ export function LoanQueueSection({
       />
       {/* Counter filter hub: berapa baris yang tampil dibanding seluruh antrean,
           supaya admin tahu saringan masih menyembunyikan data. */}
-      <p aria-live="polite" className="text-[11px] tabular-nums text-muted-foreground">
+      <p aria-live="polite" className="text-xs tabular-nums text-muted-foreground">
         {ringkasJumlah(filteredLoans.length, loans.length)}
         {search.trim() !== "" || aktif.id !== SUB_TAB_PINJAMAN[0].id ? " · filter aktif" : ""}
       </p>
@@ -159,7 +159,7 @@ export function LoanQueueSection({
               statusTeks: loanStatusMeta(l.status).label,
               lencana: pakaiCairEkspres(l) ? (
                 <span
-                  className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800"
+                  className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800"
                   title="Peminjam memilih cair ekspres; biaya ekspres dipotong di muka."
                 >
                   <Zap className="size-3" aria-hidden="true" />
@@ -244,7 +244,7 @@ export function PawnQueueSection({
             placeholder="Cari nama, email, referensi, barang, atau kategori…"
           />
           {/* Counter filter hub — aturan yang sama dengan antrean pinjaman. */}
-          <p aria-live="polite" className="text-[11px] tabular-nums text-muted-foreground">
+          <p aria-live="polite" className="text-xs tabular-nums text-muted-foreground">
             {ringkasJumlah(filteredPawns.length, pawns.length)}
             {search.trim() !== "" || aktif.id !== SUB_TAB_GADAI[0].id ? " · filter aktif" : ""}
           </p>

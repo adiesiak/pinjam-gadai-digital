@@ -141,7 +141,7 @@ function RincianPinjaman({ loan, final }: { loan: RincianPinjamanInput; final: b
     <div className="space-y-3">
       {kelompok.map((k) => (
         <div key={k.judul} className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-          <p className="border-b border-slate-200 bg-slate-50 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600">
+          <p className="border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-slate-600">
             {k.judul}
           </p>
           <dl className="divide-y divide-slate-200">
@@ -320,13 +320,13 @@ function KuitansiPembayaranDialog({
             <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 bg-emerald-800 px-4 py-4 text-white sm:px-5">
               <div>
                 <p className="text-lg font-bold tracking-tight">PINDAI</p>
-                <p className="text-[11px] text-emerald-100">Kuitansi pembayaran elektronik</p>
-                <p className="mt-1 text-[10px] leading-4 text-emerald-100/90">
+                <p className="text-xs text-emerald-100">Kuitansi pembayaran elektronik</p>
+                <p className="mt-1 text-xs leading-4 text-emerald-100/90">
                   {PENERBIT_KUITANSI}
                 </p>
               </div>
               <div className="text-left sm:text-right">
-                <p className="text-[10px] uppercase tracking-[0.14em] text-emerald-100">
+                <p className="text-xs uppercase tracking-[0.14em] text-emerald-100">
                   Nomor referensi
                 </p>
                 <p className="text-sm font-semibold tabular-nums">{nomorKuitansi(row)}</p>
@@ -390,19 +390,19 @@ function KuitansiPembayaranDialog({
                 </dl>
               </div>
 
-              <p className="text-[11px] leading-5 text-slate-500">
+              <p className="text-xs leading-5 text-slate-500">
                 Kuitansi ini sah sebagai bukti pembayaran elektronik PINDAI setelah bukti
                 transfer dicocokkan dengan mutasi bank. Simpan nomor referensi ini untuk
                 keperluan verifikasi. Kuitansi tidak dapat dipindahtangankan dan bukan
                 bukti kepemilikan akun.
               </p>
-              <p className="border-t border-slate-100 pt-3 text-[10px] leading-4 text-slate-500">
+              <p className="border-t border-slate-100 pt-3 text-xs leading-4 text-slate-500">
                 Diterbitkan oleh {NAMA_ENTITAS_PINDAI}. {PENAFIAN_PINDAI}
               </p>
             </div>
 
             <footer className="flex flex-col gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:px-5">
-              <p className="mr-auto text-[10px] leading-4 text-slate-500">
+              <p className="mr-auto text-xs leading-4 text-slate-500">
                 {HAK_CIPTA_PINDAI}
               </p>
               <ContractPrintButton

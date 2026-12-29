@@ -192,7 +192,7 @@ export function TotpGate() {
               {busy ? <Loader2 className="mr-2 size-4 animate-spin" /> : <ShieldCheck className="mr-2 size-4" />}
               Verifikasi & Masuk Panel
             </Button>
-            <p className="mt-3 text-center text-[11px] text-slate-400">
+            <p className="mt-3 text-center text-xs text-slate-400">
               Kode berlaku 30 detik. Ganti kode otomatis - jangan bagikan ke siapa pun.
             </p>
           </>

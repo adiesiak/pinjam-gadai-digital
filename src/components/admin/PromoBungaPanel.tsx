@@ -364,7 +364,7 @@ export function PromoBungaPanel() {
         </Button>
       </div>
 
-      <p className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-900">
+      <p className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
         <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
         <span>
           Selisih bunga dan biaya admin yang dibebaskan ditanggung platform dari margin
@@ -397,10 +397,10 @@ export function PromoBungaPanel() {
                           : `${isi.persenBunga}%`}
                     </span>
                   </div>
-                  <p className="mt-1 text-[11px] leading-4 text-slate-600">
+                  <p className="mt-1 text-xs leading-4 text-slate-600">
                     {template.keterangan}
                   </p>
-                  <p className="mt-1.5 text-[11px] text-slate-500">
+                  <p className="mt-1.5 text-xs text-slate-500">
                     tenor {isi.tenor.join(" / ")} hari ·{" "}
                     {formatPeriodePromo(isi.mulai, isi.selesai)}
                   </p>
@@ -418,7 +418,7 @@ export function PromoBungaPanel() {
             );
           })}
         </ul>
-        <p className="mt-1 text-[11px] leading-4 text-slate-500">
+        <p className="mt-1 text-xs leading-4 text-slate-500">
           Template mengisi jenis manfaat, nama, tenor, dan tanggal. Periksa angkanya lalu
           simpan; semua kolom masih bisa disunting.
         </p>
@@ -448,7 +448,7 @@ export function PromoBungaPanel() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span
                       className={cn(
-                        "rounded-full border px-2 py-0.5 text-[10px] font-semibold",
+                        "rounded-full border px-2 py-0.5 text-xs font-semibold",
                         KELAS_STATUS_PROMO_BUNGA[row.status],
                       )}
                     >
@@ -471,7 +471,7 @@ export function PromoBungaPanel() {
                       {formatPeriodePromo(row.mulai, row.selesai)}
                     </span>
                   </p>
-                  <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500">
+                  <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
                     <span>
                       {row.paguSubsidi === null
                         ? "Tanpa pagu subsidi"
@@ -568,7 +568,7 @@ export function PromoBungaPanel() {
                   ))}
                 </SelectContent>
               </Select>
-              <p className="mt-1 text-[11px] leading-4 text-slate-500">
+              <p className="mt-1 text-xs leading-4 text-slate-500">
                 {JENIS_PROMO_BUNGA.find((jenis) => jenis.value === draf.jenis)?.keterangan}
               </p>
             </div>
@@ -588,7 +588,7 @@ export function PromoBungaPanel() {
                 placeholder="Contoh: Bunga 15% tenor 7 hari"
                 onChange={(e) => setDraf((sebelumnya) => ({ ...sebelumnya, nama: e.target.value }))}
               />
-              <p className="mt-1 text-[11px] leading-4 text-slate-500">
+              <p className="mt-1 text-xs leading-4 text-slate-500">
                 Nama ini dibaca admin dan tercatat pada pinjaman yang memakai promo.
               </p>
             </div>
@@ -611,7 +611,7 @@ export function PromoBungaPanel() {
                   />
                   <span className="text-sm text-slate-500">% dari pokok (bukan potongan)</span>
                 </div>
-                <p className="mt-1 text-[11px] leading-4 text-slate-500">
+                <p className="mt-1 text-xs leading-4 text-slate-500">
                   Maksimal {BATAS_PROMO_BUNGA.persenMaks}% agar selalu di bawah bunga normal
                   terendah (28%). Angka 15 berarti bunga pinjaman 15%, seperti tertulis di
                   rincian dan kontrak.
@@ -637,7 +637,7 @@ export function PromoBungaPanel() {
                   />
                   <span className="text-sm text-slate-500">poin dari bunga normal</span>
                 </div>
-                <p className="mt-1 text-[11px] leading-4 text-slate-500">
+                <p className="mt-1 text-xs leading-4 text-slate-500">
                   Contoh: bunga normal 32% dengan potongan 5 poin menjadi 27%. Maksimal{" "}
                   {BATAS_PROMO_BUNGA.persenMaks} poin; hasilnya tidak pernah negatif.
                 </p>
@@ -649,7 +649,7 @@ export function PromoBungaPanel() {
                 <p className="text-sm font-medium text-emerald-900">
                   Biaya admin menjadi Rp0
                 </p>
-                <p className="mt-1 text-[11px] leading-5 text-emerald-900/80">
+                <p className="mt-1 text-xs leading-5 text-emerald-900/80">
                   Bunga tetap mengikuti tarif normal tenor. Yang dibebaskan hanya biaya
                   admin di muka; biaya asuransi dan ekspres tidak ikut dihapus.
                 </p>
@@ -658,7 +658,7 @@ export function PromoBungaPanel() {
 
             <fieldset>
               <legend className="text-sm font-medium">Tenor yang mendapat promo</legend>
-              <p className="mt-1 text-[11px] leading-4 text-slate-500">
+              <p className="mt-1 text-xs leading-4 text-slate-500">
                 Tenor harian berlaku {TENOR_OPTIONS[0]}–{TENOR_HARIAN_MAKS} hari. Selain
                 empat tenor standar, nasabah memilih hari lain lewat tanggal jatuh tempo;
                 promo dicocokkan persis dengan tenor itu.
@@ -745,7 +745,7 @@ export function PromoBungaPanel() {
                 </div>
               )}
 
-              <p className="mt-2 text-[11px] leading-4 text-slate-500">
+              <p className="mt-2 text-xs leading-4 text-slate-500">
                 Dipilih:{" "}
                 {draf.tenor.length === 0 ? "belum ada" : `${draf.tenor.join(", ")} hari`}.
               </p>
@@ -806,7 +806,7 @@ export function PromoBungaPanel() {
                   setDraf((sebelumnya) => ({ ...sebelumnya, paguSubsidi: e.target.value }))
                 }
               />
-              <p className="mt-1 text-[11px] leading-4 text-slate-500">
+              <p className="mt-1 text-xs leading-4 text-slate-500">
                 Batas total bunga yang disubsidi platform untuk kampanye ini. Saat
                 terpakai, promo dimatikan otomatis dan tercatat di jejak audit. Kosong
                 berarti tanpa batas — pemakaian tetap terlihat di laporan efektivitas.
@@ -842,7 +842,7 @@ export function PromoBungaPanel() {
               ) : (
                 <div className="mt-2 overflow-hidden rounded-lg border border-slate-200">
                   <table className="w-full text-xs">
-                    <thead className="bg-slate-50 text-left text-[10px] uppercase tracking-wide text-slate-500">
+                    <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                       <tr>
                         <th className="px-2.5 py-2 font-semibold">Tenor</th>
                         <th className="px-2.5 py-2 font-semibold">Normal</th>
@@ -873,7 +873,7 @@ export function PromoBungaPanel() {
                       ))}
                     </tbody>
                   </table>
-                  <p className="border-t border-slate-100 px-2.5 py-2 text-[10px] leading-4 text-slate-500">
+                  <p className="border-t border-slate-100 px-2.5 py-2 text-xs leading-4 text-slate-500">
                     Normal = tarif matriks untuk pokok &lt;{formatRupiahAman(500_000)} /{" "}
                     {formatRupiahAman(500_000)}–&lt;{formatRupiahAman(1_000_000)} / ≥
                     {formatRupiahAman(1_000_000)}. Hemat dihitung dari tier yang paling

@@ -100,7 +100,7 @@ function KartuPembayaran({ row }: { row: Baris }) {
         <div className="text-right">
           <p className="text-xs text-muted-foreground">Diklaim</p>
           <p className="text-lg font-semibold tabular-nums">{formatRupiah(row.jumlah)}</p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {row.metodePembayaran === "transfer" ? "Transfer bank" : "QRIS"} · ref{" "}
             {row.referensiTransfer}
           </p>
@@ -267,7 +267,7 @@ function KartuPembayaran({ row }: { row: Baris }) {
             <X className="size-4" aria-hidden /> Tolak bukti
           </Button>
         )}
-        <span className="text-[11px] leading-5 text-muted-foreground">
+        <span className="text-xs leading-5 text-muted-foreground">
           {row.paymentType === "pelunasan_total"
             ? "Jurnal memakai event LOAN_REPAYMENT."
             : "Jurnal memakai event INTEREST_ONLY_PAYMENT atau PARTIAL_PRINCIPAL_PAYMENT."}

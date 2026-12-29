@@ -88,7 +88,7 @@ function TombolBatalkan({ loanId }: { loanId: Id<"loans"> }) {
 function RincianJudul({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1 border-t border-slate-200 bg-slate-50 px-4 pt-3 pb-1">
-      <dt className="w-full text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600">
+      <dt className="w-full text-xs font-semibold uppercase tracking-[0.12em] text-slate-600">
         {children}
       </dt>
     </div>

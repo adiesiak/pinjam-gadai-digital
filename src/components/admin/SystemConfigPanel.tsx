@@ -63,7 +63,7 @@ const KUNCI_TARIF_BULANAN = [
 function DividerLabel({ children }: { children: ReactNode }) {
   return (
     <div className="border-t border-slate-100 pt-4">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
         {children}
       </p>
     </div>
@@ -127,7 +127,7 @@ function SuffixInput({
           {suffix}
         </span>
       </div>
-      {withHint && hint && <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{hint}</p>}
+      {withHint && hint && <p className="mt-1 text-xs leading-4 text-muted-foreground">{hint}</p>}
     </div>
   );
 }
@@ -175,7 +175,7 @@ function RpInput({
           placeholder={min ? formatRupiah(min) : ""}
         />
       </div>
-      {hint && <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{hint}</p>}
+      {hint && <p className="mt-1 text-xs leading-4 text-muted-foreground">{hint}</p>}
     </div>
   );
 }
@@ -568,7 +568,7 @@ export function SystemConfigPanel() {
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                   Tarif pinjaman bulanan & kredit barang
                 </p>
-                <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">
                   Dipakai untuk pengajuan BARU tenor 1/3/6/9/12 bulan. Pinjaman dan
                   kredit yang sudah terbit memakai tarif yang dibekukan saat
                   pengajuan, jadi tidak ikut berubah.
@@ -672,7 +672,7 @@ export function SystemConfigPanel() {
                     <p className="text-xs font-semibold text-amber-950">
                       Tarif bawaan lama terdeteksi
                     </p>
-                    <p className="mt-1 text-[11px] leading-5 text-amber-950">
+                    <p className="mt-1 text-xs leading-5 text-amber-950">
                       Tenor 3 bulan masih tersimpan di 20%/bulan. Bawaan yang
                       berlaku sekarang 8%/bulan (total 24%). Muat bawaan baru,
                       lalu simpan agar pengajuan berikutnya memakai angka yang
@@ -692,7 +692,7 @@ export function SystemConfigPanel() {
                 )}
 
                 {pratinjauBulanan !== null && (
-                  <dl className="mt-3 grid gap-x-4 gap-y-1 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[11px] sm:grid-cols-2">
+                  <dl className="mt-3 grid gap-x-4 gap-y-1 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs sm:grid-cols-2">
                     <div className="flex justify-between gap-3">
                       <dt className="text-muted-foreground">
                         Potongan di muka (Rp1.000.000)
@@ -737,7 +737,7 @@ export function SystemConfigPanel() {
                       placeholder="mis. penyesuaian harga per 1 November 2026"
                       className="mt-1.5 bg-white"
                     />
-                    <p className="mt-1 text-[11px] leading-5 text-amber-900">
+                    <p className="mt-1 text-xs leading-5 text-amber-900">
                       Tersimpan di riwayat versi. Kontrak yang sudah terbit
                       tetap memakai tarif lamanya.
                     </p>
@@ -789,7 +789,7 @@ export function SystemConfigPanel() {
                   </div>
                 </div>
                 <div
-                  className={`mt-3 rounded-lg border px-3 py-2 text-[11px] leading-5 ${
+                  className={`mt-3 rounded-lg border px-3 py-2 text-xs leading-5 ${
                     qrisTersimpan
                       ? "border-success-border bg-success-soft text-success-foreground"
                       : "border-amber-200 bg-amber-50/70 text-amber-950"
@@ -875,7 +875,7 @@ export function SystemConfigPanel() {
                     </Button>
                   )}
                 </div>
-                <p className="mt-2 text-[11px] text-muted-foreground">
+                <p className="mt-2 text-xs text-muted-foreground">
                   Instruksi hanya untuk pengiriman bukti. Pencocokan manual yang disetujui admin mengkreditkan saldo pendana dan menulis jurnal; bukti saja tidak mengubah saldo.
                 </p>
               </div>
@@ -884,7 +884,7 @@ export function SystemConfigPanel() {
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                   Setoran penyedia dana
                 </p>
-                <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">
                   Saat aktif, pendana dapat mengajukan setoran dari ruang pendana.
                   Setoran masuk antrean; saldo dikreditkan setelah admin mencocokkan
                   mutasi. Jalur otomatis tetap dimatikan sampai penyedia pembayaran
@@ -910,7 +910,7 @@ export function SystemConfigPanel() {
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                   Identitas surat resmi
                 </p>
-                <p className="mt-1 text-[11px] leading-4 text-muted-foreground">
+                <p className="mt-1 text-xs leading-4 text-muted-foreground">
                   Dipakai pada surat somasi dan dokumen resmi lain. Kolom yang dikosongkan tidak dicetak.
                 </p>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -972,25 +972,25 @@ export function SystemConfigPanel() {
 
               <dl className="mt-3 grid grid-cols-2 gap-3">
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                  <dt className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                  <dt className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
                     Potongan Admin (lama)
                   </dt>
                   <dd className="mt-1 text-lg font-semibold tabular-nums text-navy">{form.persenAdmin}%</dd>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                  <dt className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                  <dt className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
                     Porsi Platform (tetap)
                   </dt>
                   <dd className="mt-1 text-lg font-semibold tabular-nums text-navy">21,67%</dd>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                  <dt className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                  <dt className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
                     Bunga Flat
                   </dt>
                   <dd className="mt-1 text-lg font-semibold tabular-nums text-navy">{form.persenBunga}%</dd>
                 </div>
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
-                  <dt className="text-[11px] font-medium uppercase tracking-[0.14em] text-emerald-800">
+                  <dt className="text-xs font-medium uppercase tracking-[0.14em] text-emerald-800">
                     Biaya Admin Pinjaman
                   </dt>
                   <dd className="mt-1 text-lg font-semibold tabular-nums text-emerald-900">
@@ -998,7 +998,7 @@ export function SystemConfigPanel() {
                   </dd>
                 </div>
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
-                  <dt className="text-[11px] font-medium uppercase tracking-[0.14em] text-emerald-800">
+                  <dt className="text-xs font-medium uppercase tracking-[0.14em] text-emerald-800">
                     Asuransi
                   </dt>
                   <dd className="mt-1 text-lg font-semibold tabular-nums text-emerald-900">
@@ -1006,7 +1006,7 @@ export function SystemConfigPanel() {
                   </dd>
                 </div>
                 <div className="col-span-2 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
-                  <dt className="text-[11px] font-medium uppercase tracking-[0.14em] text-emerald-800">
+                  <dt className="text-xs font-medium uppercase tracking-[0.14em] text-emerald-800">
                     Biaya Ekspres per Tier
                   </dt>
                   <dd className="mt-1 text-sm font-semibold tabular-nums text-emerald-900">
@@ -1015,7 +1015,7 @@ export function SystemConfigPanel() {
                   </dd>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                  <dt className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                  <dt className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
                     Denda Keterlambatan
                   </dt>
                   <dd className="mt-1 text-lg font-semibold tabular-nums text-navy">
@@ -1023,13 +1023,13 @@ export function SystemConfigPanel() {
                   </dd>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                  <dt className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                  <dt className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
                     Maks LTV Gadai
                   </dt>
                   <dd className="mt-1 text-lg font-semibold tabular-nums text-navy">{form.maxLtvPersen}%</dd>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                  <dt className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                  <dt className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
                     Plafon Default
                   </dt>
                   <dd className="mt-1 text-lg font-semibold tabular-nums text-navy">
@@ -1037,7 +1037,7 @@ export function SystemConfigPanel() {
                   </dd>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                  <dt className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                  <dt className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
                     Biaya Integrasi Lama
                   </dt>
                   <dd className="mt-1 text-lg font-semibold tabular-nums text-navy">
@@ -1281,7 +1281,7 @@ export function SystemConfigPanel() {
               </p>
               <dl className="mt-3 grid grid-cols-2 gap-3">
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                  <dt className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                  <dt className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
                     Sesi Timeout
                   </dt>
                   <dd className="mt-1 text-lg font-semibold tabular-nums text-navy">
@@ -1289,7 +1289,7 @@ export function SystemConfigPanel() {
                   </dd>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                  <dt className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                  <dt className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
                     Mode Perawatan
                   </dt>
                   <dd className="mt-1 text-lg font-semibold tabular-nums text-navy">
@@ -1297,7 +1297,7 @@ export function SystemConfigPanel() {
                   </dd>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                  <dt className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                  <dt className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
                     Gerbang Lokasi
                   </dt>
                   <dd className="mt-1 text-lg font-semibold tabular-nums text-navy">
@@ -1305,7 +1305,7 @@ export function SystemConfigPanel() {
                   </dd>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                  <dt className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                  <dt className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
                     Lokasi Latar
                   </dt>
                   <dd className="mt-1 text-lg font-semibold tabular-nums text-navy">

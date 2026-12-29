@@ -105,7 +105,7 @@ export function DataDiriSection() {
 
       <div className="mt-3 flex items-start gap-2 rounded-xl border border-sky-100 bg-sky-50/70 px-3 py-2">
         <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-sky-700" aria-hidden />
-        <p className="text-[11px] leading-4 text-sky-900">
+        <p className="text-xs leading-4 text-sky-900">
           Data diri hanya dipakai untuk pengajuan pinjaman/gadai Anda. Foto KTP ditampilkan
           ter-watermark saat ditinjau tim PINDAI.
         </p>

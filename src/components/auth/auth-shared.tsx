@@ -163,7 +163,7 @@ export function KepalaMerekAuth() {
           <span className="text-base font-semibold tracking-[0.22em] text-slate-900">
             PINDAI
           </span>
-          <span className="text-[11px] tracking-wide text-slate-500">
+          <span className="text-xs tracking-wide text-slate-500">
             Pinjam &amp; Gadai Digital
           </span>
         </span>
@@ -173,7 +173,7 @@ export function KepalaMerekAuth() {
         {LENCANA_FITUR.map(({ label, ikon: Ikon }) => (
           <li
             key={label}
-            className="flex flex-col items-center gap-1 px-2 py-2.5 text-[11px] font-medium text-slate-600"
+            className="flex flex-col items-center gap-1 px-2 py-2.5 text-xs font-medium text-slate-600"
           >
             <Ikon className="size-4 text-emerald-700" aria-hidden="true" />
             {label}
@@ -368,7 +368,7 @@ export function MeterKekuatanSandi({ sandi }: { sandi: string }) {
         >
           Kekuatan: {nilai.label}
         </span>
-        <span className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600">
+        <span className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
           <SyaratSandi terpenuhi={nilai.panjangCukup} label="8+ Karakter" />
           <span aria-hidden="true" className="text-slate-300">
             •
@@ -850,7 +850,7 @@ export function TombolGoogle({
 /** Indikator keamanan di dasar kartu: enkripsi + jejak audit. */
 export function LencanaKeamanan() {
   return (
-    <p className="mt-6 flex items-center justify-center gap-2 border-t border-slate-200/80 pt-4 text-center text-[11px] leading-5 text-slate-500">
+    <p className="mt-6 flex items-center justify-center gap-2 border-t border-slate-200/80 pt-4 text-center text-xs leading-5 text-slate-500">
       <LockKeyhole
         className="size-3.5 shrink-0 text-emerald-700"
         aria-hidden="true"

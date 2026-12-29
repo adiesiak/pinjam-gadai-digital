@@ -75,7 +75,7 @@ export function EfektivitasPromoBunga({ className }: { className?: string }) {
       </div>
 
       <div className="mt-3 flex flex-wrap items-end gap-2">
-        <label className="text-[11px] font-medium text-slate-600">
+        <label className="text-xs font-medium text-slate-600">
           Pengajuan dari
           <Input
             type="date"
@@ -85,7 +85,7 @@ export function EfektivitasPromoBunga({ className }: { className?: string }) {
             onChange={(e) => setDari(e.target.value)}
           />
         </label>
-        <label className="text-[11px] font-medium text-slate-600">
+        <label className="text-xs font-medium text-slate-600">
           sampai
           <Input
             type="date"
@@ -194,7 +194,7 @@ export function EfektivitasPromoBunga({ className }: { className?: string }) {
             <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="text-xs font-semibold text-slate-800">Tren mingguan</p>
-                <p className="text-[10px] text-slate-500">
+                <p className="text-xs text-slate-500">
                   Batang = subsidi promo · angka di atas = jumlah pinjaman · minggu mulai
                   Senin (WIB)
                 </p>
@@ -220,7 +220,7 @@ export function EfektivitasPromoBunga({ className }: { className?: string }) {
               nilai={formatRupiahAman(data.total.subsidiGabungan)}
             />
           </dl>
-          <p className="mt-2 text-[11px] leading-4 text-slate-500">
+          <p className="mt-2 text-xs leading-4 text-slate-500">
             Subsidi voucher dihitung terpisah karena ia tidak dibatasi pagu kampanye. Yang
             perlu dijaga justru jumlah keduanya: promo dan voucher sama-sama mengurangi
             pendapatan platform, walau hanya promo yang berhenti sendiri saat pagunya habis.
@@ -228,7 +228,7 @@ export function EfektivitasPromoBunga({ className }: { className?: string }) {
 
           <div className="mt-3 overflow-x-auto rounded-xl border border-slate-200">
             <table className="w-full min-w-[34rem] text-xs">
-              <thead className="bg-slate-50 text-left text-[10px] uppercase tracking-wide text-slate-500">
+              <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-3 py-2 font-semibold">Promo</th>
                   <th className="px-3 py-2 text-right font-semibold">Pinjaman</th>
@@ -243,13 +243,13 @@ export function EfektivitasPromoBunga({ className }: { className?: string }) {
                     <td className="px-3 py-2.5">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span
-                          className={`rounded-full border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide ${KELAS_STATUS_PROMO_BUNGA[baris.status]}`}
+                          className={`rounded-full border px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide ${KELAS_STATUS_PROMO_BUNGA[baris.status]}`}
                         >
                           {LABEL_STATUS_PROMO_BUNGA[baris.status]}
                         </span>
                         <span className="font-medium text-slate-800">{baris.nama}</span>
                       </div>
-                      <p className="mt-0.5 text-[11px] text-slate-500">
+                      <p className="mt-0.5 text-xs text-slate-500">
                         {baris.jenis === "bebas_admin"
                           ? "Bebas biaya admin"
                           : baris.jenis === "potongan_bunga"
@@ -259,7 +259,7 @@ export function EfektivitasPromoBunga({ className }: { className?: string }) {
                         {formatPeriodePromo(baris.mulai, baris.selesai)}
                       </p>
                       {baris.perkiraan && (
-                        <p className="mt-0.5 inline-flex items-center gap-1 text-[10px] text-amber-800">
+                        <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-amber-800">
                           <Info className="size-3" aria-hidden="true" />
                           sebagian pinjaman lama: subsidi memakai tarif promo saat ini
                         </p>
@@ -297,7 +297,7 @@ export function EfektivitasPromoBunga({ className }: { className?: string }) {
                               }}
                             />
                           </div>
-                          <p className="mt-0.5 text-[10px] font-normal text-slate-500">
+                          <p className="mt-0.5 text-xs font-normal text-slate-500">
                             {Math.round((baris.subsidi / baris.paguSubsidi) * 100)}% dari{" "}
                             {formatRupiahAman(baris.paguSubsidi)}
                           </p>
@@ -316,7 +316,7 @@ export function EfektivitasPromoBunga({ className }: { className?: string }) {
           </div>
 
           {data.dibatasi && (
-            <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-[11px] leading-4 text-amber-900">
+            <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-4 text-amber-900">
               Salah satu promo sudah dipakai lebih dari 500 pinjaman. Angka di tabel
               dihitung dari 500 pinjaman terbaru promo itu, jadi subsidi sebenarnya bisa
               lebih besar.
@@ -444,7 +444,7 @@ function AngkaRingkas({
 }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
-      <dt className="text-[10px] font-medium uppercase tracking-wide text-slate-500">
+      <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
         {label}
       </dt>
       <dd

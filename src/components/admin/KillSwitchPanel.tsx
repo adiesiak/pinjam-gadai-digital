@@ -124,7 +124,7 @@ export function DialogBekukan({
               aria-invalid={alasan !== "" && !alasanSah}
               rows={3}
             />
-            <p className="text-[11px] leading-5 text-muted-foreground">
+            <p className="text-xs leading-5 text-muted-foreground">
               Pengaman berlapis ini mencegah kill switch aktif karena salah klik. Alasan ini tidak
               ikut terkirim ke server — mutasi <code>system.setKillSwitch</code> hanya menerima
               status aktif/nonaktif — jadi catat juga di tiket atau kanal tim bila perlu ditelusuri.
@@ -200,7 +200,7 @@ export function KillSwitchPanel() {
             </p>
           </div>
           <span
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${
               aktif
                 ? "border-red-200 bg-red-100 text-red-800"
                 : "border-success-border bg-success-soft text-success-foreground"

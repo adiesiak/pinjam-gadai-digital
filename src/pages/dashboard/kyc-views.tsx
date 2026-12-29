@@ -469,7 +469,7 @@ export function KycStepperTigaTahap({
               >
                 <span
                   className={cn(
-                    "flex size-7 shrink-0 items-center justify-center rounded-lg text-[11px] font-semibold",
+                    "flex size-7 shrink-0 items-center justify-center rounded-lg text-xs font-semibold",
                     ringkas === "lengkap"
                       ? "bg-emerald-800 text-white"
                       : iniAktif
@@ -490,7 +490,7 @@ export function KycStepperTigaTahap({
                   {/* Tanpa hitungan langkah: penghitung "Tahap X dari 3" di atas
                       dan kartu sisa wajib sudah menyebut kemajuannya, dan angka
                       ketiga (mis. "1/3 langkah") membuat nasabah menghitung sendiri. */}
-                  <span className="mt-0.5 block text-[10px] leading-4 text-muted-foreground">
+                  <span className="mt-0.5 block text-xs leading-4 text-muted-foreground">
                     {ringkas === "lengkap"
                       ? "Selesai"
                       : ringkas === "perlu-diperbaiki"
@@ -500,7 +500,7 @@ export function KycStepperTigaTahap({
                           : "Belum diisi"}
                   </span>
                   {iniAktif && (
-                    <span className="mt-1 block text-[10px] leading-4 text-emerald-900">
+                    <span className="mt-1 block text-xs leading-4 text-emerald-900">
                       {stage.ringkas}
                     </span>
                   )}
@@ -524,7 +524,7 @@ export function KycStepperTigaTahap({
  */
 function PenandaOpsional() {
   return (
-    <span className="rounded-full bg-muted px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-muted-foreground">
+    <span className="rounded-full bg-muted px-1.5 py-0.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
       Opsional
     </span>
   );
@@ -551,7 +551,7 @@ function JudulLangkah({ id, status }: { id: IdTahapKyc; status: StatusTahapKyc }
       {!langkah.wajib && <PenandaOpsional />}
       <span
         className={cn(
-          "rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
+          "rounded-full px-2 py-0.5 text-xs font-semibold uppercase tracking-wide",
           status === "lengkap"
             ? "bg-emerald-100 text-emerald-700"
             : status === "perlu-diperbaiki"
@@ -591,7 +591,7 @@ export function KycMenuSidebar({
     <section aria-label="Tahap verifikasi KYC" className="hidden lg:block">
       {/* Gaya label disamakan dengan judul grup menu di sidebar ("Admin",
           "Menu layanan") supaya kolom ini terbaca sebagai satu sistem menu. */}
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-600">
+      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-600">
         Tahap verifikasi
       </p>
       <div className="mt-2.5">
@@ -640,7 +640,7 @@ export function KycBilahTahapLekat({
     <div className="sticky top-14 z-20 -mx-3 border-b border-border bg-slate-50/95 px-3 py-2 backdrop-blur-sm sm:-mx-4 sm:px-4 lg:hidden">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-semibold text-foreground">Tahap {tahap.nomor} dari 3</p>
-        <p className="min-w-0 truncate text-[11px] text-muted-foreground">{stage.judul}</p>
+        <p className="min-w-0 truncate text-xs text-muted-foreground">{stage.judul}</p>
       </div>
       <Progress
         value={tahap.persen}
@@ -751,7 +751,7 @@ export function KycStatusHeader({
               return (
                 <li key={item}>
                   {tujuan === null ? (
-                    <span className="inline-flex rounded-full border border-border bg-muted/60 px-2.5 py-1 text-[11px] leading-4 text-muted-foreground">
+                    <span className="inline-flex rounded-full border border-border bg-muted/60 px-2.5 py-1 text-xs leading-4 text-muted-foreground">
                       {item}
                     </span>
                   ) : (
@@ -797,7 +797,7 @@ export function KycStatusStrip({ status, onBuka }: { status: StatusKyc; onBuka: 
       <span className="min-w-0 flex-1 text-xs leading-5 text-foreground">
         {ringkasStatusKyc(status)}
       </span>
-      <span className="text-[11px] font-medium text-primary">
+      <span className="text-xs font-medium text-primary">
         {perluTindakan ? "Lanjutkan verifikasi →" : "Lihat Verifikasi KYC →"}
       </span>
     </button>
@@ -910,7 +910,7 @@ export function KycBarisAksi({
         </Button>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] leading-4 text-muted-foreground">
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-4 text-muted-foreground">
         <span className="flex items-center gap-1.5" role="status" aria-live="polite">
           {menyimpan ? (
             <>
@@ -999,11 +999,11 @@ export function KycRiwayatList({ riwayat }: { riwayat: RiwayatKycTampil[] }) {
                 <ArrowRight className="inline size-3" aria-hidden />{" "}
                 {LABEL_STATUS_KYC[item.ke as StatusKyc]}
               </p>
-              <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">
+              <p className="mt-0.5 text-xs leading-4 text-muted-foreground">
                 {kalimatAlasan(item.alasan)} · oleh {labelAktorKyc(item.aktor)} · {waktu(item.waktu)}
               </p>
               {item.catatan !== null && (
-                <p className="mt-1 rounded-lg bg-muted px-2 py-1 text-[11px] leading-4 text-foreground">
+                <p className="mt-1 rounded-lg bg-muted px-2 py-1 text-xs leading-4 text-foreground">
                   “{item.catatan}”
                 </p>
               )}
@@ -1100,21 +1100,21 @@ export function KycPetunjukFoto({ tahapId }: { tahapId: IdTahapKyc }) {
           <ul className="space-y-2">
             {petunjuk.map((poin, urutan) => (
               <li key={poin.judul} className="flex gap-2">
-                <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[9px] font-semibold text-primary">
+                <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
                   {urutan + 1}
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-[11px] font-semibold text-foreground">
+                  <span className="block text-xs font-semibold text-foreground">
                     {poin.judul}
                   </span>
-                  <span className="mt-0.5 block text-[11px] leading-4 text-muted-foreground">
+                  <span className="mt-0.5 block text-xs leading-4 text-muted-foreground">
                     {poin.isi}
                   </span>
                 </span>
               </li>
             ))}
           </ul>
-          <p className="mt-2 border-t border-border pt-2 text-[10px] leading-4 text-muted-foreground">
+          <p className="mt-2 border-t border-border pt-2 text-xs leading-4 text-muted-foreground">
             Aplikasi hanya memeriksa format (JPG/PNG/WEBP), ukuran, dan keterbacaan berkas. Keaslian
             KTP tidak ditentukan dari format atau kualitas gambar, penilaian akhir tetap pada
             petugas.
@@ -1272,7 +1272,7 @@ export function KartuTandaTanganKyc({
           </p>
         </div>
         {gambar !== null && (
-          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
+          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800">
             <BadgeCheck className="size-3.5" aria-hidden /> Tersimpan
           </span>
         )}
@@ -1285,7 +1285,7 @@ export function KartuTandaTanganKyc({
             alt="Gambar tanda tangan yang tersimpan di KYC"
             className="h-24 w-full max-w-sm rounded-lg border border-border bg-white object-contain p-2"
           />
-          <p className="text-[11px] leading-5 text-muted-foreground">
+          <p className="text-xs leading-5 text-muted-foreground">
             Tercatat {pada !== null ? waktu(pada) : "baru saja"}. Pengajuan berikutnya memakai
             gambar ini tanpa menandatangani ulang.
           </p>
@@ -2190,7 +2190,7 @@ export function KycSection({
               <Play className="size-4" /> Mulai KYC
             </Button>
             {galat !== null && (
-              <p role="alert" className="text-[11px] leading-4 text-destructive">
+              <p role="alert" className="text-xs leading-4 text-destructive">
                 {galat}
               </p>
             )}
@@ -2340,7 +2340,7 @@ export function KycSection({
             </div>
             <span
               className={cn(
-                "rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
+                "rounded-full px-2 py-0.5 text-xs font-semibold uppercase tracking-wide",
                 ringkasStage === "lengkap"
                   ? "bg-emerald-100 text-emerald-700"
                   : ringkasStage === "perlu-diperbaiki"
@@ -2353,7 +2353,7 @@ export function KycSection({
           </div>
 
           {terkunci && langkahStage.length > 1 && (
-            <p className="mt-3 flex items-start gap-2 rounded-xl border border-border bg-muted/50 px-3 py-2 text-[11px] leading-4 text-muted-foreground">
+            <p className="mt-3 flex items-start gap-2 rounded-xl border border-border bg-muted/50 px-3 py-2 text-xs leading-4 text-muted-foreground">
               <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden />
               Langkah lain di tahap ini terbuka setelah persetujuan pemrosesan data tercatat di
               server.
@@ -2377,7 +2377,7 @@ export function KycSection({
                   {POIN_PERSETUJUAN_KYC.slice(0, 3).map((poin, urutan) => (
                     <li key={poin.judul} className="flex gap-2.5">
                       <span
-                        className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-[10px] font-semibold text-emerald-900"
+                        className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-semibold text-emerald-900"
                         aria-hidden
                       >
                         {urutan + 1}
@@ -2386,7 +2386,7 @@ export function KycSection({
                         <span className="block text-xs font-semibold text-foreground">
                           {poin.judul}
                         </span>
-                        <span className="mt-0.5 block text-[11px] leading-4 text-muted-foreground">
+                        <span className="mt-0.5 block text-xs leading-4 text-muted-foreground">
                           {poin.isi}
                         </span>
                       </span>
@@ -2394,7 +2394,7 @@ export function KycSection({
                   ))}
                 </ol>
 
-                <p className="rounded-xl border border-border bg-muted/40 p-3 text-[11px] leading-4 text-muted-foreground">
+                <p className="rounded-xl border border-border bg-muted/40 p-3 text-xs leading-4 text-muted-foreground">
                   Saat Anda mengirim pengajuan, lokasi perangkat dicatat sekali untuk memastikan
                   pengajuan dibuat dari tempat yang wajar. Tidak ada pelacakan yang berjalan terus.
                 </p>
@@ -2413,7 +2413,7 @@ export function KycSection({
                         {POIN_PERSETUJUAN_KYC.slice(3).map((poin) => (
                           <li key={poin.judul}>
                             <p className="text-xs font-semibold text-foreground">{poin.judul}</p>
-                            <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">
+                            <p className="mt-0.5 text-xs leading-4 text-muted-foreground">
                               {poin.isi}
                             </p>
                           </li>
@@ -2424,7 +2424,7 @@ export function KycSection({
                 </Accordion>
 
                 {data.persetujuanAktif ? (
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] leading-5 text-emerald-900">
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs leading-5 text-emerald-900">
                     <p className="flex items-center gap-1.5 font-semibold">
                       <CheckCircle2 className="size-3.5 shrink-0" aria-hidden /> Persetujuan tercatat
                       di server
@@ -2458,7 +2458,7 @@ export function KycSection({
                       Setujui & isi data
                     </Button>
                     {!centangSetuju && (
-                      <p className="text-[11px] leading-4 text-muted-foreground">
+                      <p className="text-xs leading-4 text-muted-foreground">
                         Isian di layar ini terbuka setelah Anda menyetujui pemrosesan data.
                       </p>
                     )}
@@ -2625,7 +2625,7 @@ export function KycSection({
                   />
                 )}
                 {berkas[slotDokumen] === null && data.url[slotDokumen] !== null && (
-                  <p className="text-[11px] leading-4 text-amber-700">
+                  <p className="text-xs leading-4 text-amber-700">
                     Berkas lama akan diganti setelah Anda menyimpan.
                   </p>
                 )}
@@ -2639,7 +2639,7 @@ export function KycSection({
                     petunjuk di atas" tetap menunjuk ke tempat yang benar. */}
                 <KycPetunjukFoto tahapId={slotDokumen} />
                 {statusPerTahap[slotDokumen] === "perlu-diperbaiki" && (
-                  <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-4 text-amber-900">
+                  <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-4 text-amber-900">
                     Petugas meminta berkas ini diganti. Unggah foto baru sesuai petunjuk di atas, lalu
                     simpan.
                   </p>
@@ -2701,18 +2701,18 @@ export function KycSection({
                         : "Nomor WhatsApp belum diverifikasi"}
                     </p>
                   </div>
-                  <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
                     {keteranganNomorWa(data.nomorWhatsAppTerbukti)}
                   </p>
                   {data.nomorWhatsAppTerverifikasi !== null && (
-                    <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
                       Dibuktikan {waktu(data.nomorWhatsAppTerverifikasi.pada)} untuk nomor{" "}
                       {maskWhatsApp(data.nomorWhatsAppTerverifikasi.nomor)}.
                     </p>
                   )}
                   {normalisasiNomorWa(isian.nomorWhatsApp) !==
                   normalisasiNomorWa(data.isian.nomorWhatsApp) ? (
-                    <p className="mt-2 text-[11px] leading-5 text-amber-700">
+                    <p className="mt-2 text-xs leading-5 text-amber-700">
                       Simpan dulu nomor di atas, lalu kirim kode verifikasi, kode hanya berlaku untuk
                       nomor yang tersimpan.
                     </p>
@@ -2757,7 +2757,7 @@ export function KycSection({
                 </div>
 
                 {otpResumeStatus !== null && (
-                  <p className="text-[11px] leading-4 text-amber-700" role="status">
+                  <p className="text-xs leading-4 text-amber-700" role="status">
                     {otpResumeStatus}
                   </p>
                 )}
@@ -2827,7 +2827,7 @@ export function KycSection({
               >
               <JudulLangkah id="darurat" status={statusPerTahap.darurat} />
               <FieldGroup className="mt-3">
-                <p className="text-[11px] leading-4 text-muted-foreground">
+                <p className="text-xs leading-4 text-muted-foreground">
                   Boleh dikosongkan seluruhnya. Kolom yang dibiarkan kosong tidak menahan pengajuan;
                   yang ditolak hanya kolom yang diisi dengan nilai berbentuk salah.
                 </p>
@@ -3091,10 +3091,10 @@ export function KycSection({
                 {/* Dokumen aktivasi Pinjaman Konvensional — diunggah SEKALI di KYC.
                     Opsional di KYC; wajib saat mengajukan Pinjaman Konvensional. */}
                 <div className="space-y-3 rounded-xl border border-border bg-muted/30 p-3">
-                  <p className="text-[11px] font-semibold text-foreground">
+                  <p className="text-xs font-semibold text-foreground">
                     Dokumen aktivasi Pinjaman Konvensional (opsional)
                   </p>
-                  <p className="text-[11px] leading-4 text-muted-foreground">
+                  <p className="text-xs leading-4 text-muted-foreground">
                     Lengkapi bila Anda ingin mengajukan Pinjaman Konvensional. Petugas
                     memeriksanya saat mengaktifkan keanggotaan — tidak perlu unggah ulang
                     di formulir pinjaman.
@@ -3141,7 +3141,7 @@ export function KycSection({
                       disabled={busy}
                       className="mt-0.5"
                     />
-                    <label htmlFor="atm-dititipkan-kyc" className="text-[11px] leading-4">
+                    <label htmlFor="atm-dititipkan-kyc" className="text-xs leading-4">
                       Kartu ATM fisik sudah dititipkan ke petugas (PIN tidak diminta).
                     </label>
                   </div>
@@ -3155,10 +3155,10 @@ export function KycSection({
                 </div>
 
                 <div className="rounded-xl border border-border bg-muted/40 p-3">
-                  <p className="flex items-center gap-1.5 text-[11px] font-semibold text-foreground">
+                  <p className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                     <CircleDashed className="size-3.5" aria-hidden /> Ringkasan data Anda
                   </p>
-                  <dl className="mt-2 space-y-1 text-[11px] leading-4 text-muted-foreground">
+                  <dl className="mt-2 space-y-1 text-xs leading-4 text-muted-foreground">
                     <div className="flex justify-between gap-3">
                       <dt>NIK</dt>
                       <dd className="tabular-nums">{maskNik(isian.nik)}</dd>
@@ -3187,10 +3187,10 @@ export function KycSection({
               sendiri. */}
           {!terkunci && kurangTahap.length > 0 && (
             <div className="mt-4 rounded-xl border border-border bg-muted/40 px-3 py-2">
-              <p className="text-[11px] font-semibold text-foreground">
+              <p className="text-xs font-semibold text-foreground">
                 Yang masih kurang di tahap ini
               </p>
-              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] leading-4 text-muted-foreground">
+              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs leading-4 text-muted-foreground">
                 {kurangTahap.map((pesan) => (
                   <li key={pesan}>{pesan}</li>
                 ))}
@@ -3274,23 +3274,23 @@ export function KycPemeriksaanOtomatis({
   return (
     <div className="rounded-2xl border border-border bg-card p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+        <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
           <ShieldAlert className="size-3.5" aria-hidden /> Pemeriksaan otomatis terakhir
         </p>
-        <span className="text-[11px] text-muted-foreground">{waktu(keputusan.waktu)}</span>
+        <span className="text-xs text-muted-foreground">{waktu(keputusan.waktu)}</span>
       </div>
       <p className="mt-1.5 text-[12px] leading-5 text-foreground">{keputusan.ringkasan}</p>
       {/* Hasil yang TIDAK diterapkan tidak mengubah status apa pun. Tanpa
           kalimat ini, nasabah bisa menyangka statusnya sudah diputuskan mesin. */}
       {!keputusan.diterapkan && (
-        <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">
           Hasil ini <strong>belum mengubah status</strong>, pengajuan tetap menunggu keputusan
           petugas. Perbaiki hal di bawah lalu kirim ulang untuk diperiksa lagi.
         </p>
       )}
       <Accordion type="single" collapsible className="mt-1.5">
         <AccordionItem value="rincian" className="border-b-0">
-          <AccordionTrigger className="min-h-11 gap-2 px-1 py-2 text-[11px] font-medium text-muted-foreground hover:no-underline">
+          <AccordionTrigger className="min-h-11 gap-2 px-1 py-2 text-xs font-medium text-muted-foreground hover:no-underline">
             <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-left">
               Rincian {keputusan.aturan.length} pemeriksaan
               {cacat.length > 0 && (
@@ -3303,7 +3303,7 @@ export function KycPemeriksaanOtomatis({
           </AccordionContent>
         </AccordionItem>
       </Accordion>
-      <p className="mt-2 border-t border-border pt-2 text-[10px] leading-4 text-muted-foreground">
+      <p className="mt-2 border-t border-border pt-2 text-xs leading-4 text-muted-foreground">
         Versi aturan {keputusan.versiAturan} · sumber {keputusan.sumber} · pelaku {keputusan.aktor}.
         Keputusan otomatis tidak membuktikan keaslian KTP dan tidak diverifikasi ke Dukcapil.
       </p>
@@ -3328,7 +3328,7 @@ export function KycDaftarAturanOtomatis({
   return (
     <ul className="space-y-1.5">
       {aturan.map((r) => (
-        <li key={r.id} className="flex flex-col gap-2.5 text-[11px] sm:flex-row sm:items-start">
+        <li key={r.id} className="flex flex-col gap-2.5 text-xs sm:flex-row sm:items-start">
           <span
             className={`mt-0.5 inline-flex shrink-0 items-center rounded-full border px-1.5 py-0.5 font-medium ${
               r.status === "lulus"

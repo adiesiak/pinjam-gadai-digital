@@ -104,7 +104,7 @@ export function LayarWajibPerbarui({ terpasang, versiNama, tautan }: PropsLayarW
     >
       <div className="mx-auto flex min-h-full w-full max-w-lg flex-col justify-center px-5 py-10">
         <div className="rounded-2xl border border-[#c9a86a]/55 bg-white p-6 shadow-[0_20px_45px_-26px_rgba(28,26,21,0.45)]">
-          <span className="inline-flex items-center gap-2 rounded-full bg-[#f6efdd] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6e5523]">
+          <span className="inline-flex items-center gap-2 rounded-full bg-[#f6efdd] px-3 py-1 text-xs font-semibold uppercase tracking-[0.12em] text-[#6e5523]">
             <ShieldAlert className="size-3.5" aria-hidden="true" />
             Versi lama
           </span>
@@ -125,19 +125,19 @@ export function LayarWajibPerbarui({ terpasang, versiNama, tautan }: PropsLayarW
 
           <ol className="mt-4 space-y-2 text-sm leading-6 text-slate-700">
             <li className="flex gap-2">
-              <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-[#efe6cf] text-[11px] font-semibold text-[#6e5523]">
+              <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-[#efe6cf] text-xs font-semibold text-[#6e5523]">
                 1
               </span>
               <span>Ketuk “Unduh pembaruan”. Berkas APK terbuka di peramban.</span>
             </li>
             <li className="flex gap-2">
-              <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-[#efe6cf] text-[11px] font-semibold text-[#6e5523]">
+              <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-[#efe6cf] text-xs font-semibold text-[#6e5523]">
                 2
               </span>
               <span>Izinkan “instal dari sumber ini” saat Android memintanya.</span>
             </li>
             <li className="flex gap-2">
-              <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-[#efe6cf] text-[11px] font-semibold text-[#6e5523]">
+              <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-[#efe6cf] text-xs font-semibold text-[#6e5523]">
                 3
               </span>
               <span>Buka PINDAI lagi setelah pemasangan selesai.</span>
@@ -166,7 +166,7 @@ export function LayarWajibPerbarui({ terpasang, versiNama, tautan }: PropsLayarW
           </div>
 
           {tautan !== null && (
-            <p className="mt-4 break-all text-[11px] leading-5 text-slate-500">
+            <p className="mt-4 break-all text-xs leading-5 text-slate-500">
               Tombol tidak membuka peramban? Salin alamat ini:{" "}
               <span className="font-mono text-slate-600">{tautan}</span>{" "}
               <button

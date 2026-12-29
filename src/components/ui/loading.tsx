@@ -251,7 +251,7 @@ export function BilahTakTentu({
           className="motion-bilah block h-full w-1/3 rounded-full bg-primary"
         />
       </div>
-      <p role="status" aria-live="polite" className="mt-1.5 text-[11px] leading-4 text-muted-foreground">
+      <p role="status" aria-live="polite" className="mt-1.5 text-xs leading-4 text-muted-foreground">
         {label}
       </p>
     </div>
@@ -299,7 +299,7 @@ export function BilahProgres({
       <p
         role="status"
         aria-live="polite"
-        className="mt-1.5 text-[11px] leading-4 tabular-nums text-muted-foreground"
+        className="mt-1.5 text-xs leading-4 tabular-nums text-muted-foreground"
       >
         {label} {nilai}%
       </p>

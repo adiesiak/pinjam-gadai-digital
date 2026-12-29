@@ -158,7 +158,7 @@ export function KreditReviewDialog({
           {/* ── Ringkasan angka: pembiayaan, cicilan, pemohon ─────────────── */}
           <div className="grid gap-3 md:grid-cols-3">
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-2.5">
-              <p className="mb-2 px-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+              <p className="mb-2 px-0.5 text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
                 Pembiayaan
               </p>
               <KotakRingkas label="Harga barang" nilai={formatRupiah(row.hargaBarang)} />
@@ -176,7 +176,7 @@ export function KreditReviewDialog({
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-2.5">
-              <p className="mb-2 px-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+              <p className="mb-2 px-0.5 text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
                 Cicilan
               </p>
               <KotakRingkas
@@ -203,7 +203,7 @@ export function KreditReviewDialog({
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-2.5">
-              <p className="mb-2 px-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+              <p className="mb-2 px-0.5 text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
                 Pemohon
               </p>
               <KotakRingkas label="Nama" nilai={namaHurufBesar(row.namaLengkap)} />
@@ -220,7 +220,7 @@ export function KreditReviewDialog({
 
           {/* ── Rincian pendukung tanpa kalimat panjang ───────────────────── */}
           <section className="rounded-2xl border border-slate-200 bg-white p-4">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
               Rincian pengajuan
             </p>
             <dl className="mt-2 grid gap-x-5 gap-y-2 text-xs sm:grid-cols-2">
@@ -269,10 +269,10 @@ export function KreditReviewDialog({
 
           {/* ── Aksi admin ────────────────────────────────────────────────── */}
           <section className="rounded-2xl border border-slate-200 bg-white p-4">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
               Aksi admin
             </p>
-            <p className="mt-1 text-[11px] leading-4 text-slate-500">
+            <p className="mt-1 text-xs leading-4 text-slate-500">
               Keputusan tersimpan pada ledger internal dan tercatat di Audit Trail.
             </p>
 
@@ -346,7 +346,7 @@ export function KreditReviewDialog({
                 />
                 {row.jadwal.length > 0 && (
                   <div className="mt-3 overflow-hidden rounded-xl border border-slate-200">
-                    <table className="w-full text-left text-[11px]">
+                    <table className="w-full text-left text-xs">
                       <caption className="sr-only">Jadwal cicilan kredit</caption>
                       <thead className="bg-slate-50 text-slate-500">
                         <tr>

@@ -141,7 +141,7 @@ function FormCatat({
       </DialogHeader>
 
       <div>
-        <Label htmlFor="keuntungan-metode" className="text-[11px] text-muted-foreground">
+        <Label htmlFor="keuntungan-metode" className="text-xs text-muted-foreground">
           Metode pengiriman
         </Label>
         <Select value={metode} onValueChange={(v) => setMetode(v as Metode)}>
@@ -159,7 +159,7 @@ function FormCatat({
       </div>
 
       <div>
-        <Label htmlFor="keuntungan-referensi" className="text-[11px] text-muted-foreground">
+        <Label htmlFor="keuntungan-referensi" className="text-xs text-muted-foreground">
           Referensi mutasi (opsional)
         </Label>
         <Input
@@ -174,7 +174,7 @@ function FormCatat({
       </div>
 
       <div>
-        <Label htmlFor="keuntungan-catatan" className="text-[11px] text-muted-foreground">
+        <Label htmlFor="keuntungan-catatan" className="text-xs text-muted-foreground">
           Catatan (opsional)
         </Label>
         <Textarea
@@ -188,7 +188,7 @@ function FormCatat({
       </div>
 
       <div className="rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-3">
-        <p className="text-[11px] leading-4 text-slate-600">
+        <p className="text-xs leading-4 text-slate-600">
           Laporan pelunasan ke pendana tidak dikirim otomatis. Kirim sekarang bila catatan
           keuntungan di atas sudah siap, atau nyalakan pengiriman otomatis di Pengaturan Sistem.
         </p>
@@ -211,7 +211,7 @@ function FormCatat({
           type="button"
           variant="ghost"
           size="sm"
-          className="mt-1 w-full justify-start text-[11px]"
+          className="mt-1 w-full justify-start text-xs"
           disabled={busy || contohBusy}
           onClick={() => void kirimContohKeCs()}
         >
@@ -280,7 +280,7 @@ function FormBatal({
       </DialogHeader>
 
       <div>
-        <Label htmlFor="keuntungan-alasan" className="text-[11px] text-muted-foreground">
+        <Label htmlFor="keuntungan-alasan" className="text-xs text-muted-foreground">
           Alasan pembatalan
         </Label>
         <Textarea

@@ -533,7 +533,7 @@ export function LiveLocationMap() {
               type="button"
               variant="outline"
               size="sm"
-              className="rounded-full border-slate-200 px-3 text-[11px] text-slate-600 hover:bg-slate-100"
+              className="rounded-full border-slate-200 px-3 text-xs text-slate-600 hover:bg-slate-100"
               onClick={() => fitRef.current?.()}
             >
               <Crosshair className="mr-1 size-3.5" /> Pusatkan
@@ -558,7 +558,7 @@ export function LiveLocationMap() {
 
           {/* Floating Map Legend */}
           <div className="absolute right-3 top-3 z-20 rounded-xl border border-border bg-card p-3 text-xs shadow-md">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               Legenda penanda
             </p>
             <ul className="mt-1 space-y-1">
@@ -649,7 +649,7 @@ function FilterChip({
       type="button"
       variant={selected ? "default" : "outline"}
       size="sm"
-      className={`rounded-full px-3 text-[11px] font-medium ${
+      className={`rounded-full px-3 text-xs font-medium ${
         selected ? "bg-primary text-primary-foreground hover:bg-primary/90" : "border-border text-slate-600 hover:bg-slate-100"
       }`}
       onClick={onClick}

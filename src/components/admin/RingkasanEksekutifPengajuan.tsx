@@ -522,14 +522,14 @@ export function PanelTanggalPencairan({
                   </dd>
                 </div>
                 {pinjaman?.tenorBulan === undefined && (
-                  <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">
+                  <p className="mt-0.5 text-xs leading-4 text-muted-foreground">
                     Skema harian: satu angsuran jatuh tempo di akhir tenor.
                   </p>
                 )}
               </>
             )}
             {dampak === null && (
-              <p className="text-[11px] leading-4 text-muted-foreground">
+              <p className="text-xs leading-4 text-muted-foreground">
                 Jumlah angsuran dan jatuh tempo belum dapat dihitung dari data
                 pinjaman ini; server tetap menyusun ulang jadwal saat disimpan.
               </p>
@@ -643,11 +643,11 @@ function JudulKotak({
         <Ikon className="size-4" aria-hidden="true" />
       </span>
       <div className="min-w-0">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
           {judul}
         </p>
         {keterangan !== undefined && (
-          <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">{keterangan}</p>
+          <p className="mt-0.5 text-xs leading-4 text-muted-foreground">{keterangan}</p>
         )}
       </div>
     </div>
@@ -676,7 +676,7 @@ export function BarisRingkas({
   const kelasUkuran = nada === "biasa" ? "text-xs" : "text-base font-bold";
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-      <dt className="min-w-0 text-[11px] leading-4 text-muted-foreground">{label}</dt>
+      <dt className="min-w-0 text-xs leading-4 text-muted-foreground">{label}</dt>
       {/* Nilai boleh turun ke baris sendiri dan dibungkus — nama panjang tidak
           lagi terpotong, sedangkan angka tetap utuh karena hanya pecah di spasi. */}
       <dd
@@ -768,17 +768,17 @@ export function KotakProfilNasabah({
         <BarisRingkas label="Nama lengkap" nilai={nama} nada="penting" />
         <BarisRingkas label="No. WhatsApp" nilai={nomorWhatsApp ?? "Belum dicatat"} />
         <div className="flex items-baseline justify-between gap-3">
-          <dt className="text-[11px] leading-4 text-muted-foreground">Status KYC</dt>
+          <dt className="text-xs leading-4 text-muted-foreground">Status KYC</dt>
           <dd className="shrink-0">
             {statusKyc === undefined ? (
               <span className="text-xs text-muted-foreground">Memuat…</span>
             ) : statusKyc === null ? (
-              <span className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
+              <span className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
                 Belum ada KYC
               </span>
             ) : (
               <span
-                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${NADA_STATUS_KYC[statusKyc]}`}
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${NADA_STATUS_KYC[statusKyc]}`}
               >
                 {statusKyc === "VERIFIED" && <BadgeCheck className="size-3" aria-hidden="true" />}
                 {LABEL_STATUS_KYC[statusKyc]}
@@ -787,7 +787,7 @@ export function KotakProfilNasabah({
           </dd>
         </div>
         <div className="flex items-baseline justify-between gap-3">
-          <dt className="text-[11px] leading-4 text-muted-foreground">Skor integritas</dt>
+          <dt className="text-xs leading-4 text-muted-foreground">Skor integritas</dt>
           <dd className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
             {skor === null ? (
               <span className="text-xs text-muted-foreground">Memuat…</span>
@@ -802,7 +802,7 @@ export function KotakProfilNasabah({
                   />
                 )}
                 {!skorDinilai && (
-                  <span className="text-[10px] leading-4 text-muted-foreground">
+                  <span className="text-xs leading-4 text-muted-foreground">
                     belum ada riwayat, skor netral
                   </span>
                 )}
@@ -820,14 +820,14 @@ export function KotakProfilNasabah({
         variant="outline"
         disabled={!lampiranSiap}
         onClick={onLihatLampiran}
-        className="h-auto min-h-8 w-fit max-w-full gap-1.5 whitespace-normal rounded-lg px-2.5 py-1.5 text-left text-[11px]"
+        className="h-auto min-h-8 w-fit max-w-full gap-1.5 whitespace-normal rounded-lg px-2.5 py-1.5 text-left text-xs"
       >
         <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
         Lihat Lampiran Foto KTP/Selfie
         {lampiranSiap && jumlahLampiran > 0 ? ` (${jumlahLampiran})` : ""}
       </Button>
       {!lampiranSiap && (
-        <p className="text-[10px] leading-4 text-muted-foreground">
+        <p className="text-xs leading-4 text-muted-foreground">
           Lampiran dapat dibuka setelah data KYC selesai dimuat.
         </p>
       )}
@@ -937,15 +937,15 @@ export function KotakAksiAdmin({
         </Button>
       </div>
       {sudahLunas && (
-        <p className="text-[11px] leading-4 text-muted-foreground">
+        <p className="text-xs leading-4 text-muted-foreground">
           Pinjaman sudah lunas — tidak ada tindakan yang tersedia.
         </p>
       )}
       {!sudahLunas && setujuTerkunci !== undefined && (
-        <p className="text-[11px] leading-4 text-muted-foreground">{setujuTerkunci}</p>
+        <p className="text-xs leading-4 text-muted-foreground">{setujuTerkunci}</p>
       )}
       {!sudahLunas && bolehSetujui && waTerkunci !== undefined && (
-        <p className="text-[11px] leading-4 text-muted-foreground">{waTerkunci}</p>
+        <p className="text-xs leading-4 text-muted-foreground">{waTerkunci}</p>
       )}
     </section>
   );

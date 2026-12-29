@@ -119,7 +119,7 @@ function TombolSalin({ teks, label }: { teks: string; label: string }) {
       type="button"
       onClick={() => void salin()}
       aria-label={`Salin ${label}`}
-      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-500 transition-colors hover:border-slate-300 hover:text-navy"
+      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200 px-2 py-1 text-xs font-semibold text-slate-500 transition-colors hover:border-slate-300 hover:text-navy"
     >
       {tersalin ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
       {tersalin ? "Tersalin" : "Salin"}
@@ -137,7 +137,7 @@ function KartuAset({ aset }: { aset: Aset }) {
 
       <div className="flex items-start justify-between gap-2">
         <h4 className="text-sm font-semibold text-slate-900">{aset.label}</h4>
-        <Badge variant="outline" className="shrink-0 text-[11px] tabular-nums">
+        <Badge variant="outline" className="shrink-0 text-xs tabular-nums">
           {aset.canvas[0]} × {aset.canvas[1]}
         </Badge>
       </div>
@@ -146,12 +146,12 @@ function KartuAset({ aset }: { aset: Aset }) {
 
       <div className="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5">
         <div className="flex items-start justify-between gap-2">
-          <code className="min-w-0 break-all font-mono text-[11px] leading-4 text-slate-600">
+          <code className="min-w-0 break-all font-mono text-xs leading-4 text-slate-600">
             {aset.tujuan}
           </code>
           <TombolSalin teks={aset.tujuan} label={`tujuan berkas ${aset.label}`} />
         </div>
-        <p className="text-[11px] leading-4 text-amber-800">{aset.catatan}</p>
+        <p className="text-xs leading-4 text-amber-800">{aset.catatan}</p>
       </div>
 
       <div className="mt-auto flex flex-wrap items-center gap-2">
@@ -160,7 +160,7 @@ function KartuAset({ aset }: { aset: Aset }) {
         </Button>
         <Badge
           variant="outline"
-          className={`text-[11px] ${aset.latarPenuh ? "border-navy/30 text-navy" : "border-amber-300/80 text-amber-700"}`}
+          className={`text-xs ${aset.latarPenuh ? "border-navy/30 text-navy" : "border-amber-300/80 text-amber-700"}`}
         >
           <Layers className="mr-1 size-3" />
           {aset.latarPenuh ? "Latar penuh" : "Transparan"}
@@ -197,7 +197,7 @@ export function AsetAndroid() {
     <section id="aset-android" aria-labelledby="aset-android-judul" className="mt-10 scroll-mt-6">
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
         <div>
-          <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
+          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary">
             <Smartphone className="size-4" /> Aplikasi Android
           </p>
           <h2
@@ -218,7 +218,7 @@ export function AsetAndroid() {
             <Download className="size-4" />
             {sibuk ? "Menyiapkan berkas…" : `Unduh semua (${ASET_ANDROID.length})`}
           </Button>
-          <Badge variant="secondary" className="rounded-full text-[11px]">
+          <Badge variant="secondary" className="rounded-full text-xs">
             PNG · latar penuh &amp; transparan
           </Badge>
         </div>
@@ -267,7 +267,7 @@ export function AsetAndroid() {
               <ol className="mt-2 space-y-2">
                 {PANDUAN_ANDROID.langkah.map((langkah, i) => (
                   <li key={i} className="flex gap-3 text-xs leading-5 text-slate-600">
-                    <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-navy text-[11px] font-semibold text-white">
+                    <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-navy text-xs font-semibold text-white">
                       {i + 1}
                     </span>
                     <span>{langkah}</span>
@@ -292,10 +292,10 @@ export function AsetAndroid() {
                       style={{ backgroundColor: w.nilai }}
                     />
                     <span className="min-w-0">
-                      <span className="block truncate font-mono text-[11px] text-slate-700">
+                      <span className="block truncate font-mono text-xs text-slate-700">
                         {w.nama}
                       </span>
-                      <span className="block font-mono text-[11px] text-muted-foreground">
+                      <span className="block font-mono text-xs text-muted-foreground">
                         {w.nilai}
                       </span>
                     </span>
@@ -313,13 +313,13 @@ export function AsetAndroid() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="min-w-0">
                       <p className="text-xs font-semibold text-navy">{p.judul}</p>
-                      <code className="block truncate font-mono text-[11px] text-muted-foreground">
+                      <code className="block truncate font-mono text-xs text-muted-foreground">
                         {p.berkas}
                       </code>
                     </div>
                     <TombolSalin teks={p.kode} label={`kode ${p.judul}`} />
                   </div>
-                  <pre className="mt-2 max-h-56 overflow-auto rounded-lg bg-navy p-3 text-[11px] leading-5 text-[#fbf8f1]">
+                  <pre className="mt-2 max-h-56 overflow-auto rounded-lg bg-navy p-3 text-xs leading-5 text-[#fbf8f1]">
                     <code>{p.kode}</code>
                   </pre>
                 </div>
@@ -336,8 +336,8 @@ export function AsetAndroid() {
                     key={aset.id}
                     className="flex flex-wrap items-center justify-between gap-2 bg-white px-3 py-2"
                   >
-                    <code className="font-mono text-[11px] text-slate-700">{aset.berkas}</code>
-                    <code className="min-w-0 flex-1 break-all text-right font-mono text-[11px] text-muted-foreground">
+                    <code className="font-mono text-xs text-slate-700">{aset.berkas}</code>
+                    <code className="min-w-0 flex-1 break-all text-right font-mono text-xs text-muted-foreground">
                       {aset.tujuan}
                     </code>
                   </li>

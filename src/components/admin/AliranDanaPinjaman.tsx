@@ -34,7 +34,7 @@ function KotakNilai({
     <div className={cn("rounded-xl border border-slate-200 bg-white px-3 py-2.5", kelas)}>
       <p
         className={cn(
-          "text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500",
+          "text-xs font-semibold uppercase tracking-[0.1em] text-slate-500",
           kelasLabel,
         )}
       >
@@ -49,7 +49,7 @@ function KotakNilai({
         {nilai}
       </p>
       {keterangan !== undefined && (
-        <p className={cn("mt-0.5 text-[11px] leading-4 text-slate-500", kelasKeterangan)}>
+        <p className={cn("mt-0.5 text-xs leading-4 text-slate-500", kelasKeterangan)}>
           {keterangan}
         </p>
       )}
@@ -136,7 +136,7 @@ export function AliranDanaPinjaman({
           </span>
           <div className="min-w-0">
             <p className="text-sm font-semibold text-slate-900">Aliran uang pinjaman ini</p>
-            <p className="mt-0.5 text-[11px] leading-4 text-slate-500">
+            <p className="mt-0.5 text-xs leading-4 text-slate-500">
               Skema {skema} · dipotong admin {rincian.persenPotonganDiMuka}%
               {rincian.adaEkspres ? " + biaya ekspres" : ""} di muka
               {rincian.persenPromo !== null && rincian.subsidiPromo > 0
@@ -147,7 +147,7 @@ export function AliranDanaPinjaman({
         </div>
         <span
           className={cn(
-            "shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold",
+            "shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold",
             sudahLunas
               ? "border-emerald-200 bg-emerald-50 text-emerald-700"
               : "border-slate-200 bg-slate-50 text-slate-600",
@@ -160,7 +160,7 @@ export function AliranDanaPinjaman({
       <div className="mt-3 grid gap-3 md:grid-cols-2">
         {/* ── Grup A: uang yang masuk ke peminjam ───────────────────────── */}
         <div className="rounded-2xl border border-slate-200 bg-slate-50 p-2.5">
-          <p className="mb-2 px-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+          <p className="mb-2 px-0.5 text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
             Sisi peminjam
           </p>
           <div className="grid gap-2.5 sm:grid-cols-2">
@@ -178,13 +178,13 @@ export function AliranDanaPinjaman({
             />
           </div>
           <div className="mt-2.5 rounded-xl bg-emerald-700 px-4 py-3.5 text-white shadow-sm ring-1 ring-emerald-800/20">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-emerald-50">
+            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-emerald-50">
               Dana bersih diterima peminjam
             </p>
             <p className="mt-1 text-2xl font-bold leading-tight tabular-nums">
               {formatRupiah(rincian.diterimaPeminjam)}
             </p>
-            <p className="mt-0.5 text-[11px] text-emerald-100">
+            <p className="mt-0.5 text-xs text-emerald-100">
               Pokok dikurangi potongan di muka
             </p>
           </div>
@@ -192,17 +192,17 @@ export function AliranDanaPinjaman({
 
         {/* ── Grup B: uang yang kembali ke pendana & platform ───────────── */}
         <div className="rounded-2xl border border-slate-200 bg-slate-50 p-2.5">
-          <p className="mb-2 px-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+          <p className="mb-2 px-0.5 text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
             Pelunasan &amp; pendana
           </p>
           <div className="rounded-xl border border-blue-100 bg-blue-50 px-3.5 py-3">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-blue-700">
+            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-blue-700">
               Total pelunasan
             </p>
             <p className="mt-1 text-2xl font-bold leading-tight tabular-nums text-[#0F172A]">
               {formatRupiah(rincian.totalKembali)}
             </p>
-            <p className="mt-0.5 text-[11px] text-blue-700/80">
+            <p className="mt-0.5 text-xs text-blue-700/80">
               Pokok + {kembali}
             </p>
           </div>
@@ -222,7 +222,7 @@ export function AliranDanaPinjaman({
             />
           </div>
           {rincian.subsidiPromo > 0 && (
-            <p className="mt-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-4 text-amber-900">
+            <p className="mt-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-4 text-amber-900">
               Promo bunga {rincian.persenPromo}%
               {promoBungaNama === null ? "" : ` “${promoBungaNama}”`} hanya mengubah tagihan
               peminjam. Hak pendana tetap dihitung dari tarif normal; selisih{" "}
@@ -242,7 +242,7 @@ export function AliranDanaPinjaman({
         </div>
       </div>
 
-      <p className="mt-3 border-t border-slate-100 pt-2.5 text-[11px] leading-4 text-slate-500">
+      <p className="mt-3 border-t border-slate-100 pt-2.5 text-xs leading-4 text-slate-500">
         {sudahLunas
           ? "Pinjaman sudah lunas: angka ini yang dicatat internal saat pelunasan."
           : "Proyeksi kebijakan yang berlaku; yang dicatat internal adalah angka saat pelunasan."}

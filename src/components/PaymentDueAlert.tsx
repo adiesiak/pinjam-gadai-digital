@@ -202,7 +202,7 @@ export function PaymentDueAlert({
           <div className="min-w-0">
             <span
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em]",
+                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold uppercase tracking-[0.14em]",
                 palet.badge,
                 berdenyut && "animate-due-pop",
               )}
@@ -256,7 +256,7 @@ export function PaymentDueAlert({
 
         {/* Sisi tindakan: nominal besar + CTA. Di layar sempit menumpuk ke bawah. */}
         <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end sm:text-right">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
             Total kewajiban · bukan tagihan
           </p>
           <p className={cn("text-xl font-semibold tabular-nums leading-tight sm:text-2xl", palet.judul)}>
@@ -276,7 +276,7 @@ export function PaymentDueAlert({
         </div>
       </div>
 
-      <p className="mt-3 text-[11px] leading-5 text-muted-foreground">
+      <p className="mt-3 text-xs leading-5 text-muted-foreground">
         Tanggal, status, dan nominal mengikuti catatan PINDAI. Ini pengingat
         internal — bukan tagihan, bukti transfer, atau kewajiban pembayaran aktual.
       </p>
@@ -393,7 +393,7 @@ export function PengingatJatuhTempoPendana({
                         #{r.nomorReferensi}
                       </span>
                     </p>
-                    <p className="mt-0.5 text-[11px] leading-5 text-muted-foreground">
+                    <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
                       Alokasi <strong className="tabular-nums text-foreground">{formatRupiahAman(r.pokokPinjaman)}</strong>
                       {r.jatuhTempoPada !== null && (
                         <>
@@ -411,7 +411,7 @@ export function PengingatJatuhTempoPendana({
                 <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                   <Badge
                     variant="outline"
-                    className={cn("gap-1 border text-[11px] font-bold", palet.badge)}
+                    className={cn("gap-1 border text-xs font-bold", palet.badge)}
                   >
                     <Ikon className="size-3" aria-hidden />
                     {r.hitung}
@@ -419,7 +419,7 @@ export function PengingatJatuhTempoPendana({
                   {mundur !== null && (
                     <span
                       key={mundur}
-                      className={cn("animate-due-tick text-[11px] font-semibold tabular-nums", palet.teks)}
+                      className={cn("animate-due-tick text-xs font-semibold tabular-nums", palet.teks)}
                     >
                       {mundur}
                     </span>

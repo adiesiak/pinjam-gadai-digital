@@ -226,7 +226,7 @@ export function ManualPaymentEvidenceForm({
         <div className="mt-3 overflow-hidden rounded-xl border border-[#c9a86a]/45 bg-white">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-[#faf7ef] px-3 py-2">
             <p className="text-xs font-semibold text-navy">Rekening penerimaan PINDAI</p>
-            <span className="text-[11px] text-muted-foreground">Transfer manual</span>
+            <span className="text-xs text-muted-foreground">Transfer manual</span>
           </div>
           <dl className="grid gap-3 px-3 py-3 text-xs sm:grid-cols-2">
             <div>
@@ -241,7 +241,7 @@ export function ManualPaymentEvidenceForm({
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="h-11 gap-1.5 px-3 text-[11px]"
+                  className="h-11 gap-1.5 px-3 text-xs"
                   onClick={() => void salinNomorRekening(instructions.nomorRekening)}
                 >
                   {tersalin ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
@@ -258,7 +258,7 @@ export function ManualPaymentEvidenceForm({
               <dd className="mt-0.5 font-semibold tabular-nums text-emerald-800">{formatRupiah(nominalTampil)}</dd>
             </div>
           </dl>
-          <p className="border-t border-slate-100 px-3 py-2 text-[11px] leading-5 text-slate-600">
+          <p className="border-t border-slate-100 px-3 py-2 text-xs leading-5 text-slate-600">
             Transfer tepat {formatRupiah(nominalTampil)} dan cantumkan “{reference}” pada
             berita transfer. Rekening selain yang tercantum di sini bukan rekening PINDAI.
           </p>
@@ -304,7 +304,7 @@ export function ManualPaymentEvidenceForm({
             disabled={busy}
           />
           {galatIsian.jumlah !== undefined && (
-            <p id={`receipt-amount-galat-${targetId}`} role="alert" className="text-[11px] font-medium text-destructive">
+            <p id={`receipt-amount-galat-${targetId}`} role="alert" className="text-xs font-medium text-destructive">
               {galatIsian.jumlah}
             </p>
           )}
@@ -328,7 +328,7 @@ export function ManualPaymentEvidenceForm({
             disabled={busy}
           />
           {galatIsian.tanggal !== undefined && (
-            <p id={`receipt-date-galat-${targetId}`} role="alert" className="text-[11px] font-medium text-destructive">
+            <p id={`receipt-date-galat-${targetId}`} role="alert" className="text-xs font-medium text-destructive">
               {galatIsian.tanggal}
             </p>
           )}
@@ -346,7 +346,7 @@ export function ManualPaymentEvidenceForm({
             disabled={busy}
           />
           {galatIsian.referensi !== undefined && (
-            <p id={`receipt-reference-galat-${targetId}`} role="alert" className="text-[11px] font-medium text-destructive">
+            <p id={`receipt-reference-galat-${targetId}`} role="alert" className="text-xs font-medium text-destructive">
               {galatIsian.referensi}
             </p>
           )}
@@ -363,7 +363,7 @@ export function ManualPaymentEvidenceForm({
             disabled={busy}
           />
           {galatIsian.berkas !== undefined && (
-            <p id={`receipt-file-galat-${targetId}`} role="alert" className="text-[11px] font-medium text-destructive">
+            <p id={`receipt-file-galat-${targetId}`} role="alert" className="text-xs font-medium text-destructive">
               {galatIsian.berkas}
             </p>
           )}
@@ -384,7 +384,7 @@ export function ManualPaymentEvidenceForm({
         )}
         <Button type="submit" size="sm" disabled={busy} className="gap-2 sm:col-span-2">{busy ? <Loader2 className="size-4 animate-spin" /> : <FileUp className="size-4" />}{labelTombol}</Button>
       </form>
-      <p className="mt-2 text-[11px] text-muted-foreground">
+      <p className="mt-2 text-xs text-muted-foreground">
         {kunciJumlah
           ? `Nominal dikunci ke tagihan server ${formatRupiah(suggestedAmount)}. Pencocokan dilakukan manual oleh tim PINDAI.`
           : `Jumlah contoh ${formatRupiah(suggestedAmount)} · pencocokan dilakukan manual oleh tim PINDAI.`}

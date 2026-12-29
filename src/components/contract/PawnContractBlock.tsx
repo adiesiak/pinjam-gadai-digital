@@ -121,7 +121,7 @@ Perjanjian gadai tersedia setelah nilai taksiran dimasukkan ke aplikasi.
       <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
+            <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
               Perjanjian · gadai
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -144,7 +144,7 @@ Perjanjian gadai tersedia setelah nilai taksiran dimasukkan ke aplikasi.
           </Badge>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
-          <span className="text-[11px] tabular-nums text-muted-foreground">
+          <span className="text-xs tabular-nums text-muted-foreground">
             {nomorContract("gadai", pawnRef)} · nilai taksiran pada ledger
           </span>
           <Button size="sm" className="gradient-primary rounded-full border-0" onClick={() => setOpen(true)}>

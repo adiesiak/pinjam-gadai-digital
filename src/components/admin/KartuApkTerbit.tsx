@@ -69,7 +69,7 @@ const NADA: Record<Nada, string> = {
 function Fakta({ label, nilai }: { label: string; nilai: string }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[11px] uppercase tracking-[0.1em] text-muted-foreground">{label}</dt>
+      <dt className="text-xs uppercase tracking-[0.1em] text-muted-foreground">{label}</dt>
       <dd className="mt-0.5 truncate text-sm font-semibold tabular-nums text-navy">{nilai}</dd>
     </div>
   );
@@ -144,16 +144,16 @@ export function KartuApkTerbit({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {status === "siap" && info !== null ? (
-            <Badge variant="outline" className="text-[11px] tabular-nums">
+            <Badge variant="outline" className="text-xs tabular-nums">
               kode {info.versiKode} · {info.versiNama}
             </Badge>
           ) : (
-            <Badge variant="outline" className="text-[11px]">
+            <Badge variant="outline" className="text-xs">
               {status === "memuat" ? "membaca versi" : "versi tidak terbaca"}
             </Badge>
           )}
           {versiMinimum !== null && (
-            <Badge variant="outline" className="border-amber-300 text-[11px] text-amber-800">
+            <Badge variant="outline" className="border-amber-300 text-xs text-amber-800">
               wajib minimal kode {versiMinimum}
             </Badge>
           )}
@@ -256,7 +256,7 @@ export function KartuApkTerbit({
       </div>
 
       {bisaUmumkan && (
-        <p className="mt-2 text-[11px] leading-4 text-muted-foreground">
+        <p className="mt-2 text-xs leading-4 text-muted-foreground">
           Mengumumkan menaruh satu notifikasi di pusat notifikasi semua akun bahwa versi ini
           tersedia. Pesan WhatsApp tetap dikirim terpisah dari panel Pengingat, dan penandaan wajib
           diperbarui juga di sana.

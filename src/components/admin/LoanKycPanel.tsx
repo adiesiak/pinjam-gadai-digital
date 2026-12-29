@@ -85,7 +85,7 @@ export function LoanKycPanel({ row }: { row: LoanRow }) {
 
   return (
     <div className="space-y-3 rounded-2xl border border-border bg-card p-4">
-      <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
+      <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
         Data pengajuan peminjam
       </p>
       <p className="text-xs leading-5 text-muted-foreground">
@@ -97,7 +97,7 @@ export function LoanKycPanel({ row }: { row: LoanRow }) {
         <Button size="sm" variant="outline" onClick={() => setProfilTarget(row.userIdPeminjam)}>
           <Users className="mr-1.5 size-4" /> Lihat Profil Nasabah
         </Button>
-        <span className="text-[11px] leading-4 text-muted-foreground">
+        <span className="text-xs leading-4 text-muted-foreground">
           KYC terhubung ke nasabah (satu status), bukan ke pengajuan ini.
         </span>
       </div>
@@ -254,7 +254,7 @@ function RingkasPengajuan({ loanId }: { loanId: Id<"loans"> }) {
   ];
   return (
     <div className="rounded-2xl border border-border bg-card px-4 py-3">
-      <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
+      <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
         Detail pengajuan (master)
       </p>
       <dl className="mt-2 grid gap-x-4 gap-y-1.5 text-xs sm:grid-cols-2">

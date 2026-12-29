@@ -46,7 +46,7 @@ function tanggal(waktu: number | null): string {
 function Satuan({ label, nilai }: { label: string; nilai: string }) {
   return (
     <div className="rounded-xl border border-emerald-900/10 bg-white/70 px-3 py-2">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
         {label}
       </p>
       <p className="mt-0.5 text-sm font-semibold tabular-nums text-slate-900">{nilai}</p>
@@ -98,7 +98,7 @@ export function RingkasanPeminjamLama({ klaim }: { klaim: Ringkasan | undefined 
               </p>
             </div>
             {klaim.nomorTersimpanTampil !== null && (
-              <p className="shrink-0 text-[11px] text-muted-foreground">
+              <p className="shrink-0 text-xs text-muted-foreground">
                 Nomor akun:{" "}
                 <span className="font-semibold tabular-nums text-slate-700">
                   {klaim.nomorTersimpanTampil}
@@ -118,10 +118,10 @@ export function RingkasanPeminjamLama({ klaim }: { klaim: Ringkasan | undefined 
               kilau berjalan di atasnya (`.bar-tumbuh` + `.shimmer-pass`). */}
           <div className="mt-3">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-[11px] font-semibold text-slate-700">
+              <span className="text-xs font-semibold text-slate-700">
                 Proporsi pinjaman lunas
               </span>
-              <span className="text-[11px] font-semibold tabular-nums text-slate-500">
+              <span className="text-xs font-semibold tabular-nums text-slate-500">
                 {persenLunas}%
               </span>
             </div>
@@ -135,7 +135,7 @@ export function RingkasanPeminjamLama({ klaim }: { klaim: Ringkasan | undefined 
               />
             </div>
             {(ringkasan.gadai > 0 || ringkasan.kredit > 0) && (
-              <p className="mt-2 text-[11px] text-muted-foreground">
+              <p className="mt-2 text-xs text-muted-foreground">
                 Gadai {ringkasan.gadai} berkas ({ringkasan.gadaiAktif} aktif) · kredit barang{" "}
                 {ringkasan.kredit} berkas ({ringkasan.kreditAktif} aktif)
               </p>
@@ -156,7 +156,7 @@ export function RingkasanPeminjamLama({ klaim }: { klaim: Ringkasan | undefined 
                         {baris.nomorReferensi}
                       </span>
                     </p>
-                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
+                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                       <span className="inline-flex items-center gap-1">
                         <Wallet className="size-3" aria-hidden="true" />
                         {baris.skema === "bulanan"
@@ -176,7 +176,7 @@ export function RingkasanPeminjamLama({ klaim }: { klaim: Ringkasan | undefined 
             </ul>
           )}
 
-          <p className="mt-3 flex items-start gap-2 text-[10px] leading-4 text-muted-foreground">
+          <p className="mt-3 flex items-start gap-2 text-xs leading-4 text-muted-foreground">
             <Landmark className="mt-0.5 size-3 shrink-0 text-emerald-700" aria-hidden="true" />
             Baris di atas adalah riwayat internal PINDAI. Klaim hanya menyambungkan
             kepemilikan berkas — nominal, status, tanggal, dan pencatatan lama tidak diubah.

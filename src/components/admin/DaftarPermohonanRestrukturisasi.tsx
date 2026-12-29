@@ -49,7 +49,7 @@ function KartuPermohonan({
         <div className="min-w-0">
           <p className="text-sm font-semibold text-slate-900">
             {baris.namaLengkap}
-            <span className="ml-2 font-mono text-[11px] font-normal text-muted-foreground">
+            <span className="ml-2 font-mono text-xs font-normal text-muted-foreground">
               {baris.nomorReferensi}
             </span>
           </p>
@@ -58,7 +58,7 @@ function KartuPermohonan({
             {formatTanggalWIB(baris.dibuatPada)}
           </p>
         </div>
-        <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600">
+        <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600">
           {baris.diajukanOlehNasabah ? "Diajukan nasabah" : `Dicatat ${baris.diajukanOlehLabel}`}
         </span>
       </div>
@@ -107,7 +107,7 @@ function KartuPermohonan({
           Tolak
         </Button>
       </div>
-      <p className="mt-2 text-[11px] leading-4 text-slate-500">
+      <p className="mt-2 text-xs leading-4 text-slate-500">
         {perpanjangan
           ? "Persetujuan menggeser jatuh tempo. Pokok, bunga, dan total kewajiban tidak berubah."
           : "Persetujuan mencatat kesepakatan. Jadwal dan pembayaran tetap dicatat tim di luar aplikasi."}

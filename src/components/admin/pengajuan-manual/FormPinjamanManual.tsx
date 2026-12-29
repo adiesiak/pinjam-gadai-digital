@@ -342,7 +342,7 @@ export function FormPinjamanManual({
               </p>
             </>
           )}
-          <p className="mt-1 text-[11px] leading-4 text-muted-foreground">
+          <p className="mt-1 text-xs leading-4 text-muted-foreground">
             Pratinjau dari mesin harga server; angka final dihitung ulang saat pinjaman
             bergerak dan bunga mengikuti snapshot nasabah.
           </p>
@@ -414,10 +414,10 @@ export function FormPinjamanManual({
       </div>
 
       <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">
           Dokumen pengajuan (opsional)
         </p>
-        <p className="text-[11px] leading-4 text-muted-foreground">
+        <p className="text-xs leading-4 text-muted-foreground">
           {nasabah.adaDataDiri
             ? "Foto KTP ikut otomatis dari Data Diri nasabah. Unggah dua berkas ini bila sudah diterima dari pemohon."
             : "Data diri nasabah belum ada, jadi foto KTP juga belum ikut. Lengkapi lewat Data Diri bila berkasnya sudah ada."}

@@ -151,7 +151,7 @@ export function NotificationBell({ modeAdmin = false }: { modeAdmin?: boolean } 
               aria-hidden
               className={cn(
                 "motion-scale absolute -right-0.5 -top-0.5 flex min-w-4 items-center justify-center",
-                "rounded-full bg-primary px-1 text-[10px] font-bold leading-4 text-primary-foreground",
+                "rounded-full bg-primary px-1 text-xs font-bold leading-4 text-primary-foreground",
               )}
             >
               {belumDibaca > 9 ? "9+" : belumDibaca}

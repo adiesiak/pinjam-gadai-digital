@@ -125,7 +125,7 @@ export function DaftarPesanPengaduan({ pesan }: { pesan: PesanUtasSaya[] }) {
               : "mr-auto border-slate-200 bg-white",
           )}
         >
-          <p className="text-[11px] font-medium leading-5 text-muted-foreground">
+          <p className="text-xs font-medium leading-5 text-muted-foreground">
             {m.arah === "nasabah" ? "Anda" : "Petugas PINDAI"}
             {m.penulisLabel.trim() !== "" ? ` · ${m.penulisLabel}` : ""}{" "}
             · {formatDate(m.dibuatPada)}
@@ -378,7 +378,7 @@ function FormTiketBaru({
             placeholder="Tuliskan yang terjadi apa adanya, beserta tanggalnya bila ingat."
             className="mt-1.5 min-h-28 resize-y"
           />
-          <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
             Jangan sertakan kata sandi atau kode OTP. Draf tersimpan otomatis di perangkat ini.
           </p>
         </div>
@@ -489,7 +489,7 @@ function PercakapanTiket({
             className="mt-1.5 min-h-20 resize-y bg-white"
           />
           <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <p id={idBantuan} className="text-[11px] leading-5 text-muted-foreground">
+            <p id={idBantuan} className="text-xs leading-5 text-muted-foreground">
               Balasan masuk ke tiket ini. Jangan kirim kata sandi atau kode OTP.
             </p>
             <Button

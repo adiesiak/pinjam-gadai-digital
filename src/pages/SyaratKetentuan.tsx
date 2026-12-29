@@ -647,7 +647,7 @@ function Wordmark() {
         <span className="text-sm font-black uppercase tracking-[0.16em] text-primary">
           PINDAI
         </span>
-        <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.13em] text-slate-400">
+        <span className="mt-0.5 text-xs font-semibold uppercase tracking-[0.13em] text-slate-400">
           Pinjam · Gadai Digital
         </span>
       </span>
@@ -727,7 +727,7 @@ function IsiSyaratKetentuan() {
             aria-hidden="true"
           />
           <div className="relative max-w-2xl">
-            <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
+            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary">
               <ShieldCheck className="size-4" /> Ketentuan Layanan
             </p>
             <h1 className="mt-3 text-2xl font-semibold tracking-tight text-navy sm:text-4xl">
@@ -740,7 +740,7 @@ function IsiSyaratKetentuan() {
             <p className="mt-2 text-xs leading-5 text-slate-500">
               {PENAFIAN_PINDAI}
             </p>
-            <div className="mt-4 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+            <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-slate-500">
               <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-medium">
                 Versi {CONTRACT_TERMS_VERSION}
               </span>
@@ -757,7 +757,7 @@ function IsiSyaratKetentuan() {
             aria-label="Daftar isi"
             className="animate-masuk h-max rounded-2xl border border-slate-200 bg-white p-4 lg:sticky lg:top-24"
           >
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
               Daftar isi
             </p>
             <ol className="mt-3 space-y-1.5 text-sm">
@@ -806,7 +806,7 @@ function IsiSyaratKetentuan() {
           </div>
         </div>
 
-        <p className="mt-6 text-center text-[11px] text-slate-500">
+        <p className="mt-6 text-center text-xs text-slate-500">
           {HAK_CIPTA_PINDAI} · {NAMA_ENTITAS_PINDAI}
         </p>
         <div className="mt-3 flex flex-col items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-xs text-slate-500 sm:flex-row">

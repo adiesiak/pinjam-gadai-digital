@@ -281,7 +281,7 @@ export default function CekStatus() {
               <RingkasanTagihan ringkasan={ringkasan} terverifikasi={bolehLihatRincian} />
             )}
 
-            <p className="text-center text-[11px] leading-5 text-muted-foreground">
+            <p className="text-center text-xs leading-5 text-muted-foreground">
               Ukuran foto yang diterima paling banyak{" "}
               {Math.round(TAUTAN_KEBIJAKAN.maksByteSelfie / 1024)} KB dan tautan berlaku{" "}
               {TAUTAN_KEBIJAKAN.masaBerlakuHari} hari. Jangan bagikan tautan ini — siapa pun yang

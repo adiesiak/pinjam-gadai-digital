@@ -103,7 +103,7 @@ export function NotifikasiList({
           <p className="truncate text-sm font-semibold">Notifikasi</p>
           <span
             className={cn(
-              "shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold tabular-nums",
+              "shrink-0 rounded-full border px-2 py-0.5 text-xs font-bold tabular-nums",
               belumDibaca > 0
                 ? "border-primary/30 bg-primary/10 text-primary"
                 : "border-slate-200 bg-slate-50 text-slate-500",
@@ -116,7 +116,7 @@ export function NotifikasiList({
           type="button"
           size="sm"
           variant="ghost"
-          className="min-h-11 shrink-0 px-2 text-[11px]"
+          className="min-h-11 shrink-0 px-2 text-xs"
           disabled={sibuk || belumDibaca === 0}
           onClick={onTandaiSemuaDibaca}
         >
@@ -210,7 +210,7 @@ export function NotifikasiList({
                       <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">
                         {it.ringkasan}
                       </span>
-                      <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px]">
+                      <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                         <span className="rounded-full border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-semibold uppercase tracking-[0.1em] text-slate-600">
                           {KATEGORI_NOTIFIKASI[kategori]}
                         </span>
@@ -237,7 +237,7 @@ export function NotifikasiList({
                       type="button"
                       size="sm"
                       variant="ghost"
-                      className="mt-0.5 min-h-11 shrink-0 px-2 text-[11px]"
+                      className="mt-0.5 min-h-11 shrink-0 px-2 text-xs"
                       disabled={sibuk}
                       aria-label={`Tandai dibaca: ${it.judul}`}
                       onClick={() => onTandaiDibaca(it)}
@@ -252,7 +252,7 @@ export function NotifikasiList({
         )}
       </div>
 
-      <p className="border-t border-slate-200 pt-2 text-[10px] leading-4 text-muted-foreground">
+      <p className="border-t border-slate-200 pt-2 text-xs leading-4 text-muted-foreground">
         Dihitung langsung dari catatan aplikasi Anda (pengingat, peringatan lokasi, bukti
         pembayaran, pengumuman). Panel ini tidak mengirim pesan apa pun.
       </p>
@@ -276,7 +276,7 @@ function ChipKategori({
       aria-pressed={aktif}
       onClick={onClick}
       className={cn(
-        "min-h-11 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors",
+        "min-h-11 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors",
         "outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
         aktif
           ? "border-primary bg-primary text-primary-foreground"

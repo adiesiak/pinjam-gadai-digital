@@ -68,7 +68,7 @@ export function BilahPratinjau({
       className="sticky top-0 z-40 border-b border-[#c9a86a]/55 bg-[#fdf8ee]/95 text-slate-900 backdrop-blur"
     >
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 sm:px-6">
-        <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6e5523]">
+        <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#6e5523]">
           <ShieldAlert className="size-4" aria-hidden="true" />
           Mode pratinjau
         </span>

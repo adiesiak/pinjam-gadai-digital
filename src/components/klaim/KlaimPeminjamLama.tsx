@@ -337,7 +337,7 @@ export function KlaimPeminjamLama({
         </form>
       )}
 
-      <p className="mt-4 flex items-start gap-2 text-[11px] leading-5 text-muted-foreground">
+      <p className="mt-4 flex items-start gap-2 text-xs leading-5 text-muted-foreground">
         <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-emerald-700" aria-hidden="true" />
         Kode berlaku 5 menit dan hanya bisa dipakai sekali. Petugas PINDAI tidak pernah
         meminta kode ini. Klaim hanya menyambungkan kepemilikan berkas — nominal, status,

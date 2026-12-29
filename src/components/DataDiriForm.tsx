@@ -43,8 +43,8 @@ import {
  *   hanya selesai setelah pemanggil (`onSimpan`) memutuskan — tidak ada
  *   "berhasil" yang muncul sebelum server menjawab.
  */
-const KELAS_LABEL = "text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400";
-const KELAS_HINT = "text-[11px] leading-4 text-muted-foreground";
+const KELAS_LABEL = "text-xs font-semibold uppercase tracking-[0.12em] text-slate-400";
+const KELAS_HINT = "text-xs leading-4 text-muted-foreground";
 
 /** Perubahan foto KTP: `undefined` = biarkan, `null` = kosongkan, id = ganti. */
 export type PerubahanFotoKtp = Id<"_storage"> | null | undefined;
@@ -118,7 +118,7 @@ function Kolom({
         </p>
       )}
       {galat !== null && (
-        <p id={galatId} role="alert" className="text-[11px] leading-4 font-medium text-destructive">
+        <p id={galatId} role="alert" className="text-xs leading-4 font-medium text-destructive">
           {galat}
         </p>
       )}
@@ -306,8 +306,8 @@ export function FormDataDiri({
               aria-live="polite"
               className={
                 temuanKembar === null
-                  ? "mt-1 flex items-center gap-1 text-[11px] leading-4 text-muted-foreground"
-                  : "mt-1 flex items-start gap-1 text-[11px] leading-4 font-medium text-amber-700"
+                  ? "mt-1 flex items-center gap-1 text-xs leading-4 text-muted-foreground"
+                  : "mt-1 flex items-start gap-1 text-xs leading-4 font-medium text-amber-700"
               }
             >
               {tahapKembar === "memvalidasi" ? (
@@ -518,7 +518,7 @@ export function FormDataDiri({
           />
         )}
         {foto === null && fotoKtpUrl !== null && (
-          <p className="mt-1 text-[11px] text-amber-700">
+          <p className="mt-1 text-xs text-amber-700">
             Foto KTP lama akan dihapus saat Anda menyimpan.
           </p>
         )}
@@ -534,7 +534,7 @@ export function FormDataDiri({
 
       {/* Penanda perubahan belum disimpan — terlihat sebelum peringatan keluar. */}
       {perluDicegah && !busy && (
-        <p className="text-[11px] leading-4 text-amber-700">
+        <p className="text-xs leading-4 text-amber-700">
           Ada perubahan yang belum disimpan. Menutup halaman ini akan menghilangkannya.
         </p>
       )}

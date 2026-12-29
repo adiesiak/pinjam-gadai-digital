@@ -90,11 +90,11 @@ function HariTenor({
         {total === null ? (
           // Ruang kosong yang sama tinggi, supaya angka tanggal tidak melompat
           // saat berpindah baris ke tanggal yang tidak sah.
-          <span aria-hidden className="mt-0.5 text-[10px] leading-[12px]">
+          <span aria-hidden className="mt-0.5 text-xs leading-[12px]">
             &nbsp;
           </span>
         ) : (
-          <span className="mt-0.5 text-[10px] font-medium tabular-nums opacity-80">
+          <span className="mt-0.5 text-xs font-medium tabular-nums opacity-80">
             {formatRupiahRingkas(total)}
           </span>
         )}
@@ -222,10 +222,10 @@ export function PemilihTanggalJatuhTempo({
           <span className="flex min-w-0 items-center gap-2.5">
             <CalendarDays className="size-4 shrink-0 text-slate-500" aria-hidden />
             <span className="min-w-0">
-              <span className="block text-[11px] font-medium uppercase tracking-[0.08em] text-slate-500">
+              <span className="block text-xs font-medium uppercase tracking-[0.08em] text-slate-500">
                 Jatuh tempo
               </span>
-              <span className="block truncate text-sm font-semibold text-slate-900">
+              <span className="block whitespace-normal text-sm font-semibold leading-tight text-slate-900">
                 {label}
               </span>
             </span>
@@ -288,7 +288,7 @@ export function PemilihTanggalJatuhTempo({
 
         {tenorJumat !== null && labelJumat !== null && (
           <div className="border-t border-amber-200 bg-amber-50 px-4 py-3">
-            <p className="text-[11px] leading-5 text-amber-950">
+            <p className="text-xs leading-5 text-amber-950">
               Jatuh tempo {label} bertepatan akhir pekan. Bisa tetap dipilih,
               atau majukan ke hari kerja terdekat.
             </p>
@@ -298,7 +298,7 @@ export function PemilihTanggalJatuhTempo({
                 onPilih(tenorJumat);
                 setBuka(false);
               }}
-              className="mt-1.5 inline-flex min-h-11 items-center rounded-lg border border-amber-300 bg-white px-3 text-[11px] font-semibold text-amber-900 transition-colors hover:border-amber-500"
+              className="mt-1.5 inline-flex min-h-11 items-center rounded-lg border border-amber-300 bg-white px-3 text-xs font-semibold text-amber-900 transition-colors hover:border-amber-500"
             >
               Pilih Jumat, {labelJumat} ({tenorJumat} hari)
             </button>
@@ -306,7 +306,7 @@ export function PemilihTanggalJatuhTempo({
         )}
 
         {bungaSekarang !== null && (
-          <div className="border-t border-slate-200 px-4 py-3 text-[11px] leading-5">
+          <div className="border-t border-slate-200 px-4 py-3 text-xs leading-5">
             <div className="flex items-baseline justify-between gap-3">
               <span className="text-slate-500">Sisa waktu</span>
               <span className="font-semibold tabular-nums text-slate-900">
@@ -345,7 +345,7 @@ export function PemilihTanggalJatuhTempo({
         )}
 
         {labelAkhir !== null && (
-          <p className="border-t border-emerald-100 bg-emerald-50/70 px-4 py-2.5 text-[11px] leading-5 text-emerald-900">
+          <p className="border-t border-emerald-100 bg-emerald-50/70 px-4 py-2.5 text-xs leading-5 text-emerald-900">
             Voucher menambah {tambahanHari} hari. Jatuh tempo akhir{" "}
             <strong className="font-semibold">{labelAkhir}</strong>, bunga tidak
             bertambah.

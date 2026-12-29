@@ -375,12 +375,12 @@ export function BannerPromoPanel() {
                       <h3 className="text-sm font-semibold text-navy">
                         {row.nama}
                       </h3>
-                      <p className="mt-0.5 text-[11px] text-muted-foreground">
+                      <p className="mt-0.5 text-xs text-muted-foreground">
                         Prioritas {row.prioritas}
                       </p>
                     </div>
                     <span
-                      className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold ${STATUS[status].kelas}`}
+                      className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold ${STATUS[status].kelas}`}
                     >
                       {STATUS[status].label}
                     </span>
@@ -390,14 +390,14 @@ export function BannerPromoPanel() {
                     {row.penempatan.map((item) => (
                       <span
                         key={item}
-                        className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600"
+                        className="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600"
                       >
                         {labelPenempatanBanner(item)}
                       </span>
                     ))}
                   </div>
 
-                  <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                  <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <CalendarClock className="size-3.5" aria-hidden="true" />
                     {formatTanggalWIB(row.mulai)} – {formatTanggalWIB(row.selesai)}
                     {promoRow !== null ? ` · ${promoRow.nama}` : ""}
@@ -529,7 +529,7 @@ export function BannerPromoPanel() {
                       }`}
                     >
                       <span className="block font-semibold">{pilihan.label}</span>
-                      <span className="block text-[10px] opacity-70">
+                      <span className="block text-xs opacity-70">
                         {pilihan.catatan}
                       </span>
                     </button>
@@ -604,7 +604,7 @@ export function BannerPromoPanel() {
                   ))}
                 </SelectContent>
               </Select>
-              <p className="mt-1 text-[11px] leading-4 text-muted-foreground">
+              <p className="mt-1 text-xs leading-4 text-muted-foreground">
                 {promoDipilih === null
                   ? "Banner tampil sesuai tanggal di atas."
                   : promoDipilih.berjalan
@@ -629,7 +629,7 @@ export function BannerPromoPanel() {
                     setDraf({ ...draf, prioritas: event.target.value })
                   }
                 />
-                <p className="mt-1 text-[11px] text-muted-foreground">
+                <p className="mt-1 text-xs text-muted-foreground">
                   Angka kecil tampil lebih dulu bila beberapa banner berjalan.
                 </p>
               </div>
@@ -638,7 +638,7 @@ export function BannerPromoPanel() {
                   <Label htmlFor="banner-aktif" className="text-xs">
                     Aktif
                   </Label>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     Sakelar utama kampanye.
                   </p>
                 </div>
@@ -655,21 +655,21 @@ export function BannerPromoPanel() {
                 <p className="text-xs font-semibold text-slate-700">
                   Gambar kampanye
                 </p>
-                <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">
+                <p className="mt-0.5 text-xs leading-4 text-muted-foreground">
                   Dua rasio dipotong terpisah. Bila hanya satu diunggah, gambar
                   itu dipakai untuk keduanya.
                 </p>
               </div>
 
               {id === null && (
-                <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
+                <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
                   Simpan kampanye dulu; tombol unggah aktif setelah id tersimpan.
                 </p>
               )}
 
               <div className="grid gap-3 sm:grid-cols-[1.4fr_1fr]">
                 <div>
-                  <p className="text-[11px] font-medium text-slate-600">
+                  <p className="text-xs font-medium text-slate-600">
                     Desktop · {UKURAN_BANNER.desktop.lebar} ×{" "}
                     {UKURAN_BANNER.desktop.tinggi}
                   </p>
@@ -718,7 +718,7 @@ export function BannerPromoPanel() {
                 </div>
 
                 <div>
-                  <p className="text-[11px] font-medium text-slate-600">
+                  <p className="text-xs font-medium text-slate-600">
                     Ponsel · {UKURAN_BANNER.mobile.lebar} ×{" "}
                     {UKURAN_BANNER.mobile.tinggi}
                   </p>
@@ -766,7 +766,7 @@ export function BannerPromoPanel() {
                   />
                 </div>
               </div>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 JPG, PNG, atau WebP · maksimal {MAKS_BANNER_BYTE / (1024 * 1024)}{" "}
                 MB setelah dipotong.
                 {adaGambar ? "" : " Belum ada gambar; banner tidak akan tampil."}

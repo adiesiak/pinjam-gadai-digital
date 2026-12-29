@@ -90,7 +90,7 @@ export function KonvensionalPanel({
               {label}
               <span
                 className={cn(
-                  "inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums",
+                  "inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-bold tabular-nums",
                   aktif ? "bg-white/20 text-white" : "bg-amber-100 text-amber-800",
                 )}
               >

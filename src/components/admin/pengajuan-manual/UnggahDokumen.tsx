@@ -19,7 +19,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { progresPersen } from "@/lib/formInteraksi";
 import { unggahDokumen, type ProgresUnggah } from "@/lib/unggahDokumen";
 
-const KELAS_LABEL = "text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400";
+const KELAS_LABEL = "text-xs font-semibold uppercase tracking-[0.12em] text-slate-400";
 
 /** Berkas yang sudah terunggah pada satu slot dokumen. */
 export type DokumenTerunggah = { id: Id<"_storage">; nama: string };
@@ -162,7 +162,7 @@ export function UnggahDokumen({
       className="rounded-xl border border-slate-200 bg-white p-3"
     >
       <Label className={KELAS_LABEL}>{label}</Label>
-      <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{keterangan}</p>
+      <p className="mt-1 text-xs leading-4 text-muted-foreground">{keterangan}</p>
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         {onMintaKamera === undefined ? (
           <Button
@@ -190,7 +190,7 @@ export function UnggahDokumen({
         )}
         {nilai !== null && (
           <>
-            <span className="flex min-w-0 items-center gap-1 text-[11px] text-emerald-700">
+            <span className="flex min-w-0 items-center gap-1 text-xs text-emerald-700">
               <FileCheck2 className="size-3.5 shrink-0" />
               <span className="truncate">{nilai.nama}</span>
             </span>
@@ -259,7 +259,7 @@ export function UnggahDokumen({
           />
         ))}
       {galat !== null && (
-        <p role="alert" className="mt-2 text-[11px] leading-4 text-destructive">
+        <p role="alert" className="mt-2 text-xs leading-4 text-destructive">
           {galat} Pilih berkasnya sekali lagi untuk mencoba ulang.
         </p>
       )}

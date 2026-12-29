@@ -75,7 +75,7 @@ const KEPALA_NAMA =
 
 /** Nama pita kolom di baris atas kepala tabel. */
 const KEPALA_PITA =
-  "border-b border-slate-200 bg-slate-50 px-2 pb-0.5 pt-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500";
+  "border-b border-slate-200 bg-slate-50 px-2 pb-0.5 pt-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-slate-500";
 
 /**
  * Saringan baris: pertanyaan yang biasanya dibawa pembaca ke tabel ini, bukan
@@ -193,7 +193,7 @@ function TransferPendana({
 /** Nama pita dipakai bersama oleh kepala tabel dan kartu layar sempit. */
 function LabelPita({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
       {children}
     </p>
   );
@@ -438,7 +438,7 @@ function IsiRincian({
                   >
                     {k.nomorReferensi} · {k.namaBarang}
                   </span>
-                  <span className="block text-[11px] text-muted-foreground">
+                  <span className="block text-xs text-muted-foreground">
                     {k.tenorBulan} bulan · {k.cicilanDibayar}/{k.tenorBulan}{" "}
                     cicilan
                   </span>

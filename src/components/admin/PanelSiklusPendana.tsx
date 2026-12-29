@@ -159,7 +159,7 @@ export function PanelSiklusPendana() {
 
       <dl className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
-          <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+          <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
             Siklus berjalan
           </dt>
           <dd className="mt-1 text-lg font-bold tabular-nums text-slate-900">
@@ -167,7 +167,7 @@ export function PanelSiklusPendana() {
           </dd>
         </div>
         <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
-          <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+          <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
             Total kewajiban
           </dt>
           <dd className="mt-1 text-lg font-bold tabular-nums text-slate-900">
@@ -175,7 +175,7 @@ export function PanelSiklusPendana() {
           </dd>
         </div>
         <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
-          <dt className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+          <dt className="flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
             <ShieldCheck className="size-3" /> Ditutup jaminan
           </dt>
           <dd className="mt-1 text-lg font-bold tabular-nums text-amber-800">
@@ -183,7 +183,7 @@ export function PanelSiklusPendana() {
           </dd>
         </div>
         <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 px-3 py-2.5">
-          <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-800">
+          <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-emerald-800">
             Modal siap diputar
           </dt>
           <dd className="mt-1 text-lg font-bold tabular-nums text-emerald-900">
@@ -211,13 +211,13 @@ export function PanelSiklusPendana() {
                   <p className="truncate text-sm font-semibold text-slate-900">
                     {row.pendanaNama}
                   </p>
-                  <p className="mt-0.5 text-[11px] leading-5 text-muted-foreground">
+                  <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
                     Pokok {formatRupiah(row.pokok)} · Marjin{" "}
                     {formatRupiah(row.imbal)} · Porsi platform{" "}
                     {formatRupiah(row.potongan)} · Jatuh tempo{" "}
                     {tanggal(row.jatuhTempoPada)}
                   </p>
-                  <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] leading-5 text-muted-foreground">
+                  <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs leading-5 text-muted-foreground">
                     <Badge
                       className={
                         row.pilihanPendana === "putar_ulang"
@@ -234,7 +234,7 @@ export function PanelSiklusPendana() {
                     )}
                   </p>
                   {(row.modalSiapPutar > 0 || row.jumlahPutaran > 0) && (
-                    <p className="mt-1 text-[11px] font-medium leading-5 text-emerald-900">
+                    <p className="mt-1 text-xs font-medium leading-5 text-emerald-900">
                       Modal siap diputar {formatRupiah(row.modalSiapPutar)} ·
                       bekerja {formatRupiah(row.modalDikerjakan)} ·{" "}
                       {row.jumlahPutaran} putaran · untung platform{" "}
@@ -242,7 +242,7 @@ export function PanelSiklusPendana() {
                     </p>
                   )}
                   {row.kurang > 0 && (
-                    <p className="mt-0.5 text-[11px] font-medium leading-5 text-amber-800">
+                    <p className="mt-0.5 text-xs font-medium leading-5 text-amber-800">
                       Baru masuk {formatRupiah(row.totalMasuk)}; kurang{" "}
                       {formatRupiah(row.kurang)} ditutup jaminan platform.
                     </p>
@@ -253,7 +253,7 @@ export function PanelSiklusPendana() {
                     <p className="text-sm font-bold tabular-nums text-emerald-800">
                       {formatRupiah(row.totalCair)}
                     </p>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       {row.jatuhTempo
                         ? "Siap diproses"
                         : `${row.sisaHari} hari lagi`}
@@ -306,18 +306,18 @@ export function PanelSiklusPendana() {
 
               {bukaPutar === row._id && (
                 <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-                  <p className="text-[11px] leading-5 text-slate-600">
+                  <p className="text-xs leading-5 text-slate-600">
                     Pilih pinjaman yang masih menunggu dana. Yang disalurkan
                     hanya pokok siklus yang sudah kembali, dan angka siklus
                     pendana tidak berubah.
                   </p>
                   {pinjamanTerbuka === undefined ? (
-                    <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
                       <Loader2 className="size-3 animate-spin" /> Memuat
                       pinjaman terbuka…
                     </p>
                   ) : pinjamanCocok.length === 0 ? (
-                    <p className="mt-2 text-[11px] leading-5 text-muted-foreground">
+                    <p className="mt-2 text-xs leading-5 text-muted-foreground">
                       Belum ada pinjaman disetujui yang tenornya selesai sebelum
                       siklus berakhir. Putaran bisa dilakukan setelah pengajuan
                       berikutnya disetujui.
@@ -339,7 +339,7 @@ export function PanelSiklusPendana() {
                                 {p.nomorReferensi}
                                 {p.kodePeminjam ? ` · ${p.kodePeminjam}` : ""}
                               </p>
-                              <p className="text-[11px] leading-5 text-muted-foreground">
+                              <p className="text-xs leading-5 text-muted-foreground">
                                 {p.tujuan} ·{" "}
                                 {p.tenorBulan
                                   ? `${p.tenorBulan} bulan`

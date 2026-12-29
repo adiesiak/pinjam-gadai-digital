@@ -209,7 +209,7 @@ export function TabelAntrean({
       <TableHead
         aria-sort={aktif ? (arah === "turun" ? "descending" : "ascending") : "none"}
         className={cn(
-          "h-11 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500",
+          "h-11 px-3 text-xs font-semibold uppercase tracking-wider text-slate-500",
           kanan && "text-right",
           kelas,
         )}
@@ -244,7 +244,7 @@ export function TabelAntrean({
             {kepala(judulNominal, "nominal", "text-right", true)}
             {kepala(judulKeperluan, "keperluan", "hidden lg:table-cell")}
             {kepala("Status", "status", "hidden sm:table-cell")}
-            <TableHead className="h-11 pl-3 pr-4 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <TableHead className="h-11 pl-3 pr-4 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">
               Aksi
             </TableHead>
           </TableRow>
@@ -266,7 +266,7 @@ export function TabelAntrean({
                   <p className="break-words text-sm font-semibold leading-5 text-slate-900">
                     {b.nama}
                   </p>
-                  <p className="mt-0.5 truncate text-[11px] leading-4 text-slate-500">
+                  <p className="mt-0.5 truncate text-xs leading-4 text-slate-500">
                     {b.email ?? "Tanpa email"}
                   </p>
                   {/* Di ponsel status tidak punya kolom sendiri: tempel di bawah
@@ -289,7 +289,7 @@ export function TabelAntrean({
                 </TableCell>
                 <TableCell className="hidden max-w-[240px] px-3 py-3 align-middle lg:table-cell">
                   <p className="truncate text-xs font-medium text-slate-700">{b.keperluan}</p>
-                  <p className="mt-0.5 text-[11px] tabular-nums text-slate-500">
+                  <p className="mt-0.5 text-xs tabular-nums text-slate-500">
                     {formatDate(b.waktu)}
                     {b.labelUmur ? (
                       <span

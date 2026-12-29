@@ -172,7 +172,7 @@ export function KontakLaporanWhatsapp({
           <p className="text-xs font-semibold text-navy">{t.judulLaporan}</p>
           {onUbahBahasa !== undefined && (
             <div className="mt-1.5 flex items-center gap-2">
-              <span className="text-[11px] text-slate-500">{t.bahasa}</span>
+              <span className="text-xs text-slate-500">{t.bahasa}</span>
               <div
                 role="group"
                 aria-label={t.bahasa}

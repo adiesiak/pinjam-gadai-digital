@@ -212,7 +212,7 @@ function IsiUbahAkunPendana({
             disabled={busy}
             className="mt-1"
           />
-          <p className="mt-1.5 text-[11px] leading-5 text-muted-foreground">
+          <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
             Kode masuk dikirim ke alamat ini saat pendana membuka /auth. Alamat
             tidak boleh sama dengan akun lain.
           </p>
@@ -236,7 +236,7 @@ function IsiUbahAkunPendana({
             disabled={busy}
             className="mt-1"
           />
-          <p className="mt-1.5 text-[11px] leading-5 text-muted-foreground">
+          <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
             Dengan nomor ini pendana bisa meminta kode OTP di /auth tanpa email.
             Nomor luar Indonesia ditulis dengan kode negaranya, mis. +49 151
             2345678. Kosongkan untuk menghapusnya. Satu nomor hanya untuk satu

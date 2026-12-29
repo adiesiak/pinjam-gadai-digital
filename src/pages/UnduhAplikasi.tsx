@@ -302,7 +302,7 @@ export function UnduhAplikasiView({
                           <p className="text-2xl font-semibold tabular-nums tracking-tight">
                             {info.versiNama}
                           </p>
-                          <p className="text-[11px] tabular-nums text-slate-600">
+                          <p className="text-xs tabular-nums text-slate-600">
                             kode {info.versiKode}
                           </p>
                         </>
@@ -363,7 +363,7 @@ export function UnduhAplikasiView({
                       <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-[#e8e2d3] pt-4 text-xs">
                         <div>
                           <dt className="text-slate-600">Berkas</dt>
-                          <dd className="mt-0.5 font-mono text-[11px] text-slate-900">
+                          <dd className="mt-0.5 font-mono text-xs text-slate-900">
                             {NAMA_BERKAS_UNDUHAN}
                           </dd>
                         </div>
@@ -404,7 +404,7 @@ export function UnduhAplikasiView({
 
                       <p
                         aria-live="polite"
-                        className="mt-3 text-[11px] leading-5 text-slate-600"
+                        className="mt-3 text-xs leading-5 text-slate-600"
                       >
                         Berkas ini dipakai aplikasi untuk menawarkan pembaruan.
                         Versi lebih baru bisa muncul setelah rilis berikutnya.

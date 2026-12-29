@@ -94,7 +94,7 @@ export function KreditQueuePanel() {
         <CatatPengajuanManualButton jenis="kredit" />
       </div>
 
-      <p aria-live="polite" className="text-[11px] tabular-nums text-muted-foreground">
+      <p aria-live="polite" className="text-xs tabular-nums text-muted-foreground">
         Menampilkan {filteredRows.length} dari {rows.length} pengajuan
         {search.trim() !== "" ? " · filter pencarian aktif" : ""}
       </p>
@@ -108,11 +108,11 @@ export function KreditQueuePanel() {
           <section className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-slate-900">Menunggu keputusan</h2>
-              <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-amber-800">
+              <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold tabular-nums text-amber-800">
                 {menunggu.length}
               </span>
             </div>
-            <p className="text-[11px] leading-4 text-slate-500">
+            <p className="text-xs leading-4 text-slate-500">
               Persetujuan mencatat keputusan internal pada ledger; pembelian ke merchant ditangani
               di luar aplikasi.
             </p>
@@ -133,11 +133,11 @@ export function KreditQueuePanel() {
           <section className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-slate-900">Riwayat keputusan</h2>
-              <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-slate-600">
+              <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold tabular-nums text-slate-600">
                 {selesai.length}
               </span>
             </div>
-            <p className="text-[11px] leading-4 text-slate-500">
+            <p className="text-xs leading-4 text-slate-500">
               Status cicilan mengikuti ledger. Buka Detail untuk menandai pencairan atau menghapus
               data salah input.
             </p>

@@ -148,7 +148,7 @@ function MastercardMark() {
       </svg>
       <span
         aria-hidden="true"
-        className="mt-0.5 text-[7px] font-semibold text-[#1c1a15]"
+        className="mt-0.5 text-[10px] font-semibold text-[#1c1a15]"
         style={{ fontFamily: '"Mark for MC", Helvetica, Arial, sans-serif' }}
       >
         mastercard
@@ -159,7 +159,7 @@ function MastercardMark() {
 
 function PindaiCardMark() {
   return (
-    <span className="inline-flex items-center gap-1.5 text-[8px] font-semibold tracking-[0.12em] text-emerald-800">
+    <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.12em] text-emerald-800">
       <svg
         aria-hidden="true"
         viewBox="0 0 28 14"
@@ -590,7 +590,7 @@ export function PindaiCard3D({ className }: KartuHeroPindaiProps) {
                   "translate3d(var(--layer-x, 0px), var(--layer-y, 0px), 15px)",
               }}
             >
-              <p className="text-[10px] font-semibold uppercase tracking-[0.13em] text-[#1c1a15] sm:text-xs">
+              <p className="text-xs font-semibold uppercase tracking-[0.13em] text-[#1c1a15] sm:text-xs">
                 BUDI SANTOSO
               </p>
               <div className="mt-2 flex items-end justify-between gap-2">
@@ -598,7 +598,7 @@ export function PindaiCard3D({ className }: KartuHeroPindaiProps) {
                   <p className="font-mono text-xs tabular-nums tracking-[0.12em] text-emerald-800 sm:text-sm">
                     {NOMOR_TAMPILAN}
                   </p>
-                  <p className="mt-1 text-[8px] font-medium tracking-[0.12em] text-slate-600">
+                  <p className="mt-1 text-[10px] font-medium tracking-[0.12em] text-slate-600">
                     BERLAKU SAMPAI{" "}
                     <span className="font-mono text-slate-900">12/29</span>
                   </p>

@@ -47,7 +47,7 @@ export function ErrorPage({
       <span className="clay-icon-blue inline-flex size-11 items-center justify-center">
         <ShieldAlert className="size-5" />
       </span>
-      <p className="mt-4 text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
+      <p className="mt-4 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
         {kode}
       </p>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight">{judul}</h1>

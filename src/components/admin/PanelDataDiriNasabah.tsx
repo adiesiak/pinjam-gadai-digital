@@ -75,7 +75,7 @@ export function DataDiriRingkas({ data }: { data: DataDiriTampil }) {
   return (
     <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
+        <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
           <IdCard className="size-3.5" aria-hidden /> Data diri tersimpan
         </p>
         {data.ada && (
@@ -151,7 +151,7 @@ export function VerifikasiIdentitasRingkas({
     return (
       <div className="rounded-xl border border-dashed border-slate-300 px-3 py-2.5">
         <p className="text-xs font-medium text-muted-foreground">Belum diverifikasi</p>
-        <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">
+        <p className="mt-0.5 text-xs leading-4 text-muted-foreground">
           Identitas nasabah ini belum diputuskan petugas. Dokumen yang diunggah tidak otomatis
           berarti terverifikasi — petugas perlu mencatat putusannya.
         </p>
@@ -181,12 +181,12 @@ export function VerifikasiIdentitasRingkas({
         )}
         {terverifikasi ? "Identitas terverifikasi" : "Verifikasi identitas ditolak"}
       </p>
-      <p className="mt-1 text-[11px] leading-4 text-muted-foreground">
+      <p className="mt-1 text-xs leading-4 text-muted-foreground">
         Diputuskan {formatWaktuWIB(verifikasi.pada)} WIB oleh {verifikasi.olehLabel}.
         Keputusan ini terpisah dari keputusan pinjaman.
       </p>
       {verifikasi.catatan !== undefined && verifikasi.catatan !== "" && (
-        <p className="mt-1 text-[11px] leading-4 text-navy">Catatan: {verifikasi.catatan}</p>
+        <p className="mt-1 text-xs leading-4 text-navy">Catatan: {verifikasi.catatan}</p>
       )}
     </div>
   );

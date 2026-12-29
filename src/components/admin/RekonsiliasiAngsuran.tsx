@@ -130,28 +130,28 @@ function PanelVerifikasiBukti({ row, onClose }: { row: Baris; onClose: () => voi
           <section className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
             <dl className="grid grid-cols-2 gap-3 text-xs">
               <div>
-                <dt className="text-[10px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+                <dt className="text-xs font-semibold uppercase tracking-[0.1em] text-slate-500">
                   Nominal diklaim
                 </dt>
                 <dd className="mt-0.5 text-base font-semibold tabular-nums text-slate-900">
                   {formatRupiah(row.jumlah)}
                 </dd>
-                <dd className="text-[11px] tabular-nums text-muted-foreground">
+                <dd className="text-xs tabular-nums text-muted-foreground">
                   3 digit akhir {tigaDigitNominal(row.jumlah)}
                 </dd>
               </div>
               <div>
-                <dt className="text-[10px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+                <dt className="text-xs font-semibold uppercase tracking-[0.1em] text-slate-500">
                   Pinjaman
                 </dt>
                 <dd className="mt-0.5 font-medium text-slate-800">{row.nomorPinjaman}</dd>
-                <dd className="text-[11px] text-muted-foreground">
+                <dd className="text-xs text-muted-foreground">
                   {row.tenorBulan === null ? `${row.tenorHari} hari` : `${row.tenorBulan} bulan`} ·
                   transfer {formatTanggalWIB(row.tanggalTransfer)}
                 </dd>
               </div>
             </dl>
-            <div className="mt-3 flex flex-wrap items-center gap-3 text-[11px]">
+            <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
               {row.buktiUrl === null ? (
                 <span className="text-amber-700">Bukti tidak dapat dibuka.</span>
               ) : (
@@ -234,7 +234,7 @@ function PanelVerifikasiBukti({ row, onClose }: { row: Baris; onClose: () => voi
                   disabled={busy}
                   className="tabular-nums"
                 />
-                <p className="text-[11px] leading-4 text-muted-foreground">
+                <p className="text-xs leading-4 text-muted-foreground">
                   Harus sama dengan tagihan termasuk denda. Server menolak angka yang berbeda.
                 </p>
               </div>
@@ -298,26 +298,26 @@ function BarisAntrean({ row, onBuka }: { row: Baris; onBuka: () => void }) {
     <li className="grid gap-3 px-4 py-3 transition-colors hover:bg-slate-50/70 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-center">
       <div className="min-w-0">
         <p className="truncate text-sm font-semibold text-slate-900">{row.namaPeminjam}</p>
-        <p className="mt-0.5 text-[11px] text-muted-foreground">
+        <p className="mt-0.5 text-xs text-muted-foreground">
           {row.nomorPinjaman} · bukti {row.nomorReferensi} ·{" "}
           {row.tenorBulan === null ? `${row.tenorHari} hari` : `${row.tenorBulan} bulan`}
         </p>
       </div>
 
       <div className="min-w-0">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+        <p className="text-xs font-semibold uppercase tracking-[0.1em] text-slate-500">
           Nominal
         </p>
         <p className="text-sm font-semibold tabular-nums text-slate-900">
           {formatRupiah(row.jumlah)}
         </p>
-        <p className="text-[11px] tabular-nums text-muted-foreground">
+        <p className="text-xs tabular-nums text-muted-foreground">
           3 digit akhir {tigaDigitNominal(row.jumlah)}
         </p>
       </div>
 
       <div className="min-w-0">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+        <p className="text-xs font-semibold uppercase tracking-[0.1em] text-slate-500">
           Tagihan
         </p>
         <p className="text-sm tabular-nums text-slate-800">
@@ -325,7 +325,7 @@ function BarisAntrean({ row, onBuka }: { row: Baris; onBuka: () => void }) {
         </p>
         {row.saran !== null && (
           <p
-            className={`text-[11px] leading-4 ${cocok ? "text-success-foreground" : "text-amber-800"}`}
+            className={`text-xs leading-4 ${cocok ? "text-success-foreground" : "text-amber-800"}`}
           >
             {cocok ? "Nominal cocok" : `Selisih ${formatRupiah(row.saran.selisih)}`}
           </p>
@@ -431,7 +431,7 @@ export function RekonsiliasiAngsuran() {
         </div>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="hidden gap-3 border-b border-slate-200 bg-slate-50/80 px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500 md:grid md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+          <div className="hidden gap-3 border-b border-slate-200 bg-slate-50/80 px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-slate-500 md:grid md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
             <span>Peminjam &amp; ID transaksi</span>
             <span>Nominal</span>
             <span>Tagihan</span>

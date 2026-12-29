@@ -529,7 +529,7 @@ export function ContractSigningDialog({
                         className="h-28 w-full touch-none"
                       />
                       <span className="pointer-events-none absolute inset-x-4 bottom-8 border-b border-dashed border-slate-200" />
-                      <span className="pointer-events-none absolute bottom-2 right-3 text-[10px] text-slate-400">
+                      <span className="pointer-events-none absolute bottom-2 right-3 text-xs text-slate-400">
                         Peminjam · {borrowerName}
                       </span>
                     </div>

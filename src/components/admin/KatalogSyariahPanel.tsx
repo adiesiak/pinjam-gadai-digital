@@ -202,7 +202,7 @@ export function KatalogSyariahPanel() {
               {`${semua.length} barang · ${jumlahAktif} aktif`}
             </span>
           </h3>
-          <p className="mt-0.5 max-w-xl text-[11px] leading-5 text-muted-foreground">
+          <p className="mt-0.5 max-w-xl text-xs leading-5 text-muted-foreground">
             Angka besar adalah harga akad: harga pokok mitra ditambah margin{" "}
             {marginPersen}%. Perubahan harga hanya berlaku untuk pengajuan
             berikutnya.
@@ -234,7 +234,7 @@ export function KatalogSyariahPanel() {
         </div>
       </div>
 
-      <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-[11px] leading-5 text-amber-950">
+      <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs leading-5 text-amber-950">
         <ShieldAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
         <span>
           Pulsa/PPOB boleh dinonaktifkan kapan saja: hilang dari formulir,
@@ -244,7 +244,7 @@ export function KatalogSyariahPanel() {
       </p>
 
       {data.belumDimuat > 0 && (
-        <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] leading-5 text-slate-700">
+        <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-700">
           <span className="font-semibold tabular-nums">
             {data.belumDimuat} barang
           </span>{" "}
@@ -268,7 +268,7 @@ export function KatalogSyariahPanel() {
           />
         </div>
         {cari.trim() !== "" && (
-          <p className="text-[11px] tabular-nums text-slate-500">
+          <p className="text-xs tabular-nums text-slate-500">
             {`${baris.length} dari ${semua.length} cocok`}
           </p>
         )}
@@ -295,11 +295,11 @@ export function KatalogSyariahPanel() {
                 <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/80 px-3 py-1.5">
                   <h4
                     id={idJudul}
-                    className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-600"
+                    className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-600"
                   >
                     {kategori}
                   </h4>
-                  <span className="text-[11px] tabular-nums text-slate-500">
+                  <span className="text-xs tabular-nums text-slate-500">
                     {items.length} barang
                   </span>
                 </div>
@@ -329,17 +329,17 @@ export function KatalogSyariahPanel() {
                             {item.nama}
                           </span>
                           {!item.aktif && (
-                            <span className="rounded border border-slate-300 bg-white px-1 py-px text-[10px] font-semibold text-slate-600 no-underline">
+                            <span className="rounded border border-slate-300 bg-white px-1 py-px text-xs font-semibold text-slate-600 no-underline">
                               Nonaktif
                             </span>
                           )}
                           {!item.dimuat && (
-                            <span className="rounded border border-amber-300 bg-amber-50 px-1 py-px text-[10px] font-semibold text-amber-900">
+                            <span className="rounded border border-amber-300 bg-amber-50 px-1 py-px text-xs font-semibold text-amber-900">
                               Daftar awal
                             </span>
                           )}
                         </span>
-                        <span className="block truncate text-[11px] leading-4 text-slate-500">
+                        <span className="block truncate text-xs leading-4 text-slate-500">
                           {LABEL_JENIS_BARANG[item.jenisBarang]} · {item.kode}
                         </span>
                       </button>
@@ -347,7 +347,7 @@ export function KatalogSyariahPanel() {
                         <span className="block text-[13px] font-semibold tabular-nums text-slate-900">
                           {formatRupiah(hargaJualMurabahah(item.harga, marginPersen))}
                         </span>
-                        <span className="block text-[10px] tabular-nums text-slate-500">
+                        <span className="block text-xs tabular-nums text-slate-500">
                           pokok {formatRupiah(item.harga)}
                         </span>
                       </span>
@@ -460,7 +460,7 @@ export function KatalogSyariahPanel() {
                     }
                     className="mt-1 tabular-nums"
                   />
-                  <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
                     Minimal {formatRupiah(MIN_AKAD_SYARIAH)} (batas akad).
                   </p>
                 </div>
@@ -500,11 +500,11 @@ export function KatalogSyariahPanel() {
                     Riwayat harga
                   </p>
                   {riwayat === undefined ? (
-                    <p className="mt-1 text-[11px] text-muted-foreground">
+                    <p className="mt-1 text-xs text-muted-foreground">
                       Memuat riwayat…
                     </p>
                   ) : riwayat.length === 0 ? (
-                    <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
                       Belum ada perubahan harga sejak barang ini dimuat.
                     </p>
                   ) : (
@@ -512,7 +512,7 @@ export function KatalogSyariahPanel() {
                       {riwayat.map((barisRiwayat) => (
                         <li
                           key={`${barisRiwayat.diubahPada}-${barisRiwayat.hargaLama}`}
-                          className="py-1.5 text-[11px] leading-5 text-slate-700"
+                          className="py-1.5 text-xs leading-5 text-slate-700"
                         >
                           <span className="tabular-nums">
                             {formatRupiah(barisRiwayat.hargaLama)} →{" "}

@@ -105,7 +105,7 @@ export function CariCepatAdmin({
       >
         <Search className="size-3.5" aria-hidden="true" />
         Cari cepat
-        <kbd className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] text-slate-500">
+        <kbd className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-xs text-slate-500">
           Ctrl K
         </kbd>
       </button>
@@ -140,7 +140,7 @@ export function CariCepatAdmin({
                 >
                   <UserRound className="size-4 shrink-0 text-slate-500" aria-hidden="true" />
                   <span className="min-w-0 flex-1 truncate font-medium">{orang.nama}</span>
-                  <span className="truncate text-[11px] text-slate-500">
+                  <span className="truncate text-xs text-slate-500">
                     {orang.kodePeminjam ?? orang.email ?? ""}
                   </span>
                 </CommandItem>
@@ -149,7 +149,7 @@ export function CariCepatAdmin({
           )}
 
           {nasabah?.dibatasi === true && (
-            <p className="px-3 py-2 text-[11px] leading-5 text-amber-700">
+            <p className="px-3 py-2 text-xs leading-5 text-amber-700">
               {pesanHasilTerpotong(nasabah.jenis)}
             </p>
           )}
@@ -171,7 +171,7 @@ export function CariCepatAdmin({
                 >
                   <Search className="size-4 shrink-0 text-slate-400" aria-hidden="true" />
                   <span className="min-w-0 flex-1 truncate font-medium">{item.label}</span>
-                  <span className="shrink-0 text-[11px] text-slate-500">{item.grup}</span>
+                  <span className="shrink-0 text-xs text-slate-500">{item.grup}</span>
                 </CommandItem>
               ))}
             </CommandGroup>

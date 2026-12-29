@@ -193,7 +193,7 @@ export function BagianSuratSomasi({
               : `${terbit.nomorSurat} · diterbitkan ${formatTanggalWIB(terbit.pada)} oleh ${terbit.olehLabel}.`}
           </p>
           {diserahkan && terbit !== null && (
-            <p className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-success-border bg-success-soft px-2 py-0.5 text-[11px] font-semibold text-success-foreground">
+            <p className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-success-border bg-success-soft px-2 py-0.5 text-xs font-semibold text-success-foreground">
               <Check className="size-3" aria-hidden="true" />
               Diserahkan {formatTanggalWIB(terbit.diserahkanPada ?? 0)} melalui{" "}
               {labelKanal(terbit.diserahkanMelalui)}
@@ -201,7 +201,7 @@ export function BagianSuratSomasi({
             </p>
           )}
           {terbit?.tindakLanjut != null && (
-            <p className="mt-1 text-[11px] leading-4 text-slate-600">
+            <p className="mt-1 text-xs leading-4 text-slate-600">
               Tindak lanjut:{" "}
               <strong>
                 {LABEL_TINDAK_LANJUT_SOMASI[terbit.tindakLanjut as TindakLanjutSomasi] ??
@@ -244,13 +244,13 @@ export function BagianSuratSomasi({
       </div>
 
       {hasil.berubah && (
-        <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-4 text-amber-900">
+        <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-4 text-amber-900">
           Kewajiban tercatat sudah berubah sejak surat diterbitkan. Unduhan memakai angka saat
           diterbitkan; catat pembayaran lewat jalur pinjaman lebih dulu bila perlu surat baru.
         </p>
       )}
       {!hasil.bolehKirim && hasil.alasanKirim !== null && (
-        <p className="mt-2 text-[11px] leading-4 text-muted-foreground">{hasil.alasanKirim}</p>
+        <p className="mt-2 text-xs leading-4 text-muted-foreground">{hasil.alasanKirim}</p>
       )}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -355,7 +355,7 @@ export function BagianSuratSomasi({
 
       {diserahkan && (
         <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2.5">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-600">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
             Catat hasil setelah surat diserahkan
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -376,7 +376,7 @@ export function BagianSuratSomasi({
               </Button>
             ))}
           </div>
-          <p className="mt-1.5 text-[11px] leading-4 text-muted-foreground">
+          <p className="mt-1.5 text-xs leading-4 text-muted-foreground">
             Catatan ini tidak memindahkan uang dan tidak mengubah tenor. Pembayaran tetap dicatat
             lewat jalur pinjaman; perpanjangan tenor lewat modul restrukturisasi.
           </p>
@@ -399,7 +399,7 @@ export function BagianSuratSomasi({
           {hasil.riwayatKirim.map((baris, indeks) => (
             <li
               key={`${baris.kanal}-${baris.pada}-${indeks}`}
-              className="flex flex-wrap items-baseline gap-x-1.5 text-[11px] leading-4"
+              className="flex flex-wrap items-baseline gap-x-1.5 text-xs leading-4"
             >
               <span className="font-medium text-slate-700">
                 {baris.kanal === "whatsapp" ? "WhatsApp" : "Email"}
@@ -430,7 +430,7 @@ export function BagianSuratSomasi({
               {surat.identitas.namaBadan}
             </p>
             <h3 className="mt-1 font-serif text-lg font-semibold">Surat Somasi</h3>
-            <p className="mt-1 text-[11px] leading-5 text-slate-600">
+            <p className="mt-1 text-xs leading-5 text-slate-600">
               Nomor {surat.nomorSurat}
               <br />
               Tanggal {surat.tanggalTeks}
@@ -483,7 +483,7 @@ export function BagianSuratSomasi({
           </div>
 
           <p className="mt-6 text-xs font-semibold">{surat.pembuat}</p>
-          <p className="text-[10px] leading-4 text-slate-500">
+          <p className="text-xs leading-4 text-slate-500">
             Dibuat {surat.tanggalTeks} melalui aplikasi PINDAI.
           </p>
         </article>

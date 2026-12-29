@@ -128,14 +128,14 @@ export function BagianRestrukturisasi({
               ? `Usulan cicilan ${formatRupiah(hasil.menunggu.usulanCicilan ?? 0)} per pembayaran`
               : `Usulan perpanjangan: ${hasil.menunggu.tenorBaruHari} hari (+${hasil.menunggu.tambahanHari})`}
           </p>
-          <p className="mt-1 text-[11px] leading-4 text-amber-900">
+          <p className="mt-1 text-xs leading-4 text-amber-900">
             Diajukan {formatTanggalWIB(hasil.menunggu.dibuatPada)} oleh{" "}
             {hasil.menunggu.diajukanOlehLabel}
             {hasil.menunggu.diajukanOlehNasabah ? " lewat dashboard nasabah" : ""}.
             Alasan: {hasil.menunggu.alasan}
           </p>
           {hasil.menunggu.jenis === "cicilan" && hasil.totalKewajiban !== null && (
-            <p className="mt-1 text-[11px] leading-4 text-amber-900">
+            <p className="mt-1 text-xs leading-4 text-amber-900">
               Total kewajiban {formatRupiah(hasil.totalKewajiban)} · sekitar{" "}
               {Math.ceil(
                 hasil.totalKewajiban / Math.max(1, hasil.menunggu.usulanCicilan ?? 1),
@@ -183,7 +183,7 @@ export function BagianRestrukturisasi({
       {hasil.menunggu === null && (
         <div className="mt-3 space-y-2">
           {!hasil.boleh && hasil.alasan !== null && (
-            <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] leading-4 text-slate-600">
+            <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-4 text-slate-600">
               {hasil.alasan}
             </p>
           )}
@@ -250,7 +250,7 @@ export function BagianRestrukturisasi({
       {hasil.riwayat.length > 0 && (
         <ul className="mt-3 space-y-1 border-t border-slate-100 pt-2">
           {hasil.riwayat.slice(0, 5).map((r) => (
-            <li key={r._id} className="text-[11px] leading-4 text-slate-600">
+            <li key={r._id} className="text-xs leading-4 text-slate-600">
               <strong>
                 {LABEL_STATUS_RESTRUKTURISASI[r.status as StatusRestrukturisasi] ?? r.status}
               </strong>{" "}

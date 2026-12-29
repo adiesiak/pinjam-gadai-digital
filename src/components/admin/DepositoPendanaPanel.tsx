@@ -247,13 +247,13 @@ function Kartu({
 }) {
   return (
     <div className={`rounded-xl border px-3.5 py-3 ${kelas}`}>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em]">
+      <p className="text-xs font-semibold uppercase tracking-[0.14em]">
         {judul}
       </p>
       <p className="mt-1 text-lg font-semibold leading-tight tabular-nums">
         {nilai}
       </p>
-      <p className="mt-0.5 text-[11px] leading-5 text-muted-foreground">
+      <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
         {catatan}
       </p>
     </div>
@@ -422,7 +422,7 @@ export function DepositoPendanaPanel() {
               gadai)&quot;.
             </p>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600">
             {data.baris.length} deposito tercatat
             {data.terpotong ? " (200 terbaru)" : ""}
           </span>
@@ -516,7 +516,7 @@ export function DepositoPendanaPanel() {
           />
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-[11px] leading-5 text-slate-600">
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs leading-5 text-slate-600">
           <span>
             Saldo kliring:{" "}
             <strong className="tabular-nums text-navy">
@@ -567,7 +567,7 @@ export function DepositoPendanaPanel() {
           <div className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[1500px] border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-200 text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+                <tr className="border-b border-slate-200 text-xs uppercase tracking-[0.08em] text-muted-foreground">
                   <th className="py-2 pr-3 font-medium">Deposito</th>
                   <th className="py-2 pr-3 font-medium">Pendana</th>
                   <th className="py-2 pr-3 font-medium">Nominal</th>
@@ -637,10 +637,10 @@ export function DepositoPendanaPanel() {
                       className="border-b border-slate-100 align-top last:border-b-0"
                     >
                       <td className="py-2.5 pr-3">
-                        <p className="font-mono text-[11px] text-slate-500">
+                        <p className="font-mono text-xs text-slate-500">
                           {b.nomorReferensi}
                         </p>
-                        <p className="mt-0.5 text-[11px] text-slate-600">
+                        <p className="mt-0.5 text-xs text-slate-600">
                           {CARA_CAIR[b.caraCairKeuntungan]}
                         </p>
                       </td>
@@ -649,7 +649,7 @@ export function DepositoPendanaPanel() {
                           {b.namaDana ?? "Tanpa nama"}
                         </p>
                         {b.emailDana !== null && (
-                          <p className="mt-0.5 break-all text-[11px] text-muted-foreground">
+                          <p className="mt-0.5 break-all text-xs text-muted-foreground">
                             {b.emailDana}
                           </p>
                         )}
@@ -664,7 +664,7 @@ export function DepositoPendanaPanel() {
                       </td>
                       <td className="py-2.5 pr-3">
                         <span
-                          className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${meta.kelas}`}
+                          className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold ${meta.kelas}`}
                         >
                           {meta.label}
                         </span>
@@ -672,7 +672,7 @@ export function DepositoPendanaPanel() {
                       <td className="py-2.5 pr-3">
                         <label
                           htmlFor={`hari-alokasi-${b._id}`}
-                          className="block text-[11px] font-medium text-slate-600"
+                          className="block text-xs font-medium text-slate-600"
                         >
                           Hari alokasi
                         </label>
@@ -781,7 +781,7 @@ export function DepositoPendanaPanel() {
                           </div>
                         )}
                         {alasanTerkunci !== null && (
-                          <p className="mt-1 max-w-[15rem] text-[11px] leading-5 text-muted-foreground">
+                          <p className="mt-1 max-w-[15rem] text-xs leading-5 text-muted-foreground">
                             {alasanTerkunci}
                           </p>
                         )}
@@ -789,7 +789,7 @@ export function DepositoPendanaPanel() {
                       <td className="whitespace-nowrap py-2.5 pr-3 text-slate-600">
                         {tanggal(b.jatuhTempo)}
                         <br />
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-xs text-muted-foreground">
                           mulai {tanggal(mulai)}
                         </span>
                       </td>

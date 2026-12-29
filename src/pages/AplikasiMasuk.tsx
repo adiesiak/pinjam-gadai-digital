@@ -101,7 +101,7 @@ export default function AplikasiMasuk() {
           ) : (
             <div className="space-y-4">
               <div className="rounded-2xl bg-[#f7f5f0] p-4 text-center">
-                <p className="text-[11px] uppercase tracking-wide text-slate-500">
+                <p className="text-xs uppercase tracking-wide text-slate-500">
                   Kode aplikasi · berlaku 5 menit
                 </p>
                 <p className="mt-1 font-mono text-2xl font-bold tracking-[0.3em] text-slate-900">
@@ -122,7 +122,7 @@ export default function AplikasiMasuk() {
               >
                 Buka aplikasi PINDAI
               </a>
-              <p className="text-[11px] leading-relaxed text-slate-500">
+              <p className="text-xs leading-relaxed text-slate-500">
                 Tombol di atas memanggil aplikasi lewat tautan <code>pindai://masuk</code>. Bila
                 tidak terbuka otomatis, buka aplikasi lalu tempel kode di layar masuk, atau minta
                 kode baru setelah 5 menit.
@@ -135,7 +135,7 @@ export default function AplikasiMasuk() {
           ) : null}
         </div>
 
-        <p className="px-2 text-[11px] leading-relaxed text-slate-500">
+        <p className="px-2 text-xs leading-relaxed text-slate-500">
           Kode hanya bisa dipakai sekali dan tidak memberi akses permanen ke peramban ini. Setelah
           ditukar, aplikasi membuat sesinya sendiri dan kode langsung mati.
         </p>

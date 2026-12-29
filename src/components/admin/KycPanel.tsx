@@ -231,7 +231,7 @@ function Tanda({ nada, children }: { nada: "amber" | "merah" | "hijau" | "abu"; 
     abu: "bg-slate-100 text-slate-600",
   }[nada];
   return (
-    <span className={cn("flex items-center gap-1 rounded-lg px-2 py-1 text-[11px]", kelas)}>{children}</span>
+    <span className={cn("flex items-center gap-1 rounded-lg px-2 py-1 text-xs", kelas)}>{children}</span>
   );
 }
 
@@ -290,12 +290,12 @@ export function BarisKyc({
 
       {/* Baris 2: email + kode pengajuan. Dua nasabah bernama sama dibedakan
           dari sini, dan kode panjang tidak pernah pecah baris. */}
-      <div className="flex items-center justify-between gap-2 text-[11px] leading-4">
+      <div className="flex items-center justify-between gap-2 text-xs leading-4">
         <span className="min-w-0 truncate text-muted-foreground">
           {item.email ?? "tanpa email"}
         </span>
         <span
-          className="shrink-0 whitespace-nowrap font-mono text-[10px] text-slate-600"
+          className="shrink-0 whitespace-nowrap font-mono text-xs text-slate-600"
           title={kode ?? "tanpa kode nasabah"}
         >
           {kode === null ? "tanpa kode nasabah" : potongTengah(kode, 18)}
@@ -346,7 +346,7 @@ export function BarisKyc({
             {mesin.diterapkan === true ? "" : " (tidak diterapkan)"}
           </Tanda>
         )}
-        <span className="ml-auto shrink-0 whitespace-nowrap text-[10px] tabular-nums text-slate-600">
+        <span className="ml-auto shrink-0 whitespace-nowrap text-xs tabular-nums text-slate-600">
           {lamaMenunggu(item.diajukanPada, WAKTU_MUAT_DAFTAR)}
         </span>
       </div>
@@ -478,7 +478,7 @@ function IsiDaftarKyc({
             <PopoverContent align="end" className="w-80 space-y-3 p-3">
               <div className="space-y-1.5">
                 <label
-                  className="text-[11px] font-semibold text-slate-800"
+                  className="text-xs font-semibold text-slate-800"
                   htmlFor={`${idPrefix}-hasil`}
                 >
                   Hasil pemeriksaan
@@ -505,7 +505,7 @@ function IsiDaftarKyc({
               </div>
 
               <div className="space-y-1.5">
-                <p className="text-[11px] font-semibold text-slate-800">
+                <p className="text-xs font-semibold text-slate-800">
                   Rentang tanggal diajukan
                 </p>
                 <div className="flex items-center gap-1.5">
@@ -517,7 +517,7 @@ function IsiDaftarKyc({
                     onChange={(e) => kendali.setDari(e.target.value)}
                     className="h-8 min-w-0 flex-1 text-xs"
                   />
-                  <span className="shrink-0 text-[11px] text-slate-600">s/d</span>
+                  <span className="shrink-0 text-xs text-slate-600">s/d</span>
                   <Input
                     type="date"
                     aria-label="Diajukan sampai tanggal"
@@ -530,7 +530,7 @@ function IsiDaftarKyc({
               </div>
 
               <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
-                <p className="text-[11px] leading-4 text-slate-600">
+                <p className="text-xs leading-4 text-slate-600">
                   {adaFilterKyc(filterRingkas) ? "Saringan aktif." : "Belum ada saringan."}
                 </p>
                 <Button type="button" size="sm" variant="outline" onClick={kendali.kosongkan}>
@@ -541,7 +541,7 @@ function IsiDaftarKyc({
           </Popover>
         </div>
 
-        <p className="text-[11px] tabular-nums text-slate-600">
+        <p className="text-xs tabular-nums text-slate-600">
           {daftar === undefined
             ? "Memuat antrean…"
             : `${ringkasJumlahKyc(daftar.tampil, daftar.total)} · urut terlama dulu`}
@@ -552,7 +552,7 @@ function IsiDaftarKyc({
         {daftar === undefined ? (
           <SkeletonBarisDaftar baris={4} />
         ) : item.length === 0 ? (
-          <div className="rounded-xl border border-slate-200 bg-white p-3 text-[11px] leading-5 text-slate-700">
+          <div className="rounded-xl border border-slate-200 bg-white p-3 text-xs leading-5 text-slate-700">
             {adaFilterKyc(filterRingkas) ? (
               <>
                 Tidak ada pengajuan KYC yang cocok dengan {ringkasFilterKyc(filterRingkas).join(" dan ")}.
@@ -604,7 +604,7 @@ function JudulBagian({
         {judul}
       </p>
       {keterangan !== undefined && (
-        <p className="mt-0.5 text-[11px] leading-5 text-muted-foreground">{keterangan}</p>
+        <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{keterangan}</p>
       )}
     </div>
   );
@@ -620,7 +620,7 @@ function JudulBagian({
 export function OcrKtpKyc({ ocr }: { ocr: DetailKycTampil["ocrKtp"] }) {
   if (ocr === null) {
     return (
-      <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-900">
+      <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
         Belum ada hasil OCR KTP untuk nasabah ini. Ketidaksesuaian teks KTP belum bisa diperiksa —
         nilai tidak dikarang.
       </p>
@@ -636,7 +636,7 @@ export function OcrKtpKyc({ ocr }: { ocr: DetailKycTampil["ocrKtp"] }) {
           Keyakinan {Math.round(ocr.konfidensi)} ({tingkatTeks}
           {tingkat === "tinggi" ? `, ambang ${AMBANG_KEYAKINAN_TINGGI}` : ""})
         </Tanda>
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-xs text-muted-foreground">
           dipindai {waktu(ocr.pada)} · sumber {ocr.sumber}
         </span>
       </div>
@@ -645,7 +645,7 @@ export function OcrKtpKyc({ ocr }: { ocr: DetailKycTampil["ocrKtp"] }) {
         <Baris label="Nama terbaca" nilai={ocr.nama ?? "tidak terbaca"} />
         <Baris label="Alamat terbaca" nilai={ocr.alamat ?? "tidak terbaca"} />
       </dl>
-      <p className="mt-2 text-[10px] leading-4 text-muted-foreground">
+      <p className="mt-2 text-xs leading-4 text-muted-foreground">
         OCR hanya membaca teks dari gambar. Ia bukan bukti keaslian KTP dan tidak diverifikasi ke
         Dukcapil.
       </p>
@@ -669,7 +669,7 @@ export function KetidaksesuaianKtp({
   const total = ketidaksesuaian.material.length + ketidaksesuaian.lunak.length;
   if (total === 0) {
     return (
-      <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] leading-5 text-slate-700">
+      <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-700">
         {adaOcr
           ? "Tidak ada perbedaan yang TERBACA mesin antara teks KTP dan isian. Ini bukan bukti bahwa data pasti cocok."
           : "Belum bisa dibandingkan: hasil OCR KTP belum tersedia."}
@@ -681,7 +681,7 @@ export function KetidaksesuaianKtp({
       {ketidaksesuaian.material.map((b) => (
         <li
           key={`material-${b.field}`}
-          className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[11px] leading-5 text-red-900"
+          className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs leading-5 text-red-900"
         >
           <strong>{b.label} tidak cocok (material).</strong> KTP: “{b.ocr}” · isian: “{b.form}”.
         </li>
@@ -689,7 +689,7 @@ export function KetidaksesuaianKtp({
       {ketidaksesuaian.lunak.map((b) => (
         <li
           key={`lunak-${b.field}`}
-          className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-900"
+          className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900"
         >
           {b.label} berbeda (bukan material). KTP: “{b.ocr}” · isian: “{b.form}”.
         </li>
@@ -713,7 +713,7 @@ export function KeputusanOtomatisKyc({
   keputusan: NonNullable<DetailKycTampil["keputusanOtomatis"]>;
 }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] leading-5 text-slate-700">
+    <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-700">
       <p className="font-semibold text-slate-900">
         Pemeriksaan otomatis terakhir: {LABEL_STATUS_KYC[keputusan.keputusan as StatusKyc]} ·{" "}
         {keputusan.diterapkan ? "sudah mengubah status" : "status TIDAK diubah"} ·{" "}
@@ -730,7 +730,7 @@ export function KeputusanOtomatisKyc({
           </li>
         ))}
       </ul>
-      <p className="mt-1.5 text-[10px]">
+      <p className="mt-1.5 text-xs">
         Aturan {keputusan.versiAturan} · sumber {keputusan.sumber} · pelaku {keputusan.aktor}. Pemeriksaan
         otomatis tidak membuktikan keaslian KTP dan tidak diverifikasi ke Dukcapil.
       </p>
@@ -741,12 +741,12 @@ export function KeputusanOtomatisKyc({
 /** Riwayat status versi ringkas untuk petugas. */
 export function KycRiwayatRingkas({ riwayat }: { riwayat: DetailKycTampil["riwayat"] }) {
   if (riwayat.length === 0) {
-    return <p className="text-[11px] text-muted-foreground">Belum ada perubahan status.</p>;
+    return <p className="text-xs text-muted-foreground">Belum ada perubahan status.</p>;
   }
   return (
     <ul className="space-y-2">
       {riwayat.map((item, index) => (
-        <li key={`${item.waktu}-${index}`} className="text-[11px] leading-5">
+        <li key={`${item.waktu}-${index}`} className="text-xs leading-5">
           <span className="font-medium">
             {item.dari === "-" ? "Baru" : LABEL_STATUS_KYC[item.dari as StatusKyc]} →{" "}
             {LABEL_STATUS_KYC[item.ke as StatusKyc]}
@@ -772,13 +772,13 @@ export function KycRiwayatRingkas({ riwayat }: { riwayat: DetailKycTampil["riway
  */
 export function KycAuditRingkas({ audit }: { audit: DetailKycTampil["audit"] }) {
   if (audit.length === 0) {
-    return <p className="text-[11px] text-muted-foreground">Belum ada entri audit untuk nasabah ini.</p>;
+    return <p className="text-xs text-muted-foreground">Belum ada entri audit untuk nasabah ini.</p>;
   }
   return (
     <ul className="space-y-2">
       {audit.map((a, index) => (
-        <li key={`${a.waktu}-${index}`} className="text-[11px] leading-5">
-          <span className="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-700">
+        <li key={`${a.waktu}-${index}`} className="text-xs leading-5">
+          <span className="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-700">
             {a.aksi}
           </span>{" "}
           <span className="text-muted-foreground">
@@ -806,7 +806,7 @@ function KycKepalaRingkas({ detail }: { detail: DetailKycTampil }) {
     <>
       <div className="flex flex-wrap items-center gap-2">
         <StatusKycBadge status={detail.status} />
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-xs text-muted-foreground">
           Diajukan {waktu(detail.diajukanPada)} · keputusan terakhir {waktu(detail.diputuskanPada)}
           {detail.diputuskanOlehLabel === null ? "" : ` oleh ${detail.diputuskanOlehLabel}`}
         </span>
@@ -822,7 +822,7 @@ function KycKepalaRingkas({ detail }: { detail: DetailKycTampil }) {
 function KycPdpRingkas({ detail }: { detail: DetailKycTampil }) {
   if (detail.persetujuanAktif) {
     return (
-      <p className="rounded-xl border border-success-border bg-success-soft px-3 py-2 text-[11px] leading-5 text-success-foreground">
+      <p className="rounded-xl border border-success-border bg-success-soft px-3 py-2 text-xs leading-5 text-success-foreground">
         Persetujuan pemrosesan data tercatat {waktu(detail.persetujuan?.pada ?? null)} (versi{" "}
         {detail.persetujuan?.versi ?? "—"}) oleh {detail.persetujuan?.olehLabel ?? "—"}.
       </p>
@@ -831,7 +831,7 @@ function KycPdpRingkas({ detail }: { detail: DetailKycTampil }) {
   return (
     <p
       role="alert"
-      className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[11px] leading-5 text-red-900"
+      className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs leading-5 text-red-900"
     >
       Nasabah <strong>belum memiliki persetujuan pemrosesan data yang berlaku</strong>. Jangan
       verifikasi identitas sebelum dasar pemrosesan tercatat.
@@ -894,8 +894,8 @@ function KycOtpRingkas({ detail }: { detail: DetailKycTampil }) {
       <p
         className={
           detail.nomorWhatsAppTerbukti
-            ? "rounded-xl border border-success-border bg-success-soft px-3 py-2 text-[11px] leading-5 text-success-foreground"
-            : "rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-900"
+            ? "rounded-xl border border-success-border bg-success-soft px-3 py-2 text-xs leading-5 text-success-foreground"
+            : "rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900"
         }
       >
         {detail.nomorWhatsAppTerbukti ? (
@@ -973,7 +973,7 @@ function KycDokumenRingkas({ detail }: { detail: DetailKycTampil }) {
         keterangan="“Siap” berarti ISI berkas sudah diperiksa server (magic bytes) — bukan penilaian bahwa KTP-nya asli."
       />
       {detail.kekurangan.length > 0 && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-900">
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
           <p className="font-semibold">Isian belum lengkap, tidak bisa diverifikasi:</p>
           <ul className="mt-1 list-disc pl-4">
             {detail.kekurangan.map((item) => (
@@ -1006,7 +1006,7 @@ function KycDokumenRingkas({ detail }: { detail: DetailKycTampil }) {
                 </Button>
               </span>
             </TooltipTrigger>
-            <TooltipContent className="max-w-64 text-[11px] leading-5">
+            <TooltipContent className="max-w-64 text-xs leading-5">
               {bisaBandingkan
                 ? "Tampilkan foto KTP dan selfie berdampingan."
                 : "Butuh foto KTP dan selfie yang sudah diunggah."}
@@ -1039,12 +1039,12 @@ function KycDokumenRingkas({ detail }: { detail: DetailKycTampil }) {
                 bukti={bukti}
                 onBuka={url === null ? undefined : () => buka(bukti.id)}
               />
-              <p className="text-[10px] leading-4 font-medium text-slate-700">
+              <p className="text-xs leading-4 font-medium text-slate-700">
                 {LABEL_STATUS_DOKUMEN_KYC[meta.statusDokumen as keyof typeof LABEL_STATUS_DOKUMEN_KYC] ??
                   meta.statusDokumen}
               </p>
               {meta.ada ? (
-                <p className="text-[10px] leading-4 text-muted-foreground">
+                <p className="text-xs leading-4 text-muted-foreground">
                   Diperiksa server: {meta.jenis ?? "—"} · {ukuranBerkas(meta.ukuranByte)} ·{" "}
                   {meta.lebar !== null && meta.tinggi !== null
                     ? `${meta.lebar}×${meta.tinggi} px`
@@ -1053,22 +1053,22 @@ function KycDokumenRingkas({ detail }: { detail: DetailKycTampil }) {
                   {meta.versiAturan ?? "—"}
                 </p>
               ) : meta.tertaut ? (
-                <p className="text-[10px] leading-4 text-muted-foreground">
+                <p className="text-xs leading-4 text-muted-foreground">
                   Berkas tersimpan, tetapi ISI-nya belum lolos pemeriksaan server — jadi belum bisa
                   dinilai dari sini.
                 </p>
               ) : (
-                <p className="text-[10px] leading-4 text-muted-foreground">
+                <p className="text-xs leading-4 text-muted-foreground">
                   Belum ada berkas tersimpan untuk slot ini.
                 </p>
               )}
               {meta.aturanUsang && (
-                <p className="text-[10px] leading-4 font-medium text-amber-800">
+                <p className="text-xs leading-4 font-medium text-amber-800">
                   Berkas ini diperiksa dengan aturan lama — pertimbangkan memeriksa ulang.
                 </p>
               )}
               {meta.dipakaiAkunLain > 0 && (
-                <p role="alert" className="text-[10px] leading-4 font-medium text-red-700">
+                <p role="alert" className="text-xs leading-4 font-medium text-red-700">
                   Berkas dengan isi yang sama dipakai di {meta.dipakaiAkunLain} akun lain — periksa
                   kemungkinan penyalahgunaan identitas.
                 </p>
@@ -1077,11 +1077,11 @@ function KycDokumenRingkas({ detail }: { detail: DetailKycTampil }) {
           ))}
         </div>
       )}
-      <p className="text-[10px] leading-4 text-slate-600">
+      <p className="text-xs leading-4 text-slate-600">
         Klik foto untuk membuka penampil ber-zoom: gulir untuk zoom, tombol putar 90°, seret untuk
         menggeser, dan panah untuk pindah berkas.
       </p>
-      <p className="text-[10px] leading-4 text-muted-foreground">
+      <p className="text-xs leading-4 text-muted-foreground">
         Dokumen ini privat: URL-nya bertanda tangan & berumur pendek, hanya keluar untuk admin
         ber-TOTP, dan tidak pernah ditampilkan ke pendana atau pemantau.
       </p>
@@ -1138,7 +1138,7 @@ function KycOtomatisRingkas({ detail }: { detail: DetailKycTampil }) {
         keterangan="Mesin hanya boleh MENERAPKAN “Terverifikasi”. Hasil lain adalah bahan peninjauan, bukan keputusan."
       />
       {detail.keputusanOtomatis === null ? (
-        <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] leading-5 text-slate-700">
+        <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-700">
           Mesin keputusan otomatis belum pernah memeriksa pengajuan ini (pemeriksaan berjalan saat
           pengajuan dikirim).
         </p>
@@ -1156,8 +1156,8 @@ function KycAturanRingkas({ detail }: { detail: DetailKycTampil }) {
     <p
       className={
         detail.aturanUsang
-          ? "rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-900"
-          : "rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] leading-5 text-slate-700"
+          ? "rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900"
+          : "rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-700"
       }
     >
       Diverifikasi dengan aturan <strong>{detail.aturanTerverifikasi.versi}</strong> pada{" "}
@@ -1250,7 +1250,7 @@ export function IsiKonfirmasiKeputusan({
           keputusan ini secara manual.
         </p>
       )}
-      <p className="text-[11px] leading-5 text-muted-foreground">
+      <p className="text-xs leading-5 text-muted-foreground">
         Keputusan dicatat server-side beserta waktu, aktor, alasan, dan versi aturan — dan tidak bisa
         dikirim dari perangkat mana pun tanpa hak admin ber-TOTP.
       </p>
@@ -1589,7 +1589,7 @@ export function KycPanel({ dipilihAwal = null }: { dipilihAwal?: Id<"users"> | n
             Berikutnya
             <ChevronRight className="size-4" aria-hidden />
           </Button>
-          <span className="text-[11px] tabular-nums text-slate-600">
+          <span className="text-xs tabular-nums text-slate-600">
             {indeksTerpilih >= 0
               ? `Pengajuan ${indeksTerpilih + 1} dari ${itemAntrean.length}`
               : itemAntrean.length === 0
@@ -1718,7 +1718,7 @@ export function KycPanel({ dipilihAwal = null }: { dipilihAwal?: Id<"users"> | n
                     )}
                   >
                     <code
-                      className="truncate font-mono text-[11px] text-slate-700"
+                      className="truncate font-mono text-xs text-slate-700"
                       title={detail.kodePeminjam ?? "tanpa kode nasabah"}
                     >
                       {detail.kodePeminjam === null
@@ -1743,19 +1743,19 @@ export function KycPanel({ dipilihAwal = null }: { dipilihAwal?: Id<"users"> | n
                       </Button>
                     )}
                   </span>
-                  <span className="ml-auto shrink-0 whitespace-nowrap text-[11px] tabular-nums text-slate-600">
+                  <span className="ml-auto shrink-0 whitespace-nowrap text-xs tabular-nums text-slate-600">
                     diajukan {waktu(detail.diajukanPada)}
                   </span>
                 </div>
                 {galat !== null && (
-                  <p role="alert" className="mt-1 text-[11px] leading-4 text-red-700">
+                  <p role="alert" className="mt-1 text-xs leading-4 text-red-700">
                     {galat}
                   </p>
                 )}
               </header>
 
               {detail.status === "VERIFIED" && detail.sumberVerifikasi === "manual_admin" && (
-                <div className="shrink-0 border-b border-sky-200 bg-sky-50 px-3 py-2 text-[11px] leading-5 text-sky-950">
+                <div className="shrink-0 border-b border-sky-200 bg-sky-50 px-3 py-2 text-xs leading-5 text-sky-950">
                   <p className="font-semibold">Diverifikasi manual oleh petugas</p>
                   <p>
                     Dokumen fisik diperiksa langsung; bukti online (selfie dan bukti
@@ -1769,7 +1769,7 @@ export function KycPanel({ dipilihAwal = null }: { dipilihAwal?: Id<"users"> | n
                       type="button"
                       size="sm"
                       variant="outline"
-                      className="h-7 gap-1.5 px-2 text-[11px]"
+                      className="h-7 gap-1.5 px-2 text-xs"
                       onClick={() => setKoreksiTerbuka(detail.userId)}
                     >
                       <PencilLine className="size-3.5" aria-hidden /> Koreksi data
@@ -1866,7 +1866,7 @@ export function KycPanel({ dipilihAwal = null }: { dipilihAwal?: Id<"users"> | n
                 <div className="flex flex-wrap items-end gap-2">
                   <div className="min-w-[15rem] flex-1">
                     <label
-                      className="text-[11px] font-semibold text-slate-800"
+                      className="text-xs font-semibold text-slate-800"
                       htmlFor="catatan-keputusan-kyc"
                     >
                       Catatan keputusan{" "}
@@ -1895,7 +1895,7 @@ export function KycPanel({ dipilihAwal = null }: { dipilihAwal?: Id<"users"> | n
                       <p
                         id="pesan-catatan-kyc"
                         role="alert"
-                        className="mt-1 text-[11px] font-semibold leading-4 text-red-700"
+                        className="mt-1 text-xs font-semibold leading-4 text-red-700"
                       >
                         {catatan.trim() === ""
                           ? "Catatan wajib diisi"
@@ -1938,7 +1938,7 @@ export function KycPanel({ dipilihAwal = null }: { dipilihAwal?: Id<"users"> | n
                                 </Button>
                               </span>
                             </TooltipTrigger>
-                            <TooltipContent className="max-w-64 text-[11px] leading-5">
+                            <TooltipContent className="max-w-64 text-xs leading-5">
                               {alasan ??
                                 `Kirim keputusan: ${aksi.label}. Ada dialog konfirmasi sebelum tersimpan.`}
                             </TooltipContent>
@@ -1954,7 +1954,7 @@ export function KycPanel({ dipilihAwal = null }: { dipilihAwal?: Id<"users"> | n
                     tagihan. Dulu tiga blok terpisah; digabung supaya area bukti
                     di atasnya tidak terjepit di layar 768px. */}
                 <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
-                  <p className="min-w-0 max-w-[34rem] text-[11px] leading-4 text-slate-600">
+                  <p className="min-w-0 max-w-[34rem] text-xs leading-4 text-slate-600">
                     Status VERIFIED berarti identitas sudah diperiksa — bukan persetujuan pinjaman dan
                     bukan bukti dana cair.
                   </p>
@@ -1962,20 +1962,20 @@ export function KycPanel({ dipilihAwal = null }: { dipilihAwal?: Id<"users"> | n
                     {/* Petunjuk pintasan disembunyikan di layar sempit/laptop:
                         bar aksi menempel, dan baris tambahan di sana justru
                         memakan tinggi area bukti. Pintasannya tetap berfungsi. */}
-                    <p className="hidden min-w-0 items-center gap-1.5 text-[11px] text-slate-600 2xl:flex">
+                    <p className="hidden min-w-0 items-center gap-1.5 text-xs text-slate-600 2xl:flex">
                       <Keyboard className="size-3.5 shrink-0" aria-hidden />
                       Pintasan: {PINTASAN_KYC.map((p) => `${p.tombol} ${p.arti}`).join(" · ")}
                     </p>
                     <AksiNotifikasiTagihan
                       userId={dipilih}
                       nama={detail.namaLengkap ?? "Nasabah"}
-                      className="h-7 shrink-0 px-2 text-[11px]"
+                      className="h-7 shrink-0 px-2 text-xs"
                     />
                   </div>
                 </div>
 
                 {alasanNonaktif.length > 0 && (
-                  <ul className="space-y-0.5 text-[11px] leading-4 text-slate-700">
+                  <ul className="space-y-0.5 text-xs leading-4 text-slate-700">
                     {alasanNonaktif.map((alasan) => (
                       <li key={alasan}>{alasan}</li>
                     ))}
@@ -1992,7 +1992,7 @@ export function KycPanel({ dipilihAwal = null }: { dipilihAwal?: Id<"users"> | n
         <SheetContent side="left" className="flex w-[min(92vw,22rem)] flex-col gap-0 p-0">
           <SheetHeader className="border-b border-slate-200 px-3 py-2 text-left">
             <SheetTitle className="text-sm text-navy">Daftar antrean KYC</SheetTitle>
-            <SheetDescription className="text-[11px] leading-4 text-slate-600">
+            <SheetDescription className="text-xs leading-4 text-slate-600">
               Pilih satu pengajuan untuk membukanya di panel detail.
             </SheetDescription>
           </SheetHeader>

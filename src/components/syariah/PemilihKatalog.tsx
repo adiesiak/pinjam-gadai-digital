@@ -72,7 +72,7 @@ export function PemilihKatalog({
             disabled={nonaktif}
             onClick={() => setKategori(opsi.id)}
             className={cn(
-              "min-h-9 rounded-lg border px-2.5 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
+              "min-h-9 rounded-lg border px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
               kategori === opsi.id
                 ? "border-amber-700 bg-amber-700 text-white"
                 : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50",
@@ -99,12 +99,12 @@ export function PemilihKatalog({
       </div>
 
       {daftar.length === 0 ? (
-        <p className="mt-2 rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-[11px] leading-5 text-muted-foreground">
+        <p className="mt-2 rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-xs leading-5 text-muted-foreground">
           Katalog belum tersedia. Tulis barang Anda sendiri, atau hubungi tim
           PINDAI.
         </p>
       ) : hasil.length === 0 ? (
-        <p className="mt-2 rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-[11px] leading-5 text-muted-foreground">
+        <p className="mt-2 rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-xs leading-5 text-muted-foreground">
           Tidak ada barang yang cocok. Coba kata kunci lain, atau tulis barang
           Anda sendiri di bawah.
         </p>
@@ -131,16 +131,16 @@ export function PemilihKatalog({
                   <span className="text-xs font-semibold leading-4 text-slate-900">
                     {barang.nama}
                   </span>
-                  <span className="text-[11px] tabular-nums leading-4 text-slate-600">
+                  <span className="text-xs tabular-nums leading-4 text-slate-600">
                     {barang.kategori} · {formatRupiah(barang.harga)}
                   </span>
                   {barang.jenisBarang === "digital" && (
-                    <span className="rounded border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[10px] font-medium text-sky-900">
+                    <span className="rounded border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-xs font-medium text-sky-900">
                       {LABEL_JENIS_BARANG.digital}
                     </span>
                   )}
                   {terlaluMahal && (
-                    <span className="text-[10px] leading-4 text-red-800">
+                    <span className="text-xs leading-4 text-red-800">
                       Melebihi sisa plafon
                     </span>
                   )}
@@ -151,7 +151,7 @@ export function PemilihKatalog({
         </ul>
       )}
 
-      <p className="mt-2 text-[11px] leading-5 text-muted-foreground">
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">
         Harga di atas adalah harga pokok dari mitra. PINDAI membelinya lebih
         dulu, lalu menjualnya kepada Anda dengan margin yang disepakati. Akad
         syariah minimal {formatRupiah(MIN_AKAD_SYARIAH)}, jadi nominal pulsa di

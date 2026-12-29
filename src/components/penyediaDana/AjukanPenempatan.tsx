@@ -277,7 +277,7 @@ export function AjukanPenempatan({ className }: { className?: string }) {
             Setelah mutasi cocok, saldo pendana dikreditkan dan deposito berjalan
             sesuai tenor yang dipilih. Alokasi ke pinjaman mengikuti alur terpisah.
           </p>
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] leading-5 text-slate-500">
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-5 text-slate-500">
             <span
               className={
                 aktif
@@ -332,19 +332,19 @@ export function AjukanPenempatan({ className }: { className?: string }) {
       {instruksi !== undefined && aktif && instruksi.tersedia && (
         <dl className="mt-3 grid gap-x-6 gap-y-1 rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2 text-xs sm:grid-cols-3">
           <div>
-            <dt className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+            <dt className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
               Atas nama
             </dt>
             <dd className="font-medium text-navy">{instruksi.namaRekening}</dd>
           </div>
           <div>
-            <dt className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+            <dt className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
               Bank
             </dt>
             <dd className="font-medium text-navy">{instruksi.namaBank}</dd>
           </div>
           <div>
-            <dt className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+            <dt className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
               Nomor rekening
             </dt>
             <dd className="font-medium tabular-nums text-navy">
@@ -374,7 +374,7 @@ export function AjukanPenempatan({ className }: { className?: string }) {
                 className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5 text-xs"
               >
                 <span className="flex min-w-0 flex-wrap items-center gap-2">
-                  <span className="font-mono text-[11px] text-slate-500">
+                  <span className="font-mono text-xs text-slate-500">
                     {d.nomorReferensi}
                   </span>
                 <span className="font-semibold tabular-nums text-navy">
@@ -399,7 +399,7 @@ export function AjukanPenempatan({ className }: { className?: string }) {
                 <span className="flex items-center gap-2">
                   <span
                     className={cn(
-                      "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium",
+                      "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium",
                       KELAS_STATUS[status],
                     )}
                   >
@@ -408,18 +408,18 @@ export function AjukanPenempatan({ className }: { className?: string }) {
                   </span>
                 </span>
                 {d.dikreditkanPada !== null ? (
-                  <p className="basis-full text-[11px] leading-5 text-slate-600">
+                  <p className="basis-full text-xs leading-5 text-slate-600">
                     Saldo sudah dikreditkan setelah mutasi cocok.
                   </p>
                 ) : d.statusPencocokan === "dicocokkan" ? (
-                  <p className="basis-full text-[11px] leading-5 text-slate-600">
+                  <p className="basis-full text-xs leading-5 text-slate-600">
                     Bukti sudah dicocokkan dan menunggu kredit saldo.
                   </p>
                 ) : null}
                 {d.adalahDeposito &&
                   d.status !== "ditolak" &&
                   d.proyeksiImbal > 0 && (
-                  <p className="basis-full flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-5 text-slate-600">
+                  <p className="basis-full flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs leading-5 text-slate-600">
                     <span>
                       Proyeksi imbal{" "}
                       <strong className="font-semibold tabular-nums text-navy">
@@ -447,7 +447,7 @@ export function AjukanPenempatan({ className }: { className?: string }) {
                   </p>
                 )}
                 {d.catatanAdmin !== null && d.catatanAdmin.trim() !== "" && (
-                  <p className="basis-full text-[11px] leading-5 text-slate-600">
+                  <p className="basis-full text-xs leading-5 text-slate-600">
                     Catatan admin: {d.catatanAdmin}
                   </p>
                 )}
@@ -458,7 +458,7 @@ export function AjukanPenempatan({ className }: { className?: string }) {
       )}
 
       {daftar.length > 5 && (
-        <p className="mt-2 text-[11px] text-muted-foreground">
+        <p className="mt-2 text-xs text-muted-foreground">
           Menampilkan 5 setoran terbaru dari {daftar.length}.
         </p>
       )}
@@ -485,7 +485,7 @@ export function AjukanPenempatan({ className }: { className?: string }) {
                 value={jumlah}
                 onChange={(e) => setJumlah(kelompokkanDigit(e.target.value))}
               />
-              <p className="mt-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 text-xs text-muted-foreground">
                 Minimal {formatRupiah(MIN_SETORAN)}, maksimal{" "}
                 {formatRupiah(MAKS_SETORAN)} per setoran.
               </p>
@@ -538,7 +538,7 @@ export function AjukanPenempatan({ className }: { className?: string }) {
               rincianCaraCair !== undefined && (
                 <dl className="grid grid-cols-2 gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs sm:grid-cols-4">
                   <div>
-                    <dt className="text-[11px] text-muted-foreground">
+                    <dt className="text-xs text-muted-foreground">
                       Tarif / siklus
                     </dt>
                     <dd className="font-semibold tabular-nums text-navy">
@@ -546,7 +546,7 @@ export function AjukanPenempatan({ className }: { className?: string }) {
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[11px] text-muted-foreground">
+                    <dt className="text-xs text-muted-foreground">
                       Imbal / siklus
                     </dt>
                     <dd className="font-semibold tabular-nums text-navy">
@@ -554,7 +554,7 @@ export function AjukanPenempatan({ className }: { className?: string }) {
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[11px] text-muted-foreground">
+                    <dt className="text-xs text-muted-foreground">
                       Total imbal {tenor} bln
                     </dt>
                     <dd className="font-semibold tabular-nums text-navy">
@@ -562,7 +562,7 @@ export function AjukanPenempatan({ className }: { className?: string }) {
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[11px] text-muted-foreground">
+                    <dt className="text-xs text-muted-foreground">
                       Jatuh tempo
                     </dt>
                     <dd className="font-semibold tabular-nums text-navy">
@@ -573,7 +573,7 @@ export function AjukanPenempatan({ className }: { className?: string }) {
                       })}
                     </dd>
                   </div>
-                  <p className="col-span-2 text-[11px] leading-5 text-muted-foreground sm:col-span-4">
+                  <p className="col-span-2 text-xs leading-5 text-muted-foreground sm:col-span-4">
                     {caraCair === "bulanan"
                       ? `Imbal ${formatRupiah(rincianCaraCair.dibayarTiapBulan)} dibayar tiap siklus 30 hari; pokok ${formatRupiah(nominal)} kembali di akhir tenor.`
                       : `Pokok ${formatRupiah(nominal)} + seluruh imbal ${formatRupiah(rincianCaraCair.totalKeuntungan)} dibayar sekaligus saat jatuh tempo.`}{" "}
@@ -636,7 +636,7 @@ export function AjukanPenempatan({ className }: { className?: string }) {
                 className="mt-1"
                 onChange={(e) => setBukti(e.target.files?.[0] ?? null)}
               />
-              <p className="mt-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 text-xs text-muted-foreground">
                 JPG, PNG, WebP, atau PDF maksimal 5 MB.
               </p>
             </div>

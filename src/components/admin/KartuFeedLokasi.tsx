@@ -70,7 +70,7 @@ export function KartuFeedLokasi({
           {namaHurufBesar(r.namaLengkap)}
         </span>
         <span
-          className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${status.kelas}`}
+          className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${status.kelas}`}
         >
           {status.label}
         </span>
@@ -86,7 +86,7 @@ export function KartuFeedLokasi({
       {r.umurDetik !== undefined && (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold ${
               langsung
                 ? "border border-success-border bg-success-soft text-success-foreground"
                 : "bg-slate-100 text-slate-600"
@@ -98,16 +98,16 @@ export function KartuFeedLokasi({
             />
             {langsung ? "Langsung" : "Tidak aktif"}
           </span>
-          <span className="text-[11px] text-slate-500">
+          <span className="text-xs text-slate-500">
             {formatUmurLokasi(r.umurDetik)}
           </span>
           {r.akurasi !== null && r.akurasi !== undefined && (
-            <span className="text-[11px] text-slate-400">
+            <span className="text-xs text-slate-400">
               GPS ±{Math.round(r.akurasi)} m
             </span>
           )}
           {r.perangkat !== null && r.perangkat !== undefined && (
-            <span className="text-[11px] text-slate-400">{r.perangkat}</span>
+            <span className="text-xs text-slate-400">{r.perangkat}</span>
           )}
         </div>
       )}

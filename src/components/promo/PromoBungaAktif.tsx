@@ -68,7 +68,7 @@ export function KartuPromoBunga({
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-emerald-900">
+        <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-emerald-900">
           <Percent className="size-3.5" aria-hidden="true" />
           Bunga promo
         </p>
@@ -102,14 +102,14 @@ export function KartuPromoBunga({
                 untuk tenor {[...promo.tenor].sort((a, b) => a - b).join(" / ")} hari
               </span>
             </p>
-            <p className="mt-0.5 text-[11px] leading-4 text-slate-500">
+            <p className="mt-0.5 text-xs leading-4 text-slate-500">
               s.d. {formatTanggalWIB(promo.selesai)} · {promo.nama}
             </p>
           </li>
         ))}
       </ul>
 
-      <p className="mt-2 text-[11px] leading-4 text-slate-600">
+      <p className="mt-2 text-xs leading-4 text-slate-600">
         Promo yang berlaku sudah dipakai otomatis di formulir pengajuan — tidak perlu
         memasukkan kode apa pun. Bunga pengganti dan potongan bunga mengubah tarif;
         bebas admin menghapus biaya admin di muka.

@@ -227,7 +227,7 @@ export function LencanaTab({ badge }: { badge: string | null }) {
         : "bg-amber-100 text-amber-700";
   return (
     <span
-      className={`inline-flex min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${warna}`}
+      className={`inline-flex min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-bold tabular-nums ${warna}`}
     >
       {badge}
     </span>
@@ -278,7 +278,7 @@ export function SubTabFilter<T>({
             {o.label}
             <span
               className={cn(
-                "rounded-full px-1.5 text-[10px] font-bold tabular-nums",
+                "rounded-full px-1.5 text-xs font-bold tabular-nums",
                 dipilih ? "bg-white/25" : "bg-slate-100 text-slate-600",
               )}
             >
@@ -317,7 +317,7 @@ export function MetrikKartu({
     <div
       className={cn("min-w-0 rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2", className)}
     >
-      <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+      <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
         {label}
       </dt>
       <dd className="mt-0.5 break-words text-sm font-medium tabular-nums text-slate-900">

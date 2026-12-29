@@ -78,7 +78,7 @@ export function DataUjiPanel() {
         <>
           <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
             <div className="rounded-xl border border-slate-200 px-3 py-2">
-              <dt className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+              <dt className="text-xs uppercase tracking-[0.08em] text-muted-foreground">
                 Total
               </dt>
               <dd className="text-lg font-bold tabular-nums text-slate-900">
@@ -86,7 +86,7 @@ export function DataUjiPanel() {
               </dd>
             </div>
             <div className="rounded-xl border border-slate-200 px-3 py-2">
-              <dt className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+              <dt className="text-xs uppercase tracking-[0.08em] text-muted-foreground">
                 Bisa dihapus
               </dt>
               <dd className="text-lg font-bold tabular-nums text-amber-800">
@@ -94,7 +94,7 @@ export function DataUjiPanel() {
               </dd>
             </div>
             <div className="rounded-xl border border-slate-200 px-3 py-2">
-              <dt className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+              <dt className="text-xs uppercase tracking-[0.08em] text-muted-foreground">
                 Sudah cair
               </dt>
               <dd className="text-lg font-bold tabular-nums text-emerald-800">
@@ -102,7 +102,7 @@ export function DataUjiPanel() {
               </dd>
             </div>
             <div className="rounded-xl border border-slate-200 px-3 py-2">
-              <dt className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+              <dt className="text-xs uppercase tracking-[0.08em] text-muted-foreground">
                 Rincian
               </dt>
               <dd className="text-xs leading-5 tabular-nums text-slate-700">

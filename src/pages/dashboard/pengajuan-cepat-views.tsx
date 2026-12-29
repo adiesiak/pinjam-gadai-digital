@@ -122,11 +122,11 @@ export function KartuRekeningTersimpan({
     <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
       <div className="min-w-0">
         <p className="truncate text-sm font-medium">{namaBank}</p>
-        <p className="text-[11px] tabular-nums text-muted-foreground">
+        <p className="text-xs tabular-nums text-muted-foreground">
           {maskRekening(nomorRekening)}
         </p>
       </div>
-      <span className="flex items-center gap-1 text-[11px] font-medium text-emerald-700">
+      <span className="flex items-center gap-1 text-xs font-medium text-emerald-700">
         <ShieldCheck className="size-3.5 shrink-0" aria-hidden /> Tersimpan di KYC
       </span>
     </div>
@@ -164,7 +164,7 @@ function GerbangKycAwal({
             nominal, tanggal jatuh tempo, dan keperluan; data identitas dan rekening diambil dari
             KYC yang sudah diperiksa petugas.
           </p>
-          <p className="mt-2 rounded-lg border border-amber-200 bg-white/70 px-3 py-2 text-[11px] leading-5 text-amber-900">
+          <p className="mt-2 rounded-lg border border-amber-200 bg-white/70 px-3 py-2 text-xs leading-5 text-amber-900">
             {KETERANGAN_STATUS_KYC[status]}
           </p>
           {onBukaKyc !== undefined && (
@@ -561,7 +561,7 @@ export function PengajuanCepatSection({
         {kurangKtp.length > 0 && (
           <div
             role="alert"
-            className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-900"
+            className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900"
           >
             <p className="font-semibold">Sebagian data KYC belum bisa dipakai mengajukan</p>
             <ul className="mt-1 list-disc space-y-0.5 pl-4">
@@ -643,7 +643,7 @@ export function PengajuanCepatSection({
             </div>
             {/* Rentang nominal memakai SISA batas dari server; saat sisa habis
                 penjelasannya yang tampil, bukan rentang yang tak bisa dipakai. */}
-            <p id="cepat-pokok-batas" className="mt-1 text-[11px] leading-4 text-muted-foreground">
+            <p id="cepat-pokok-batas" className="mt-1 text-xs leading-4 text-muted-foreground">
               {!batas.adaSisa ? (
                 <>
                   Belum ada sisa batas pinjaman yang bisa diajukan.{" "}
@@ -680,7 +680,7 @@ export function PengajuanCepatSection({
                 onPilih={(hari) => setTenorHari(String(hari))}
               />
             </div>
-            <p className="mt-1 text-[11px] leading-4 text-muted-foreground">
+            <p className="mt-1 text-xs leading-4 text-muted-foreground">
               Bunga <strong className="font-semibold text-slate-800">{tarifBunga}%</strong>{" "}
               sesuai matriks produk dan promo yang berlaku. Pilih tanggal{" "}
               {`7–${TENOR_PERPANJANGAN.maks}`} hari dari hari ini: semakin lama tenor,
@@ -723,7 +723,7 @@ export function PengajuanCepatSection({
                 ))}
               </SelectContent>
             </Select>
-            <p className="mt-1 text-[11px] leading-4 text-muted-foreground">
+            <p className="mt-1 text-xs leading-4 text-muted-foreground">
               Dipakai petugas menilai kelayakan pengajuan.
             </p>
           </div>
@@ -757,7 +757,7 @@ export function PengajuanCepatSection({
                 </label>
               </>
             ) : (
-              <p className="mt-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-900">
+              <p className="mt-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
                 Nama bank dan nomor rekening belum lengkap di data KYC. Lengkapi dulu supaya dana bisa
                 dikirim ke rekening yang benar.
               </p>
@@ -783,7 +783,7 @@ export function PengajuanCepatSection({
                 kalau tidak memilih cair ekspres.
               </span>
             </label>
-            <dl className="grid gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-[11px] leading-5 sm:grid-cols-4">
+            <dl className="grid gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs leading-5 sm:grid-cols-4">
               <div>
                 <dt className="text-muted-foreground">
                   Bunga {tarifBunga}%
@@ -799,7 +799,7 @@ export function PengajuanCepatSection({
               <div>
                 <dt className="text-muted-foreground">Potongan di muka</dt>
                 <dd className="font-semibold tabular-nums">{formatRupiah(q.totalPotonganDiMuka)}</dd>
-                <dd className="text-[11px] leading-4 text-muted-foreground">
+                <dd className="text-xs leading-4 text-muted-foreground">
                   Admin {formatRupiah(q.biayaAdmin)}
                   {q.diskonAdmin > 0 && ` (dibebaskan ${formatRupiah(q.diskonAdmin)})`}
                   {q.biayaAsuransi > 0 && ` + asuransi ${formatRupiah(q.biayaAsuransi)}`}
@@ -818,14 +818,14 @@ export function PengajuanCepatSection({
                 </dd>
               </div>
             </dl>
-            <p className="mt-1 text-[10px] leading-4 text-muted-foreground">
+            <p className="mt-1 text-xs leading-4 text-muted-foreground">
               Perkiraan dari mesin harga PINDAI — angka final dihitung server saat pengajuan disimpan.
             </p>
           </div>
 
           {/* Lokasi perangkat: dicatat dari tombol kirim, tanpa tombol terpisah. */}
           <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 sm:col-span-2">
-            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
+            <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
               {akunUji ? "Lokasi akun uji (tidak diminta)" : "Lokasi Anda saat mengirim formulir (wajib)"}
             </p>
             {lokasi ? (
@@ -838,7 +838,7 @@ export function PengajuanCepatSection({
               <p
                 role="status"
                 aria-live="polite"
-                className="mt-1 text-[11px] leading-5 text-muted-foreground"
+                className="mt-1 text-xs leading-5 text-muted-foreground"
               >
                 {akunUji
                   ? "Akun uji internal tidak menyimpan titik GPS; pengajuan tetap bisa dikirim."
@@ -855,12 +855,12 @@ export function PengajuanCepatSection({
           {peringatanBayar !== null && (
             <p
               role="status"
-              className="rounded-xl border border-amber-300 bg-amber-100/80 px-3 py-2 text-[11px] leading-5 text-amber-950 sm:col-span-2"
+              className="rounded-xl border border-amber-300 bg-amber-100/80 px-3 py-2 text-xs leading-5 text-amber-950 sm:col-span-2"
             >
               {peringatanBayar}
             </p>
           )}
-          <p className="rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-[11px] leading-5 text-amber-950 sm:col-span-2">
+          <p className="rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs leading-5 text-amber-950 sm:col-span-2">
             {ringkasKonsekuensi(tarifDenda)}
           </p>
 
@@ -898,7 +898,7 @@ export function PengajuanCepatSection({
         {!tandaTanganAda && (
           <div
             role="status"
-            className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-900"
+            className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900"
           >
             <p>
               Tanda tangan belum tersimpan di KYC. Buka halaman Verifikasi KYC, bubuhkan tanda
@@ -921,7 +921,7 @@ export function PengajuanCepatSection({
         <GerbangTurnstile className="mt-4" onSiap={setTurnstileSiap} />
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4">
-          <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Wallet className="size-3.5 shrink-0" aria-hidden />
             Kewajiban total {formatRupiah(q.totalKewajibanPelunasan)} · tenor {tenor} hari · bunga{" "}
             {tarifBunga}%

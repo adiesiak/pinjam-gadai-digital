@@ -318,10 +318,10 @@ function KartuPoster({
       {/* Nomor kampanye memakai monospace (DESIGN: angka kode memakai
           monospace) supaya terbaca sebagai nomor aset, bukan judul. */}
       <div className="flex items-center justify-between gap-2 border-b border-dashed border-gold/45 px-4 py-2">
-        <span className="font-mono text-[11px] font-semibold tabular-nums text-gold-foreground">
+        <span className="font-mono text-xs font-semibold tabular-nums text-gold-foreground">
           No. {poster.nomor}
         </span>
-        <span className="text-[11px] font-semibold text-gold-foreground">
+        <span className="text-xs font-semibold text-gold-foreground">
           {poster.category}
         </span>
       </div>
@@ -385,7 +385,7 @@ function KartuPoster({
         <button
           type="button"
           onClick={() => onLihat(poster)}
-          className="mt-2 inline-flex min-h-11 w-fit items-center gap-1.5 rounded-md text-[11px] font-semibold text-gold-foreground underline-offset-2 transition-colors hover:text-navy hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-0"
+          className="mt-2 inline-flex min-h-11 w-fit items-center gap-1.5 rounded-md text-xs font-semibold text-gold-foreground underline-offset-2 transition-colors hover:text-navy hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-0"
         >
           <Eye className="size-3.5" aria-hidden="true" /> Pratinjau penuh
         </button>
@@ -492,7 +492,7 @@ export function Promo({
           className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6"
         >
           <motion.div variants={itemHeader}>
-            <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
+            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary">
               <motion.span
                 aria-hidden="true"
                 initial={reduce ? false : { rotate: -18, opacity: 0 }}

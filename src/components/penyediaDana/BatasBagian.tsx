@@ -42,7 +42,7 @@ export class BatasBagian extends Component<
           Bagian {this.props.nama} tidak bisa dimuat sekarang. Bagian lain tetap
           bisa dibaca.
           {import.meta.env.DEV && (
-            <span className="mt-1 block break-words font-mono text-[11px] text-amber-900/80">
+            <span className="mt-1 block break-words font-mono text-xs text-amber-900/80">
               {this.state.pesan}
             </span>
           )}

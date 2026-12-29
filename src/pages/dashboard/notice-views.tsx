@@ -69,7 +69,7 @@ export function LokasiPeringatanBanner() {
 
   return (
     <section className="animate-masuk mt-6 rounded-2xl border border-amber-200 bg-amber-50/70 px-5 py-4 shadow-sm">
-      <p className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.18em] text-amber-700">
+      <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.18em] text-amber-700">
         <MapPin className="size-3.5" /> Peringatan pola koordinat
       </p>
       <p className="mt-1 text-sm font-semibold text-amber-900">
@@ -142,8 +142,8 @@ export function LocationStatusCard() {
           <span
             className={
               status?.aktif
-                ? "rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-800"
-                : "rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-600"
+                ? "rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-emerald-800"
+                : "rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-slate-600"
             }
           >
             {status === undefined ? "Memuat" : status.aktif ? "Aktif" : "Belum ada titik"}

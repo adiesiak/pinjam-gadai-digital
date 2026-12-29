@@ -119,7 +119,7 @@ export function IsiCariMenu({
       <CommandList className="max-h-[60dvh]">
         {kueri.trim() === "" && itemTerakhir.length > 0 && (
           <>
-            <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               Terakhir dibuka
             </p>
             {itemTerakhir.map((item) => (
@@ -131,10 +131,10 @@ export function IsiCariMenu({
               >
                 <item.Icon className="size-4 shrink-0" aria-hidden />
                 <span className="min-w-0 flex-1 truncate font-medium">{item.label}</span>
-                <span className="shrink-0 text-[11px] text-muted-foreground">{item.grup}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">{item.grup}</span>
               </CommandItem>
             ))}
-            <p className="px-3 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            <p className="px-3 pb-1 pt-3 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               Semua menu
             </p>
           </>
@@ -156,7 +156,7 @@ export function IsiCariMenu({
             >
               <item.Icon className="size-4 shrink-0" />
               <span className="min-w-0 flex-1 truncate font-medium">{item.label}</span>
-              <span className="shrink-0 text-[11px] text-muted-foreground">{item.grup}</span>
+              <span className="shrink-0 text-xs text-muted-foreground">{item.grup}</span>
               <LencanaTab badge={item.badge} />
             </CommandItem>
           ))
@@ -283,7 +283,7 @@ export function AdminNav({
                   if (!aktif) onPilih(grupNav.default);
                 }}
                 className={cn(
-                  "relative m-1 flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1.5 text-[10px] font-semibold transition-colors sm:m-1.5 sm:px-1 sm:text-[11px]",
+                  "relative m-1 flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1.5 text-xs font-semibold transition-colors sm:m-1.5 sm:px-1 sm:text-xs",
                   aktif
                     ? "gradient-primary text-white"
                     : "text-slate-500 hover:bg-slate-50 hover:text-navy",

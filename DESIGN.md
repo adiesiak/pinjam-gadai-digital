@@ -55,6 +55,30 @@ Kartu hero landing (`src/components/landing/KartuHeroPindai.tsx`) juga cerah. Ke
 
 Konsekuensi untuk skill: rekomendasi `Dark Mode (OLED)` atau varian gelap lain tidak diterapkan. Bila pencarian mengembalikan saran itu, ambil bagian yang tetap relevan (kontras, hierarki tipografi, pola interaksi) dan buang paletnya.
 
+### Mode gelap lintas platform (keputusan 29 Des 2026)
+
+- **Web tetap satu wajah terang** (keputusan pemilik): tidak ada mode gelap,
+  `dark:`, atau preset gelap di situs.
+- **Android mengikuti mode gelap sistem** (`isSystemInDarkTheme()`): lima preset
+  yang sama (`tinta`, `pesisir`, `terakota`, `salju`, `karnival`) memiliki
+  varian gelap turunan di `ui/theme/Color.kt`, diuji rasio kontrasnya
+  (`TemaGelapTest`, `StatusWarnaTest`). Ini pengecualian PLATFORM, bukan tema
+  web: warna merek dan nama preset sama, permukaan Android sedikit lebih hangat
+  (#F8F6F1) agar nyaman di layar ponsel.
+- Perubahan palet harus mengubah kedua sisi (web `:root` + preset, Android
+  `PaletTema`) dan menjalankan tes kontras masing-masing.
+
+### Ukuran teks minimum & target sentuh (ditegakkan 29 Des 2026)
+
+- Semua `text-[9/10/11px]` di web sudah dinaikkan ke `text-xs` (12px). Sisa
+  teks 10px hanya pada poster/ilustrasi: `KartuHeroPindai.tsx` dan
+  `PromoLanding.tsx` (didokumentasikan di sini).
+- Android: `Gaya.Huruf.mikro` = 12sp; `Type.kt` bodySmall/labelMedium/labelSmall
+  = 12sp; tidak ada `fontSize` < 12sp di layar.
+- Target sentuh 44px di perangkat sentuh ditegakkan CSS untuk SEMUA permukaan:
+  `:root[data-admin-aktif]` (panel admin) dan `:root:not([data-admin-aktif])`
+  (peminjam/pendana/publik) di `src/index.css`; kontrol formulir ikut 44px.
+
 ## 2. Design tokens
 
 Token hidup di `src/index.css` (warna, radius, motion) dan `src/lib/motion.ts` (durasi, easing, stagger). Komponen membaca token; jangan menulis hex baru di komponen.

@@ -160,7 +160,7 @@ export function PenarikanSaldoPendana({ className }: { className?: string }) {
             lain. Jalur otomatis dimatikan sementara.
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600">
           <ShieldCheck className="size-3.5 text-success-foreground" aria-hidden />
           Manual terverifikasi
         </span>
@@ -168,7 +168,7 @@ export function PenarikanSaldoPendana({ className }: { className?: string }) {
 
       <dl className="mt-3 grid gap-x-5 gap-y-2 rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2.5 text-xs sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <dt className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+          <dt className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
             Saldo tercatat
           </dt>
           <dd className="mt-0.5 font-semibold tabular-nums text-navy">
@@ -176,7 +176,7 @@ export function PenarikanSaldoPendana({ className }: { className?: string }) {
           </dd>
         </div>
         <div>
-          <dt className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+          <dt className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
             Terkunci siklus
           </dt>
           <dd className="mt-0.5 font-semibold tabular-nums text-slate-700">
@@ -184,7 +184,7 @@ export function PenarikanSaldoPendana({ className }: { className?: string }) {
           </dd>
         </div>
         <div>
-          <dt className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+          <dt className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
             Tertahan penarikan
           </dt>
           <dd className="mt-0.5 font-semibold tabular-nums text-slate-700">
@@ -192,7 +192,7 @@ export function PenarikanSaldoPendana({ className }: { className?: string }) {
           </dd>
         </div>
         <div>
-          <dt className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+          <dt className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
             Bisa ditarik
           </dt>
           <dd className="mt-0.5 font-semibold tabular-nums text-emerald-800">
@@ -310,7 +310,7 @@ export function PenarikanSaldoPendana({ className }: { className?: string }) {
               {mengirim ? "Mengirim" : "Ajukan penarikan"}
             </Button>
             {adaYangDiproses && (
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Permintaan sebelumnya masih menunggu transfer admin.
               </p>
             )}
@@ -328,7 +328,7 @@ export function PenarikanSaldoPendana({ className }: { className?: string }) {
               <li key={row._id} className="py-2.5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                   <span className="flex min-w-0 flex-wrap items-center gap-2">
-                    <span className="font-mono text-[11px] text-slate-500">
+                    <span className="font-mono text-xs text-slate-500">
                       {row.nomorReferensi}
                     </span>
                     <span className="font-semibold tabular-nums text-navy">
@@ -340,7 +340,7 @@ export function PenarikanSaldoPendana({ className }: { className?: string }) {
                   </span>
                   <span
                     className={cn(
-                      "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium",
+                      "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium",
                       KELAS_STATUS[row.status] ?? "border-slate-200 bg-slate-50 text-slate-700",
                     )}
                   >
@@ -348,7 +348,7 @@ export function PenarikanSaldoPendana({ className }: { className?: string }) {
                     {LABEL_STATUS[row.status] ?? row.status}
                   </span>
                 </div>
-                <p className="mt-1 text-[11px] leading-5 text-slate-500">
+                <p className="mt-1 text-xs leading-5 text-slate-500">
                   Diterima {formatRupiah(row.jumlahBersih)} setelah biaya{" "}
                   {formatRupiah(row.biayaPencairan)}
                   {row.diprosesPada !== null
@@ -359,7 +359,7 @@ export function PenarikanSaldoPendana({ className }: { className?: string }) {
                     : ""}
                 </p>
                 {row.catatanAdmin !== null && row.catatanAdmin.trim() !== "" && (
-                  <p className="mt-1 text-[11px] leading-5 text-slate-600">
+                  <p className="mt-1 text-xs leading-5 text-slate-600">
                     Catatan admin: {row.catatanAdmin}
                   </p>
                 )}
@@ -368,7 +368,7 @@ export function PenarikanSaldoPendana({ className }: { className?: string }) {
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="mt-1 h-9 gap-1 text-[11px] text-slate-600"
+                    className="mt-1 h-9 gap-1 text-xs text-slate-600"
                     disabled={membatalkan !== null}
                     onClick={() => batalkanPenarikan(row._id)}
                   >
@@ -384,7 +384,7 @@ export function PenarikanSaldoPendana({ className }: { className?: string }) {
             ))}
           </ul>
           {daftar.length > 6 && (
-            <p className="mt-1 text-[11px] text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground">
               Menampilkan 6 penarikan terbaru dari {daftar.length}.
             </p>
           )}

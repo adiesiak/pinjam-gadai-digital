@@ -74,7 +74,7 @@ export function ReferralPanel({ className }: { className?: string }) {
             perujuk per bulan.
           </p>
         </div>
-        <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-medium text-slate-600">
+        <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600">
           {data === undefined ? "Memuat…" : `${data.total.klaim} klaim`}
         </span>
       </div>
@@ -93,7 +93,7 @@ export function ReferralPanel({ className }: { className?: string }) {
               { label: "Klaim tampil", nilai: data.daftar.length },
             ].map((kotak) => (
               <div key={kotak.label} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                   {kotak.label}
                 </dt>
                 <dd className="mt-0.5 text-lg font-semibold tabular-nums text-slate-900">
@@ -105,11 +105,11 @@ export function ReferralPanel({ className }: { className?: string }) {
 
           {data.peringkat.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-medium text-slate-500">Paling banyak mengajak:</span>
+              <span className="text-xs font-medium text-slate-500">Paling banyak mengajak:</span>
               {data.peringkat.map((orang) => (
                 <span
                   key={orang.id}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-success-border bg-success-soft px-2.5 py-1 text-[11px] text-success-foreground"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-success-border bg-success-soft px-2.5 py-1 text-xs text-success-foreground"
                 >
                   <strong className="font-semibold">{orang.nama}</strong>
                   <span className="text-success-foreground">
@@ -127,7 +127,7 @@ export function ReferralPanel({ className }: { className?: string }) {
           ) : (
             <div className="mt-3 hidden overflow-x-auto rounded-xl border border-slate-200 md:block">
               <table className="w-full min-w-[44rem] text-xs">
-                <thead className="bg-slate-50 text-left text-[10px] uppercase tracking-wide text-slate-500">
+                <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                   <tr>
                     <th className="px-3 py-2 font-semibold">Kode</th>
                     <th className="px-3 py-2 font-semibold">Perujuk</th>
@@ -140,13 +140,13 @@ export function ReferralPanel({ className }: { className?: string }) {
                 <tbody className="divide-y divide-slate-100">
                   {data.daftar.map((baris) => (
                     <tr key={baris.id} className="hover:bg-slate-50/70">
-                      <td className="px-3 py-2 font-mono text-[11px] text-slate-600">{baris.kode}</td>
+                      <td className="px-3 py-2 font-mono text-xs text-slate-600">{baris.kode}</td>
                       <td className="px-3 py-2 font-medium text-slate-800">{baris.perujuk}</td>
                       <td className="px-3 py-2 text-slate-700">{baris.pengundang}</td>
                       <td className="px-3 py-2">
                         <span
                           className={cn(
-                            "rounded-full border px-2 py-0.5 text-[10px] font-semibold",
+                            "rounded-full border px-2 py-0.5 text-xs font-semibold",
                             KELAS_STATUS[baris.status],
                           )}
                         >
@@ -161,13 +161,13 @@ export function ReferralPanel({ className }: { className?: string }) {
                           <button
                             type="button"
                             onClick={() => setDibatalkan({ id: baris.id, kode: baris.kode })}
-                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2 py-1 text-[11px] font-medium text-rose-800 hover:bg-rose-50"
+                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2 py-1 text-xs font-medium text-rose-800 hover:bg-rose-50"
                           >
                             <XCircle className="size-3" aria-hidden="true" />
                             Batalkan
                           </button>
                         ) : (
-                          <span className="text-[11px] text-slate-400">—</span>
+                          <span className="text-xs text-slate-400">—</span>
                         )}
                       </td>
                     </tr>
@@ -182,16 +182,16 @@ export function ReferralPanel({ className }: { className?: string }) {
               {data.daftar.map((baris) => (
                 <li key={baris.id} className="px-3 py-2.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-[11px] text-slate-500">{baris.kode}</span>
+                    <span className="font-mono text-xs text-slate-500">{baris.kode}</span>
                     <span
                       className={cn(
-                        "rounded-full border px-2 py-0.5 text-[10px] font-semibold",
+                        "rounded-full border px-2 py-0.5 text-xs font-semibold",
                         KELAS_STATUS[baris.status],
                       )}
                     >
                       {baris.labelStatus}
                     </span>
-                    <span className="ml-auto text-[10px] text-slate-500">
+                    <span className="ml-auto text-xs text-slate-500">
                       {formatTanggalWIB(baris.diklaimPada)}
                     </span>
                   </div>
@@ -202,7 +202,7 @@ export function ReferralPanel({ className }: { className?: string }) {
                     <button
                       type="button"
                       onClick={() => setDibatalkan({ id: baris.id, kode: baris.kode })}
-                      className="mt-1.5 inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2 py-1 text-[11px] font-medium text-rose-800 hover:bg-rose-50"
+                      className="mt-1.5 inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2 py-1 text-xs font-medium text-rose-800 hover:bg-rose-50"
                     >
                       <XCircle className="size-3" aria-hidden="true" />
                       Batalkan klaim
@@ -214,7 +214,7 @@ export function ReferralPanel({ className }: { className?: string }) {
           )}
 
           {data.dibatasi && (
-            <p className="mt-2 text-[11px] text-amber-800">
+            <p className="mt-2 text-xs text-amber-800">
               Menampilkan {data.daftar.length} klaim terbaru; statistik di atas dihitung dari seluruh
               klaim.
             </p>

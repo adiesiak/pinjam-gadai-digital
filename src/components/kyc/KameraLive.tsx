@@ -235,7 +235,7 @@ export function KameraLive({
             <Camera className="size-4 text-emerald-800" aria-hidden />
             {judul}
           </DialogTitle>
-          <DialogDescription className="text-[11px] leading-4 text-slate-500">
+          <DialogDescription className="text-xs leading-4 text-slate-500">
             {keterangan}
           </DialogDescription>
         </DialogHeader>
@@ -263,20 +263,20 @@ export function KameraLive({
                   : "h-[72%] w-[52%] rounded-[999px]",
               )}
             >
-              <span className="absolute -bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-slate-900/80 px-2.5 py-1 text-[10px] font-medium text-emerald-200">
+              <span className="absolute -bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-slate-900/80 px-2.5 py-1 text-xs font-medium text-emerald-200">
                 {bingkai === "ktp" ? "Posisikan seluruh sisi KTP di dalam bingkai" : "Posisikan wajah & KTP di dalam bingkai"}
               </span>
             </div>
           </div>
           {!siap && galatTampil === null && (
-            <div className="absolute inset-0 flex items-center justify-center gap-2 text-[11px] text-slate-200">
+            <div className="absolute inset-0 flex items-center justify-center gap-2 text-xs text-slate-200">
               <Loader2 className="size-4 animate-spin" aria-hidden /> Menyalakan kamera…
             </div>
           )}
         </div>
 
         {galatTampil !== null && (
-          <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[11px] leading-4 text-red-700">
+          <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs leading-4 text-red-700">
             {galatTampil}
           </p>
         )}
@@ -325,14 +325,14 @@ export function KameraLive({
             </Button>
           )}
         </div>
-        <p className="text-[10px] leading-4 text-slate-500">
+        <p className="text-xs leading-4 text-slate-500">
           Foto diambil langsung di dalam PINDAI dan tidak pernah dikirim ke mana pun sebelum Anda
           menekan Simpan. Aplikasi kamera HP tidak dibuka, jadi pengisian tidak terputus. Setiap foto
           dikompres di perangkat ini dulu (JPEG {Math.round(TAKARAN_FOTO_KYC.kualitas * 100)}%,
           maksimal {Math.round(TAKARAN_FOTO_KYC.maksByte / 1024)} KB) supaya unggahan singkat.
         </p>
         {hasilTerakhir !== null && (
-          <p role="status" className="text-[10px] leading-4 text-emerald-700">
+          <p role="status" className="text-xs leading-4 text-emerald-700">
             {ringkasKompresi(hasilTerakhir)}
           </p>
         )}

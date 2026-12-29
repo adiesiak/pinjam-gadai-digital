@@ -166,7 +166,7 @@ export default function AksesBersama() {
                 </p>
               )}
 
-              <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[11px] leading-5 text-muted-foreground">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs leading-5 text-muted-foreground">
                 <p className="flex items-center gap-1.5 font-medium text-slate-700">
                   <Eye className="size-3.5 text-primary" /> Hanya baca
                 </p>
@@ -200,7 +200,7 @@ export default function AksesBersama() {
           </form>
         </Card>
 
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-[11px] text-muted-foreground">
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground">
           <Badge variant="outline" className="gap-1 border-slate-200 font-normal">
             <ShieldCheck className="size-3" /> Kode diverifikasi di server
           </Badge>

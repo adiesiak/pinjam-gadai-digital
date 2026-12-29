@@ -113,7 +113,7 @@ function Kartu({
       </p>
 
       {angka.catatan !== null && (
-        <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{angka.catatan}</p>
+        <p className="mt-1 text-xs leading-4 text-muted-foreground">{angka.catatan}</p>
       )}
 
       <Button
@@ -338,7 +338,7 @@ export function MejaKerja({
                       type="button"
                       aria-pressed={aktif}
                       onClick={() => setPokokContoh(pokok)}
-                      className={`rounded-full border px-3 py-1 text-[11px] font-medium tabular-nums transition-colors ${
+                      className={`rounded-full border px-3 py-1 text-xs font-medium tabular-nums transition-colors ${
                         aktif
                           ? "border-emerald-200 bg-emerald-50 text-emerald-800"
                           : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-navy"
@@ -372,7 +372,7 @@ export function MejaKerja({
                   "data server belum termuat" (lihat D1/D1b dan E3 di
                   scripts/qa-meja-kerja.ts),
                   jadi teks biasa tidak boleh memakainya atau admin salah membacanya. */}
-              <p className="mt-2 text-[11px] leading-4 text-muted-foreground">
+              <p className="mt-2 text-xs leading-4 text-muted-foreground">
                 Contoh kebijakan perhitungan satu pinjaman, bukan angka catatan
                 internal hari ini. Rincian pinjaman yang sedang berjalan ada di detail
                 pinjaman masing-masing.

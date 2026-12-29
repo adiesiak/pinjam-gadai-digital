@@ -197,7 +197,7 @@ export function AuditTrailPanel() {
           </div>
           <div className="flex flex-wrap items-end gap-2">
             <div className="min-w-0">
-              <label htmlFor="audit-dari" className="text-[11px] font-medium text-slate-600">
+              <label htmlFor="audit-dari" className="text-xs font-medium text-slate-600">
                 Dari tanggal
               </label>
               <Input
@@ -210,7 +210,7 @@ export function AuditTrailPanel() {
               />
             </div>
             <div className="min-w-0">
-              <label htmlFor="audit-sampai" className="text-[11px] font-medium text-slate-600">
+              <label htmlFor="audit-sampai" className="text-xs font-medium text-slate-600">
                 Sampai tanggal
               </label>
               <Input
@@ -233,7 +233,7 @@ export function AuditTrailPanel() {
             </Button>
           </div>
         </div>
-        <p aria-live="polite" className="mt-2 text-[11px] tabular-nums text-muted-foreground">
+        <p aria-live="polite" className="mt-2 text-xs tabular-nums text-muted-foreground">
           Menampilkan {timelineTampil.length} dari {data.auditTerbaru.length} aktivitas
           terbaru dan {hapusTampil.length} dari {hapus?.rows.length ?? 0} catatan
           penghapusan yang dimuat
@@ -282,7 +282,7 @@ export function AuditTrailPanel() {
         {hapus !== undefined && ringkasan !== undefined && (
           <p
             aria-live="polite"
-            className="px-5 pb-3 text-[11px] tabular-nums text-muted-foreground"
+            className="px-5 pb-3 text-xs tabular-nums text-muted-foreground"
           >
             Menampilkan {hapusTampil.length} dari {ringkasan.jumlah} data
             {jenis === "semua" ? "" : ` · filter “${LABEL_JENIS[jenis]}” aktif`}
@@ -315,7 +315,7 @@ export function AuditTrailPanel() {
                 <li key={row._id} className="px-5 py-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="flex flex-wrap items-center gap-1.5 text-sm">
-                      <Badge variant="destructive" className="text-[10px] uppercase">
+                      <Badge variant="destructive" className="text-xs uppercase">
                         HAPUS · {labelBarisHapus(row)}
                       </Badge>
                       <span className="font-semibold text-navy">{row.aktorLabel}</span>
@@ -375,7 +375,7 @@ export function AuditTrailPanel() {
               return (
                 <span
                   key={nada}
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${kelas}`}
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${kelas}`}
                 >
                   <Icon className="size-3" aria-hidden="true" /> {label}
                 </span>
@@ -412,7 +412,7 @@ export function AuditTrailPanel() {
                       <span className="font-semibold text-navy">{a.aktorLabel}</span>{" "}
                       <Badge
                         variant={nada === "kritis" ? "destructive" : "outline"}
-                        className={`mx-1 text-[10px] uppercase ${
+                        className={`mx-1 text-xs uppercase ${
                           nada === "pending" ? "border-amber-200 bg-amber-50 text-amber-700" : ""
                         }`}
                       >

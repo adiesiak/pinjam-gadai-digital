@@ -115,14 +115,14 @@ export function KalkulatorImbalPendana({
               className="min-h-11 min-w-0 flex-1 bg-transparent px-2 py-2 text-sm font-semibold tabular-nums text-navy outline-none"
             />
           </div>
-          <p className="mt-1.5 text-[11px] leading-4 text-muted-foreground">
+          <p className="mt-1.5 text-xs leading-4 text-muted-foreground">
             {LABEL_TENOR_PENDANA} · contoh {LABEL_YIELD_PENDANA}
           </p>
         </div>
 
         <dl className="grid gap-2 sm:grid-cols-2">
           <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-3 py-2.5">
-            <dt className="text-[11px] font-medium text-emerald-800">
+            <dt className="text-xs font-medium text-emerald-800">
               Imbal Hasil ({PERSEN_IMBAL_PENDANA}%)
             </dt>
             <dd className="mt-0.5 text-base font-semibold tabular-nums text-emerald-900">
@@ -130,7 +130,7 @@ export function KalkulatorImbalPendana({
             </dd>
           </div>
           <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
-            <dt className="text-[11px] font-medium text-slate-600">
+            <dt className="text-xs font-medium text-slate-600">
               Total pengembalian
             </dt>
             <dd className="mt-0.5 text-base font-semibold tabular-nums text-navy">
@@ -138,7 +138,7 @@ export function KalkulatorImbalPendana({
             </dd>
           </div>
           <div className="rounded-xl border border-slate-200 bg-white px-3 py-2.5">
-            <dt className="text-[11px] font-medium text-slate-600">
+            <dt className="text-xs font-medium text-slate-600">
               Porsi platform ({PERSEN_PORSI_PLATFORM.toLocaleString("id-ID", { maximumFractionDigits: 2 })}%)
             </dt>
             <dd className="mt-0.5 text-sm font-semibold tabular-nums text-slate-800">
@@ -146,7 +146,7 @@ export function KalkulatorImbalPendana({
             </dd>
           </div>
           <div className="rounded-xl border border-slate-200 bg-white px-3 py-2.5">
-            <dt className="text-[11px] font-medium text-slate-600">
+            <dt className="text-xs font-medium text-slate-600">
               Diterima bersih
             </dt>
             <dd className="mt-0.5 text-sm font-semibold tabular-nums text-navy">
@@ -156,7 +156,7 @@ export function KalkulatorImbalPendana({
         </dl>
       </div>
 
-      <p className="mt-2 text-[11px] leading-5 text-muted-foreground">
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">
         Estimasi, bukan jaminan. Imbal Hasil dicairkan pada akhir siklus{" "}
         {TENOR_PENDANA_HARI} hari. Bila pinjaman belum lunas, kekurangan ditutup
         dari akun cadangan platform — bukan LPS atau pihak ketiga — lalu pemulihan
@@ -330,7 +330,7 @@ export function TabelPortofolioPendanaan({
             </button>
           ))}
         </div>
-        <label className="flex items-center gap-1.5 text-[11px] text-slate-600">
+        <label className="flex items-center gap-1.5 text-xs text-slate-600">
           Baris per halaman
           <select
             value={batas}
@@ -355,7 +355,7 @@ export function TabelPortofolioPendanaan({
           dari marjin pinjaman.
         </caption>
         <thead className="bg-slate-50">
-          <tr className="text-[11px] uppercase tracking-[0.08em] text-slate-600">
+          <tr className="text-xs uppercase tracking-[0.08em] text-slate-600">
             <th scope="col" className="px-3 py-2 font-semibold">Pinjaman</th>
             <th scope="col" className="px-3 py-2 font-semibold">Nominal</th>
             <th scope="col" className="px-3 py-2 font-semibold">Tenor</th>
@@ -425,7 +425,7 @@ export function TabelPortofolioPendanaan({
                     </td>
                     <td className="px-3 py-2.5 whitespace-nowrap text-slate-700">
                       <span className="block">{LABEL_YIELD_PENDANA}</span>
-                      <span className="mt-0.5 block text-[10px] text-muted-foreground">
+                      <span className="mt-0.5 block text-xs text-muted-foreground">
                         efektif {yieldEfektif(row.pokok, h.keuntungan)}
                       </span>
                     </td>
@@ -456,17 +456,17 @@ export function TabelPortofolioPendanaan({
                         <span
                           className={
                             row.status === "Selesai" || row.status === "Cair"
-                              ? "inline-flex rounded-md border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700"
+                              ? "inline-flex rounded-md border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-700"
                               : row.status === "Berjalan"
-                                ? "inline-flex rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800"
-                                : "inline-flex rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800"
+                                ? "inline-flex rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-xs font-semibold text-emerald-800"
+                                : "inline-flex rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-xs font-semibold text-amber-800"
                           }
                         >
                           {row.status}
                         </span>
                         {badge !== null && (
                           <span
-                            className={`inline-flex rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${badge.kelas}`}
+                            className={`inline-flex rounded-md border px-1.5 py-0.5 text-xs font-semibold ${badge.kelas}`}
                           >
                             {badge.teks}
                           </span>
@@ -502,7 +502,7 @@ export function TabelPortofolioPendanaan({
                             },
                           ].map((item) => (
                             <div key={item.label}>
-                              <dt className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+                              <dt className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
                                 {item.label}
                               </dt>
                               <dd className={`mt-0.5 text-xs font-semibold tabular-nums ${item.kelas}`}>
@@ -511,7 +511,7 @@ export function TabelPortofolioPendanaan({
                             </div>
                           ))}
                         </dl>
-                        <p className="mt-2 text-[11px] leading-5 text-slate-600">
+                        <p className="mt-2 text-xs leading-5 text-slate-600">
                           Pokok {rupiah(row.pokok)} + imbal {rupiah(row.imbalHasil)} ={" "}
                           {rupiah(h.total)}. Porsi platform 13/60 dihitung dari marjin, bukan
                           biaya layanan terpisah.{" "}
@@ -532,7 +532,7 @@ export function TabelPortofolioPendanaan({
             <tr className="align-top">
               <th scope="row" className="px-3 py-2.5 text-left font-semibold text-navy">
                 Total
-                <span className="mt-0.5 block text-[10px] font-normal tracking-normal text-slate-500">
+                <span className="mt-0.5 block text-xs font-normal tracking-normal text-slate-500">
                   {tersaring.length} alokasi
                 </span>
               </th>
@@ -542,7 +542,7 @@ export function TabelPortofolioPendanaan({
               <td />
               <td className="px-3 py-2.5 whitespace-nowrap text-slate-700">
                 <span className="block">efektif</span>
-                <span className="mt-0.5 block text-[10px] text-muted-foreground">
+                <span className="mt-0.5 block text-xs text-muted-foreground">
                   {yieldEfektif(jumlah.pokok, jumlah.keuntungan)}
                 </span>
               </td>
@@ -633,7 +633,7 @@ export function PortofolioPendanaanSection() {
         >
           Portofolio pendanaan
         </h2>
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {data.length} alokasi · tenor {LABEL_TENOR_PENDANA} · yield{" "}
           {LABEL_YIELD_PENDANA}
         </p>
@@ -686,7 +686,7 @@ export function PortofolioPendanaanSection() {
           }))}
         />
       )}
-      <p className="mt-2 text-[11px] leading-5 text-muted-foreground">
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">
         Porsi platform dihitung dari marjin pinjaman (47 : 13), bukan dari pokok,
         jadi Diterima bersih adalah pokok ditambah keuntungan bersih; yield
         efektif dihitung dari keuntungan bersih dibagi pokok. Tanggal return

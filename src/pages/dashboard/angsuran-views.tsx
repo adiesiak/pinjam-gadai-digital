@@ -11,6 +11,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ManualPaymentEvidenceForm, ManualPaymentEvidenceHistory } from "@/components/ManualPaymentEvidenceForm";
+import { LangkahVerifikasiPembayaran } from "@/components/LangkahVerifikasiPembayaran";
 import { ContractPrintButton } from "@/components/contract/ContractPrintButton";
 import { Button } from "@/components/ui/button";
 import {
@@ -102,7 +103,7 @@ function Lencana({ tampilan }: { tampilan: TampilanAngsuran }) {
           : CalendarClock;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${NADA[tampilan]}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${NADA[tampilan]}`}
     >
       <Ikon className="size-3.5" aria-hidden />
       {LABEL_TAMPILAN_ANGSURAN[tampilan]}
@@ -211,10 +212,13 @@ function KartuBerikutnya({
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {berikutnya.status === "menunggu_verifikasi" ? (
-          <p className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs leading-5 text-sky-900">
-            Bukti transfer sudah dikirim dan sedang dicocokkan tim PINDAI. Tidak
-            perlu mengirim ulang.
-          </p>
+          <div className="w-full rounded-xl border border-sky-200 bg-sky-50 px-3 py-3 text-xs leading-5 text-sky-900">
+            <LangkahVerifikasiPembayaran />
+            <p className="mt-2">
+              Bukti transfer sudah dikirim dan sedang dicocokkan tim PINDAI. Tidak
+              perlu mengirim ulang.
+            </p>
+          </div>
         ) : (
           <Button
             type="button"
@@ -225,7 +229,7 @@ function KartuBerikutnya({
             Bayar transfer manual
           </Button>
         )}
-        <span className="text-[11px] leading-5 text-muted-foreground">
+        <span className="text-xs leading-5 text-muted-foreground">
           Nomor rekening PINDAI tampil di dialog pembayaran, lalu unggah buktinya di sana.
         </span>
       </div>
@@ -302,6 +306,12 @@ export function TagihanBerikutnyaRingkas({
         </p>
       )}
 
+      {menunggu && (
+        <div className="mt-3 rounded-xl border border-sky-200 bg-sky-50 px-3 py-3">
+          <LangkahVerifikasiPembayaran />
+        </div>
+      )}
+
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <Button
           type="button"
@@ -312,7 +322,7 @@ export function TagihanBerikutnyaRingkas({
           <ReceiptText className="size-4" aria-hidden />
           {menunggu ? "Lihat status verifikasi" : "Buka halaman Cicilan"}
         </Button>
-        <span className="text-[11px] leading-5 text-muted-foreground">
+        <span className="text-xs leading-5 text-muted-foreground">
           {menunggu
             ? "Bukti sudah dikirim dan sedang dicocokkan. Tidak perlu mengirim ulang."
             : "Pilih angsuran di sana, lalu unggah bukti transfer."}
@@ -579,7 +589,7 @@ function KuitansiDialog({ data, onClose }: { data: Kuitansi | null; onClose: () 
             {data === null || baris === null
               ? ""
               : `${data.grup.nomorReferensi} · ${baris.dibayarPada === null ? "sudah lunas" : `dibayar ${formatTanggalWIB(baris.dibayarPada)}`}`}
-            <span className="mt-1 block text-[10px] text-muted-foreground">
+            <span className="mt-1 block text-xs text-muted-foreground">
               {PENERBIT_KUITANSI}
             </span>
           </DialogDescription>
@@ -611,7 +621,7 @@ function KuitansiDialog({ data, onClose }: { data: Kuitansi | null; onClose: () 
             <p className="text-xs leading-5 text-muted-foreground">
               Angka ini dari jadwal angsuran dan bukti transfer yang sudah dicocokkan admin.
             </p>
-            <p className="border-t border-slate-100 pt-3 text-[10px] leading-4 text-muted-foreground">
+            <p className="border-t border-slate-100 pt-3 text-xs leading-4 text-muted-foreground">
               Diterbitkan oleh {NAMA_ENTITAS_PINDAI}. {PENAFIAN_PINDAI}
             </p>
             <div className="flex flex-wrap items-center justify-between gap-2">

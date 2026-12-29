@@ -20,7 +20,7 @@ export function KotakRingkas({
 }) {
   return (
     <div className={cn("rounded-xl border border-slate-200 bg-white px-3 py-2.5", kelas)}>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+      <p className="text-xs font-semibold uppercase tracking-[0.1em] text-slate-500">
         {label}
       </p>
       <p
@@ -32,7 +32,7 @@ export function KotakRingkas({
         {nilai}
       </p>
       {keterangan !== undefined && (
-        <p className="mt-0.5 text-[11px] leading-4 text-slate-500">{keterangan}</p>
+        <p className="mt-0.5 text-xs leading-4 text-slate-500">{keterangan}</p>
       )}
     </div>
   );

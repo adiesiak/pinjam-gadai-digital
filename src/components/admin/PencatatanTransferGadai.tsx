@@ -251,7 +251,7 @@ export function PencatatanTransferGadai() {
       </header>
 
       {adaBelum && (
-        <p className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-900">
+        <p className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-900">
           <TriangleAlert className="size-3.5 shrink-0" aria-hidden />
           {ringkasan.jumlahBelumDicatat} transfer belum dicatat (
           {formatRupiah(ringkasan.nilaiBelumDicatat)})
@@ -320,7 +320,7 @@ export function PencatatanTransferGadai() {
                     <p className="truncate text-sm font-semibold text-navy">
                       {row.pendanaNama}
                     </p>
-                    <p className="mt-0.5 text-[11px] tabular-nums text-muted-foreground">
+                    <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
                       {row.nomorReferensi} · dibayar{" "}
                       {tanggalRingkas(row.waktuPembayaran)}
                     </p>
@@ -333,7 +333,7 @@ export function PencatatanTransferGadai() {
                   </div>
                 </div>
 
-                <p className="mt-2 text-[11px] tabular-nums text-muted-foreground">
+                <p className="mt-2 text-xs tabular-nums text-muted-foreground">
                   Pokok {formatRupiah(row.pokokDicicil)} · sewa{" "}
                   {formatRupiah(row.sewaDibayar)} · porsi pendana 47/60
                   {row.referensiPembayaran
@@ -342,7 +342,7 @@ export function PencatatanTransferGadai() {
                 </p>
 
                 {tercatat && (
-                  <p className="mt-2 rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2 text-[11px] leading-5 text-muted-foreground">
+                  <p className="mt-2 rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2 text-xs leading-5 text-muted-foreground">
                     {row.transfer.metode === null
                       ? "Metode tidak tercatat"
                       : LABEL_METODE[row.transfer.metode]}
@@ -358,7 +358,7 @@ export function PencatatanTransferGadai() {
                 )}
 
                 {row.transfer.status === "dibatalkan" && (
-                  <p className="mt-2 rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2 text-[11px] leading-5 text-slate-600">
+                  <p className="mt-2 rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2 text-xs leading-5 text-slate-600">
                     Catatan dibatalkan
                     {row.transfer.alasanBatal
                       ? `: ${row.transfer.alasanBatal}`
@@ -442,7 +442,7 @@ export function PencatatanTransferGadai() {
             <div>
               <Label
                 htmlFor="gadai-transfer-metode"
-                className="text-[11px] text-muted-foreground"
+                className="text-xs text-muted-foreground"
               >
                 Metode pengiriman
               </Label>
@@ -467,7 +467,7 @@ export function PencatatanTransferGadai() {
             <div>
               <Label
                 htmlFor="gadai-transfer-referensi"
-                className="text-[11px] text-muted-foreground"
+                className="text-xs text-muted-foreground"
               >
                 Referensi mutasi (opsional)
               </Label>
@@ -485,7 +485,7 @@ export function PencatatanTransferGadai() {
             <div>
               <Label
                 htmlFor="gadai-transfer-catatan"
-                className="text-[11px] text-muted-foreground"
+                className="text-xs text-muted-foreground"
               >
                 Catatan (opsional)
               </Label>
@@ -550,7 +550,7 @@ export function PencatatanTransferGadai() {
             <div>
               <Label
                 htmlFor="gadai-transfer-alasan"
-                className="text-[11px] text-muted-foreground"
+                className="text-xs text-muted-foreground"
               >
                 Alasan pembatalan
               </Label>

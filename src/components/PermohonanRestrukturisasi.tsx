@@ -215,7 +215,7 @@ export function BagianPermohonanNasabah({
               </option>
             ))}
           </select>
-          <span className="mt-1 block text-[11px] font-normal leading-4 text-slate-500">
+          <span className="mt-1 block text-xs font-normal leading-4 text-slate-500">
             Tenor menjadi {hasil.tenorHari + tambahan} hari. Total kewajiban tidak berubah.
           </span>
         </label>
@@ -235,13 +235,13 @@ export function BagianPermohonanNasabah({
             className="mt-1 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm tabular-nums focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50 sm:h-9"
             disabled={sibuk}
           />
-          <span className="mt-1 block text-[11px] font-normal leading-4 text-slate-500">
+          <span className="mt-1 block text-xs font-normal leading-4 text-slate-500">
             Total kewajiban {formatRupiah(hasil.totalKewajiban)}. Usulan ini setara
             sekitar {cekCicilan.ok ? cekCicilan.perkiraanJumlahCicilan : "—"} kali
             pembayaran. Bukan janji jadwal; nominal akhir disepakati dengan tim.
           </span>
           {!cekCicilan.ok && (
-            <span className="mt-1 block text-[11px] font-normal leading-4 text-red-600">
+            <span className="mt-1 block text-xs font-normal leading-4 text-red-600">
               {cekCicilan.alasan}
             </span>
           )}
@@ -258,7 +258,7 @@ export function BagianPermohonanNasabah({
           maxLength={BATAS_RESTRUKTURISASI.maxAlasan}
           disabled={sibuk}
         />
-        <span className="mt-1 flex items-center justify-between gap-2 text-[11px] font-normal leading-4 text-slate-500">
+        <span className="mt-1 flex items-center justify-between gap-2 text-xs font-normal leading-4 text-slate-500">
           <span>Minimal {BATAS_RESTRUKTURISASI.minAlasan} karakter.</span>
           <span className="tabular-nums">
             {alasan.trim().length}/{BATAS_RESTRUKTURISASI.maxAlasan}
@@ -294,7 +294,7 @@ export function BagianPermohonanNasabah({
       {hasil.riwayat.length > 0 && (
         <ul className="mt-3 space-y-1 border-t border-slate-100 pt-2">
           {hasil.riwayat.slice(0, 3).map((r) => (
-            <li key={r._id} className="text-[11px] leading-4 text-slate-600">
+            <li key={r._id} className="text-xs leading-4 text-slate-600">
               <strong>
                 {LABEL_STATUS_RESTRUKTURISASI[r.status as StatusRestrukturisasi] ?? r.status}
               </strong>{" "}

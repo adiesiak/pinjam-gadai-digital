@@ -136,7 +136,7 @@ export function PawnReviewDialog({
           {/* ══ KIRI: BARANG JAMINAN & IDENTITAS ══ */}
           <div className="space-y-3">
             <section className="rounded-2xl border border-slate-200 bg-white p-3">
-              <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+              <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
                 <ShieldCheck className="size-3.5 text-success-foreground" aria-hidden /> Barang jaminan
               </p>
               <dl className="mt-2 divide-y divide-slate-100">
@@ -174,7 +174,7 @@ export function PawnReviewDialog({
             </section>
 
             <section className="rounded-2xl border border-slate-200 bg-white p-3">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
                 Pemohon
               </p>
               <dl className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-2 py-1 text-xs">
@@ -209,7 +209,7 @@ export function PawnReviewDialog({
           {/* ══ KANAN: KEPUTUSAN ══ */}
           <div className="space-y-3">
             <section className="rounded-2xl border border-slate-200 bg-slate-50 p-2.5">
-              <p className="mb-2 px-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+              <p className="mb-2 px-0.5 text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
                 Ringkasan gadai
               </p>
               <div className="grid grid-cols-2 gap-2.5">
@@ -238,7 +238,7 @@ export function PawnReviewDialog({
             </section>
 
             <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
                 Keputusan peninjau
               </p>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">
@@ -338,7 +338,7 @@ export function PawnReviewDialog({
                   >
                     Hapus menyeluruh (gadai sudah berpindah dana)
                   </Label>
-                  <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
                     Centang bila server menolak karena dana sudah berpindah. Cicilan ikut dihapus;
                     jurnal ledger <strong>tetap utuh</strong>. Barang di rak penitipan tetap tidak
                     bisa dihapus sampai dilepas lewat alur gadai.

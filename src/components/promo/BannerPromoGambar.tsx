@@ -60,12 +60,12 @@ export function BannerPromoGambar({
         />
       </picture>
       {hitungMundur !== null && (
-        <span className="absolute right-3 top-3 rounded-full bg-slate-950/75 px-2.5 py-1 text-[11px] font-semibold text-amber-100 backdrop-blur-sm">
+        <span className="absolute right-3 top-3 rounded-full bg-slate-950/75 px-2.5 py-1 text-xs font-semibold text-amber-100 backdrop-blur-sm">
           {hitungMundur}
         </span>
       )}
       {banner.promoNama !== null && (
-        <span className="absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] truncate rounded-full bg-white/85 px-2.5 py-1 text-[11px] font-semibold text-emerald-900 backdrop-blur-sm">
+        <span className="absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] truncate rounded-full bg-white/85 px-2.5 py-1 text-xs font-semibold text-emerald-900 backdrop-blur-sm">
           {banner.promoNama}
         </span>
       )}

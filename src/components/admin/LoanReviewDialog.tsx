@@ -737,7 +737,7 @@ export function LoanReviewDialog({
           pinjaman yang barisnya bisa dibuka admin. */}
       <section className="rounded-2xl border border-slate-200/80 bg-white p-3">
         <p className="text-sm font-semibold text-slate-800">Dokumen rincian pinjaman</p>
-        <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">
+        <p className="mt-0.5 text-xs leading-4 text-muted-foreground">
           Kirim rincian resmi sebagai PDF ke peminjam, atau simpan untuk diserahkan sendiri.
           Setelah dana tersalurkan, rincian dikirim otomatis lewat WhatsApp (email sebagai
           cadangan).
@@ -760,7 +760,7 @@ export function LoanReviewDialog({
               <FileText className="size-4 text-primary" aria-hidden="true" />
               Rincian lengkap &amp; lampiran pengajuan
             </span>
-            <span className="mt-0.5 block text-[11px] leading-4 text-muted-foreground">
+            <span className="mt-0.5 block text-xs leading-4 text-muted-foreground">
               Data diri tersimpan, KYC &amp; foto dokumen, koordinat perangkat, kontrak digital,
               dan rincian aliran dana.
             </span>
@@ -818,7 +818,7 @@ export function LoanReviewDialog({
 
         {/* Ringkasan detail peminjam */}
         <div className="space-y-2 rounded-2xl border border-slate-200/80 bg-white p-4">
-          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
+          <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
             Ringkasan pemohon
           </p>
           <dl className="grid gap-2 sm:grid-cols-2">
@@ -910,7 +910,7 @@ export function LoanReviewDialog({
             }`}
           >
             <p
-              className={`text-[11px] font-medium uppercase tracking-[0.16em] ${
+              className={`text-xs font-medium uppercase tracking-[0.16em] ${
                 (row.hariTerlambat ?? 0) > 0 ? "text-destructive" : "text-muted-foreground"
               }`}
             >
@@ -955,7 +955,7 @@ export function LoanReviewDialog({
                 Pendana &amp; pencairan
               </p>
               {row.status === "disetujui" && (
-                <span className="rounded-full border border-success-border bg-success-soft px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-success-foreground">
+                <span className="rounded-full border border-success-border bg-success-soft px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-success-foreground">
                   Siap disalurkan
                 </span>
               )}
@@ -985,7 +985,7 @@ export function LoanReviewDialog({
 
             {diTahapTinjauan(row.status) && !nominalTerkunci(row.status) && (
               <div className="mt-3">
-                <Label htmlFor="nominal-disetujui" className="text-[11px] text-muted-foreground">
+                <Label htmlFor="nominal-disetujui" className="text-xs text-muted-foreground">
                   Nominal disetujui (Rp)
                 </Label>
                 <Input
@@ -999,7 +999,7 @@ export function LoanReviewDialog({
                   onChange={(e) => setNominalPendana(e.target.value)}
                   disabled={busy !== null}
                 />
-                <p className="mt-1 text-[11px] leading-4 text-muted-foreground">
+                <p className="mt-1 text-xs leading-4 text-muted-foreground">
                   Maksimal {formatRupiah(pokokDiajukan)}. Kosongkan bila tidak diubah.
                 </p>
               </div>
@@ -1040,7 +1040,7 @@ export function LoanReviewDialog({
                       <p className="truncate text-sm font-semibold text-success-foreground">
                         {row.pendanaNama}
                       </p>
-                      <p className="text-[11px] text-success-foreground/80">
+                      <p className="text-xs text-success-foreground/80">
                         {row.status === "disetujui"
                           ? "Pendana sekarang · siap dicairkan"
                           : "Pendana sekarang"}
@@ -1064,16 +1064,16 @@ export function LoanReviewDialog({
                 )}
 
                 {kandidatQ === undefined ? (
-                  <p className="text-[11px] text-muted-foreground">Memuat daftar pendana…</p>
+                  <p className="text-xs text-muted-foreground">Memuat daftar pendana…</p>
                 ) : kandidatLain.length === 0 ? (
-                  <p className="rounded-xl border border-dashed border-slate-200 px-3 py-2 text-[11px] leading-4 text-muted-foreground">
+                  <p className="rounded-xl border border-dashed border-slate-200 px-3 py-2 text-xs leading-4 text-muted-foreground">
                     {row.pendanaNama == null
                       ? "Belum ada akun yang pernah menjadi pendana. Beri akses di ruang pendana lebih dulu."
                       : "Tidak ada pendana lain yang bisa dipilih."}
                   </p>
                 ) : (
                   <>
-                    <p className="text-[11px] leading-4 text-muted-foreground">
+                    <p className="text-xs leading-4 text-muted-foreground">
                       {row.pendanaNama == null
                         ? "Pilih pendana:"
                         : row.status === "disetujui"
@@ -1093,12 +1093,12 @@ export function LoanReviewDialog({
                               <span className="block truncate text-xs font-semibold text-slate-900">
                                 {r.nama}
                               </span>
-                              <span className="block truncate text-[11px] text-muted-foreground">
+                              <span className="block truncate text-xs text-muted-foreground">
                                 {r.email ?? "tanpa email"}
                                 {r.aksesAktif ? "" : " · pendana lama"}
                               </span>
                             </span>
-                            <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-success-foreground">
+                            <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-success-foreground">
                               {busy === `pendana-${r.userId}` ? (
                                 <Loader2 className="size-3.5 animate-spin" />
                               ) : (
@@ -1120,11 +1120,11 @@ export function LoanReviewDialog({
             <div
               className={bisaSalurkan ? "mt-3 border-t border-slate-100 pt-3" : "mt-3"}
             >
-              <p className="text-[11px] font-medium text-slate-600">
+              <p className="text-xs font-medium text-slate-600">
                 {bisaSalurkan ? "Hanya catat pendana (tanpa mencairkan dana)" : "Koreksi pendana"}
               </p>
               <div className="mt-2">
-                <Label htmlFor="pendana-pinjaman" className="text-[11px] text-muted-foreground">
+                <Label htmlFor="pendana-pinjaman" className="text-xs text-muted-foreground">
                   Pendana
                 </Label>
                 <Select value={pendana} onValueChange={setPendana}>
@@ -1145,7 +1145,7 @@ export function LoanReviewDialog({
                     </SelectItem>
                   </SelectContent>
                 </Select>
-                <p className="mt-1 text-[11px] leading-4 text-muted-foreground">
+                <p className="mt-1 text-xs leading-4 text-muted-foreground">
                   {kandidatQ === undefined
                     ? "Memuat daftar pendana…"
                     : kandidatQ.rows.length === 0
@@ -1177,7 +1177,7 @@ export function LoanReviewDialog({
     <div className="space-y-3">
       {/* Status dokumen perjanjian + ttd */}
       <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
-        <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
+        <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
           Status perjanjian
         </p>
         <div className="mt-3 flex flex-wrap items-start gap-3 rounded-2xl border border-border bg-white p-4">
@@ -1249,7 +1249,7 @@ export function LoanReviewDialog({
                 <span className="text-xs font-medium text-slate-500">{item.label}</span>
               </div>
               <p className="mt-1 text-sm font-semibold text-slate-800">{item.value}</p>
-              <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">{item.detail}</p>
+              <p className="mt-0.5 text-xs leading-4 text-muted-foreground">{item.detail}</p>
             </div>
           ))}
         </div>
@@ -1296,7 +1296,7 @@ export function LoanReviewDialog({
       {/* Draft WhatsApp (admin bisa mengedit catatan sebelum dikirim) */}
       {row.status !== "lunas" && (
         <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
-          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
+          <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
             Draft pesan WhatsApp
           </p>
           <p className="mt-1 text-xs text-muted-foreground">

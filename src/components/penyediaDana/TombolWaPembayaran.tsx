@@ -78,7 +78,7 @@ export function TombolWaPembayaran({ className }: { className?: string }) {
           <Send className="size-4 text-emerald-700" aria-hidden="true" />
           Kirim rekening pembayaran
         </h2>
-        <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium uppercase tracking-[0.14em] text-slate-600">
+        <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium uppercase tracking-[0.14em] text-slate-600">
           Khusus admin
         </span>
       </div>
@@ -158,17 +158,17 @@ export function TombolWaPembayaran({ className }: { className?: string }) {
           Buka draf WhatsApp
         </Button>
         {nomor !== "" && !nomorSah && (
-          <span className="text-[11px] leading-4 text-amber-800">
+          <span className="text-xs leading-4 text-amber-800">
             Nomor belum bisa dibaca — tulis lengkap dengan kode negara.
           </span>
         )}
         {kabar !== null && (
-          <span role="status" className="text-[11px] leading-4 text-emerald-700">
+          <span role="status" className="text-xs leading-4 text-emerald-700">
             {kabar}
           </span>
         )}
         {galat !== null && (
-          <span role="alert" className="text-[11px] leading-4 text-red-600">
+          <span role="alert" className="text-xs leading-4 text-red-600">
             {galat}
           </span>
         )}

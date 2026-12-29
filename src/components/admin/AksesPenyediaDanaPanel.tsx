@@ -191,7 +191,7 @@ function KartuBuatPendana() {
               className="pl-9"
             />
           </div>
-          <p className="mt-1.5 text-[11px] leading-5 text-muted-foreground">
+          <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
             Nomor ini menjadi pintu masuk OTP WhatsApp pendana. Satu nomor hanya
             untuk satu akun. Nomor luar Indonesia ditulis dengan kode negaranya,
             mis. +49 151 2345678.
@@ -387,7 +387,7 @@ function KartuKodeBersama() {
 
       <dl className="mt-4 grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-slate-100 bg-slate-50/60 px-4 py-3">
-          <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+          <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">
             Versi Kode
           </dt>
           <dd className="mt-1 text-lg font-bold tabular-nums text-emerald-800">
@@ -395,7 +395,7 @@ function KartuKodeBersama() {
           </dd>
         </div>
         <div className="rounded-xl border border-slate-100 bg-slate-50/60 px-4 py-3">
-          <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+          <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">
             Pemantau Aktif
           </dt>
           <dd className="mt-1 text-lg font-bold tabular-nums text-emerald-800">
@@ -406,7 +406,7 @@ function KartuKodeBersama() {
           </dd>
         </div>
         <div className="rounded-xl border border-slate-100 bg-slate-50/60 px-4 py-3">
-          <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+          <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">
             Terbit Terakhir
           </dt>
           <dd className="mt-1 text-sm font-bold text-slate-900">
@@ -425,7 +425,7 @@ function KartuKodeBersama() {
 
       {kodeBaru !== null && (
         <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-amber-800">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-amber-800">
             Kode baru — ditampilkan sekali
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -436,7 +436,7 @@ function KartuKodeBersama() {
               <Copy className="size-3.5" /> Salin
             </Button>
           </div>
-          <p className="mt-2 text-[11px] leading-5 text-amber-800">
+          <p className="mt-2 text-xs leading-5 text-amber-800">
             Kode ini tidak dapat dilihat lagi setelah panel ditutup. Bagikan hanya kepada orang yang
             Anda percaya.
           </p>

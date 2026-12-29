@@ -83,12 +83,12 @@ export function PengingatTtd({
             >
               <div className="min-w-0">
                 <p className="break-words text-sm font-semibold text-slate-900">{row.nama}</p>
-                <p className="mt-0.5 break-words font-mono text-[11px] text-slate-500">
+                <p className="mt-0.5 break-words font-mono text-xs text-slate-500">
                   {row.nomorReferensi}
                 </p>
               </div>
               {wa === null ? (
-                <span className="text-[11px] text-amber-800">Nomor WhatsApp belum ada</span>
+                <span className="text-xs text-amber-800">Nomor WhatsApp belum ada</span>
               ) : (
                 <Button asChild size="sm" variant="outline" className="min-h-11 rounded-full">
                   <a href={wa} target="_blank" rel="noreferrer">

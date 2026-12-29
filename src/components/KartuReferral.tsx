@@ -124,19 +124,19 @@ export function KartuReferral({ className }: { className?: string }) {
 
           <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
             <div className="rounded-xl border border-slate-200 bg-slate-50 px-2 py-2">
-              <dt className="text-[10px] uppercase tracking-wide text-slate-500">Teman memakai</dt>
+              <dt className="text-xs uppercase tracking-wide text-slate-500">Teman memakai</dt>
               <dd className="mt-0.5 text-sm font-semibold tabular-nums text-slate-900">
                 {data.ringkasan.menunggu + data.ringkasan.berhasil}
               </dd>
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50 px-2 py-2">
-              <dt className="text-[10px] uppercase tracking-wide text-slate-500">Berhasil lunas</dt>
+              <dt className="text-xs uppercase tracking-wide text-slate-500">Berhasil lunas</dt>
               <dd className="mt-0.5 text-sm font-semibold tabular-nums text-slate-900">
                 {data.ringkasan.berhasil}
               </dd>
             </div>
             <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-2 py-2">
-              <dt className="text-[10px] uppercase tracking-wide text-emerald-700">Total hadiah</dt>
+              <dt className="text-xs uppercase tracking-wide text-emerald-700">Total hadiah</dt>
               <dd className="mt-0.5 text-sm font-semibold tabular-nums text-emerald-900">
                 {formatRupiah(data.ringkasan.totalHadiah)}
               </dd>
@@ -148,7 +148,7 @@ export function KartuReferral({ className }: { className?: string }) {
               {data.klaim.slice(0, 3).map((satu) => (
                 <li
                   key={satu.diklaimPada}
-                  className="flex items-center justify-between gap-2 text-[11px] text-slate-600"
+                  className="flex items-center justify-between gap-2 text-xs text-slate-600"
                 >
                   <span>{formatTanggalWIB(satu.diklaimPada)}</span>
                   <span
@@ -185,7 +185,7 @@ export function KartuReferral({ className }: { className?: string }) {
       {data.klaimSaya !== null ? (
         <p
           className={cn(
-            "mt-3 rounded-xl border px-3 py-2 text-[11px] leading-5",
+            "mt-3 rounded-xl border px-3 py-2 text-xs leading-5",
             KELAS_STATUS[data.klaimSaya.status],
           )}
         >

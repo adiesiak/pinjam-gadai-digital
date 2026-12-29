@@ -169,7 +169,7 @@ export function BingkaiBukti({
         )}
 
         {keadaan === "kosong" && (
-          <div className="absolute inset-0 grid place-items-center px-3 text-center text-[11px] leading-4 text-slate-600">
+          <div className="absolute inset-0 grid place-items-center px-3 text-center text-xs leading-4 text-slate-600">
             {bukti.label}: belum diunggah
           </div>
         )}
@@ -180,7 +180,7 @@ export function BingkaiBukti({
             className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-red-50/95 px-3 text-center"
           >
             <AlertTriangle className="size-4 shrink-0 text-red-700" aria-hidden />
-            <p className="text-[11px] leading-4 text-red-900">
+            <p className="text-xs leading-4 text-red-900">
               {keadaan === "lewatBatas"
                 ? `Berkas tidak selesai dimuat dalam ${BATAS_MUAT_BUKTI_MS / 1000} detik.`
                 : "Berkas gagal dimuat."}{" "}
@@ -195,16 +195,16 @@ export function BingkaiBukti({
       </div>
 
       <figcaption className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 pb-0.5">
-        <span className="text-[11px] font-semibold text-slate-800">{bukti.label}</span>
+        <span className="text-xs font-semibold text-slate-800">{bukti.label}</span>
         {keterangan !== undefined && (
-          <span className="min-w-0 flex-1 text-[10px] leading-4 text-slate-600">{keterangan}</span>
+          <span className="min-w-0 flex-1 text-xs leading-4 text-slate-600">{keterangan}</span>
         )}
         {bisaDibuka && (
           <Button
             type="button"
             size="sm"
             variant="outline"
-            className="ml-auto h-7 px-2 text-[11px]"
+            className="ml-auto h-7 px-2 text-xs"
             onClick={onBuka}
             aria-label={`Perbesar ${bukti.label}`}
           >
@@ -354,7 +354,7 @@ export function IsiPenampilBukti({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="truncate text-xs font-semibold text-slate-900">{bukti.label}</p>
-          <p className="text-[11px] tabular-nums text-slate-600">
+          <p className="text-xs tabular-nums text-slate-600">
             Berkas {indeks + 1} dari {daftar.length} · zoom {Math.round(zoom * 100)}% · putar{" "}
             {rotasi}°
           </p>
@@ -425,7 +425,7 @@ export function IsiPenampilBukti({
         className="relative flex min-h-[55dvh] flex-1 touch-none items-center justify-center overflow-hidden rounded-xl border border-slate-700 bg-slate-900"
       >
         {!siap && !gagal && (
-          <span className="absolute inset-0 flex items-center justify-center gap-2 text-[11px] text-white">
+          <span className="absolute inset-0 flex items-center justify-center gap-2 text-xs text-white">
             <Loader2 className="size-4 animate-spin" aria-hidden />
             Memuat berkas…
           </span>
@@ -433,7 +433,7 @@ export function IsiPenampilBukti({
         {gagal && (
           <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-center">
             <AlertTriangle className="size-4 shrink-0 text-amber-300" aria-hidden />
-            <p className="text-[11px] leading-4 text-white">
+            <p className="text-xs leading-4 text-white">
               Berkas tidak selesai dimuat dalam {BATAS_MUAT_BUKTI_MS / 1000} detik. Periksa koneksi
               lalu coba lagi.
             </p>
@@ -476,7 +476,7 @@ export function IsiPenampilBukti({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] leading-4 text-slate-600">
+        <p className="text-xs leading-4 text-slate-600">
           Gulir untuk zoom, seret untuk menggeser, panah kiri/kanan untuk pindah berkas.
         </p>
         <Button type="button" size="sm" variant="outline" onClick={onTutup}>
@@ -510,7 +510,7 @@ export function PenampilBukti({
       <DialogContent className="max-h-[95dvh] w-[min(96vw,72rem)] max-w-none overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-sm text-slate-900">Penampil berkas bukti</DialogTitle>
-          <DialogDescription className="text-[11px] leading-4">
+          <DialogDescription className="text-xs leading-4">
             Foto ditampilkan ber-tanda-air. URL-nya bertanda tangan dan berumur pendek, hanya untuk
             admin ber-TOTP.
           </DialogDescription>
@@ -549,7 +549,7 @@ export function BandingkanBukti({
         <BingkaiBukti bukti={kiri} keterangan={keteranganKiri} ukuran="besar" />
         <BingkaiBukti bukti={kanan} keterangan={keteranganKanan} ukuran="besar" />
       </div>
-      <p className="flex items-start gap-1.5 text-[11px] leading-4 text-slate-600">
+      <p className="flex items-start gap-1.5 text-xs leading-4 text-slate-600">
         <Columns2 className="mt-0.5 size-3.5 shrink-0" aria-hidden />
         Berdampingan untuk membandingkan wajah pada selfie dengan foto dan ejaan nama di KTP.
         Perbandingan ini alat bantu visual petugas, bukan hasil pencocokan mesin.
@@ -618,13 +618,13 @@ export function ChecklistVerifikasi({
       aria-label={`Checklist pemeriksaan berkas (${tercentang}/${CHECKLIST_KYC.length} tercentang). Semua butir wajib.`}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span aria-hidden className="text-[11px] font-semibold text-slate-800">
+        <span aria-hidden className="text-xs font-semibold text-slate-800">
           Checklist ({tercentang}/{CHECKLIST_KYC.length}):
         </span>
         {CHECKLIST_KYC.map((item) => (
           <label
             key={item.id}
-            className="flex min-h-8 items-center gap-2 text-[11px] leading-4 text-slate-700"
+            className="flex min-h-8 items-center gap-2 text-xs leading-4 text-slate-700"
           >
             <Checkbox
               checked={nilai[item.id]}

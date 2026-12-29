@@ -93,7 +93,7 @@ function Kepala({ hasil }: { hasil: HasilQc | null }) {
     <section className="animate-masuk space-y-4 rounded-3xl border border-border bg-card p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
+          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary">
             <ShieldCheck className="size-4" /> Pengujian mutu data
           </p>
           <h1 className="mt-2 text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
@@ -187,7 +187,7 @@ function BarisCek({ c }: { c: HasilQc["cek"][number] }) {
           <p className="text-sm font-medium text-foreground">{c.judul}</p>
           <span
             className={cn(
-              "rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
+              "rounded-full px-2 py-0.5 text-xs font-semibold uppercase tracking-wide",
               c.status === "gagal"
                 ? "bg-red-100 text-red-700"
                 : c.status === "lulus"
@@ -206,7 +206,7 @@ function BarisCek({ c }: { c: HasilQc["cek"][number] }) {
             {c.nilai.map((n) => (
               <span
                 key={n}
-                className="rounded-full border border-border px-2 py-0.5 text-[11px] tabular-nums text-muted-foreground"
+                className="rounded-full border border-border px-2 py-0.5 text-xs tabular-nums text-muted-foreground"
               >
                 {n}
               </span>

@@ -274,7 +274,7 @@ export function PromoPinjamanPanel() {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
-                        className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${status.kelas}`}
+                        className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${status.kelas}`}
                       >
                         {status.label}
                       </span>
@@ -318,7 +318,7 @@ export function PromoPinjamanPanel() {
                     </Button>
                   </div>
                 </div>
-                <p className="mt-3 border-t border-slate-100 pt-2 text-[11px] text-slate-400">
+                <p className="mt-3 border-t border-slate-100 pt-2 text-xs text-slate-400">
                   Diperbarui {formatTanggalWIB(row.diperbaruiPada)} oleh {row.diperbaruiOleh}
                 </p>
               </li>
@@ -362,7 +362,7 @@ export function PromoPinjamanPanel() {
                   </Button>
                 ))}
               </div>
-              <p className="mt-1 text-[11px] leading-4 text-slate-500">
+              <p className="mt-1 text-xs leading-4 text-slate-500">
                 Template mengisi label, judul, deskripsi, dan tempat tampil. Tanggal tetap
                 seperti yang sudah diisi dan semua teks masih bisa disunting.
               </p>

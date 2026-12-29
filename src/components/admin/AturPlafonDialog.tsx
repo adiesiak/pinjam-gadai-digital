@@ -136,7 +136,7 @@ export function AturPlafonDialog({
         {/* ── Urutan sumber angka: override → progresif → global ── */}
         <ol
           aria-label="Urutan sumber plafon"
-          className="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.1em]"
+          className="flex flex-wrap items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em]"
         >
           {(Object.keys(LABEL_SUMBER_PLAFON) as Array<keyof typeof LABEL_SUMBER_PLAFON>).map(
             (kunci, i) => (
@@ -207,7 +207,7 @@ export function AturPlafonDialog({
         {/* ── Form nilai khusus ── */}
         <div className="grid gap-3">
           <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-3">
-            <Label htmlFor={`${id}-plafon`} className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+            <Label htmlFor={`${id}-plafon`} className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
               Nominal plafon maksimal
             </Label>
             <div className="relative mt-1.5">
@@ -239,17 +239,17 @@ export function AturPlafonDialog({
               disabled={pakaiGlobal || busy}
               onValueChange={([nilai]) => setPlafon(String(nilai))}
             />
-            <div className="mt-2 flex items-center justify-between text-[10px] tabular-nums text-muted-foreground">
+            <div className="mt-2 flex items-center justify-between text-xs tabular-nums text-muted-foreground">
               <span>{formatRupiah(PLAFON_BATAS.min)}</span>
               <span>{formatRupiah(PLAFON_BATAS.maks)}</span>
             </div>
-            <p className="mt-1 text-[10px] leading-4 text-muted-foreground">
+            <p className="mt-1 text-xs leading-4 text-muted-foreground">
               Kelipatan {formatRupiah(PLAFON_LANGKAH)} · rentang{" "}
               {formatRupiah(PLAFON_BATAS.min)}–{formatRupiah(PLAFON_BATAS.maks)}
             </p>
           </div>
 
-          <p className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[11px] leading-5 text-muted-foreground">
+          <p className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs leading-5 text-muted-foreground">
             Bunga pinjaman mengikuti tabel tenor website: harian 7–50 hari (acuan 7/14/21/28,
             bunga 28–42% sesuai nominal) dan bulanan 30/8/12/10/8% per bulan untuk tenor
             1/3/6/9/12 bulan (marjin total 30/24/72/90/96%). Plafon hanya menentukan batas pokok,
@@ -262,36 +262,36 @@ export function AturPlafonDialog({
           aria-label="Kalkulasi plafon"
           className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4"
         >
-          <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
             <Calculator className="size-3.5 text-primary" /> Kalkulasi real-time
           </p>
           <dl className="mt-2 grid grid-cols-3 gap-2 text-center">
             <div className="rounded-lg bg-amber-50 px-2 py-2">
-              <dt className="text-[10px] uppercase tracking-[0.1em] text-amber-700">Terpakai</dt>
+              <dt className="text-xs uppercase tracking-[0.1em] text-amber-700">Terpakai</dt>
               <dd className="mt-0.5 break-words text-xs font-semibold tabular-nums text-amber-800 sm:text-sm">
                 {formatRupiah(terpakai)}
               </dd>
             </div>
             <div className="rounded-lg bg-emerald-50 px-2 py-2">
-              <dt className="text-[10px] uppercase tracking-[0.1em] text-emerald-700">Sisa limit</dt>
+              <dt className="text-xs uppercase tracking-[0.1em] text-emerald-700">Sisa limit</dt>
               <dd className="mt-0.5 break-words text-xs font-semibold tabular-nums text-emerald-800 sm:text-sm">
                 {formatRupiah(sisa)}
               </dd>
             </div>
             <div className="rounded-lg bg-slate-100 px-2 py-2">
-              <dt className="text-[10px] uppercase tracking-[0.1em] text-slate-600">Total plafon</dt>
+              <dt className="text-xs uppercase tracking-[0.1em] text-slate-600">Total plafon</dt>
               <dd className="mt-0.5 break-words text-xs font-semibold tabular-nums text-navy sm:text-sm">
                 {formatRupiah(totalPlafon)}
               </dd>
             </div>
           </dl>
-          <p className="mt-2 text-center text-[11px] tabular-nums text-muted-foreground">
+          <p className="mt-2 text-center text-xs tabular-nums text-muted-foreground">
             {formatRupiah(terpakai)} + {formatRupiah(sisa)} = {formatRupiah(totalPlafon)}
           </p>
           {kurangDariTerpakai && (
             <p
               role="alert"
-              className="mt-2 flex items-start gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] leading-4 text-amber-800"
+              className="mt-2 flex items-start gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-xs leading-4 text-amber-800"
             >
               <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
               <span>

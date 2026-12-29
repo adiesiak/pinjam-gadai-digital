@@ -193,7 +193,7 @@ export function UndianPanel() {
       <section className="rounded-2xl border border-amber-200/80 bg-white p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-800">
+            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-amber-800">
               <Trophy className="size-3.5" aria-hidden /> Periode triwulan (
               {ringkasan === undefined ? "…" : ringkasan.labelPeriode})
             </p>
@@ -211,8 +211,8 @@ export function UndianPanel() {
             <span
               className={
                 bisaTekanUndi
-                  ? "inline-flex items-center gap-1.5 rounded-lg border border-success-border bg-success-soft px-2.5 py-1 text-[11px] font-semibold text-success-foreground"
-                  : "inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-600"
+                  ? "inline-flex items-center gap-1.5 rounded-lg border border-success-border bg-success-soft px-2.5 py-1 text-xs font-semibold text-success-foreground"
+                  : "inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-600"
               }
             >
               <CalendarClock className="size-3.5" aria-hidden />
@@ -282,7 +282,7 @@ export function UndianPanel() {
         </div>
 
         {terkunciWaktu && !sudahDiundi && (
-          <p className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] leading-5 text-slate-600">
+          <p className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600">
             Pengundian {ringkasan?.labelPeriode} baru dibuka pada{" "}
             {ringkasan?.labelTanggalUndian}. Selama kuartal berjalan, tiket terus
             bertambah dari pelunasan tepat waktu dan penempatan dana.
@@ -290,7 +290,7 @@ export function UndianPanel() {
         )}
 
         {konfirmasi && !sudahDiundi && (
-          <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-900">
+          <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
             Pemenang dipilih acak dari {ringkasan?.tiketAktif ?? 0} tiket aktif{" "}
             {ringkasan?.labelPeriode} dan tercatat permanen. Tindakan ini tidak bisa
             dibatalkan; kuartal berikutnya mulai dari 0 tiket.
@@ -306,7 +306,7 @@ export function UndianPanel() {
               <IkonHadiah className="size-4" aria-hidden />
             </span>
             <div className="min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
                 Hadiah utama · {ringkasan?.hadiah.labelKategori ?? "…"}
               </p>
               <p className="mt-0.5 text-sm font-semibold leading-5 text-slate-900">
@@ -318,12 +318,12 @@ export function UndianPanel() {
                   {hadiah === undefined ? "—" : formatRupiah(hadiah.nilaiPerkiraan)}
                 </span>
                 {hadiah !== undefined && (
-                  <span className="ml-1.5 text-[11px] text-success-foreground">
+                  <span className="ml-1.5 text-xs text-success-foreground">
                     di bawah {formatRupiah(BATAS_NILAI_HADIAH_DOORPRIZE)}
                   </span>
                 )}
               </p>
-              <p className="mt-1 text-[11px] leading-5 text-slate-500">
+              <p className="mt-1 text-xs leading-5 text-slate-500">
                 {hadiah?.diatur
                   ? "Dipilih admin untuk kuartal ini."
                   : "Masih preset bawaan; atur hadiah sebelum pengundian."}
@@ -331,40 +331,40 @@ export function UndianPanel() {
             </div>
           </div>
 
-          <p className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] leading-5 text-slate-600">
+          <p className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600">
             {ringkasan?.catatanAnggaran ??
               "Pengundian dilakukan 3 bulan sekali. Alokasikan hadiah hemat anggaran (< Rp1.000.000) untuk menjaga margin operasional platform."}
           </p>
-          <p className="mt-2 text-[11px] leading-5 text-slate-500">
+          <p className="mt-2 text-xs leading-5 text-slate-500">
             {ringkasan?.teksKetentuan ?? ""}
           </p>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-2xl border border-slate-200 bg-white px-3 py-3">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
               Tiket aktif
             </p>
             <p className="mt-0.5 text-xl font-semibold tabular-nums text-slate-900">
               {ringkasan === undefined ? "—" : ringkasan.tiketAktif}
             </p>
-            <p className="text-[11px] leading-4 text-slate-500">
+            <p className="text-xs leading-4 text-slate-500">
               {ringkasan === undefined
                 ? "Memuat…"
                 : `${ringkasan.tiketPeminjam} peminjam · ${ringkasan.tiketPendana} pendana`}
             </p>
           </div>
           <div className="rounded-2xl border border-slate-200 bg-white px-3 py-3">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
               Peserta
             </p>
             <p className="mt-0.5 text-xl font-semibold tabular-nums text-slate-900">
               {ringkasan === undefined ? "—" : ringkasan.jumlahPeserta}
             </p>
-            <p className="text-[11px] leading-4 text-slate-500">akun dengan tiket sah</p>
+            <p className="text-xs leading-4 text-slate-500">akun dengan tiket sah</p>
           </div>
           <div className="col-span-2 rounded-2xl border border-slate-200 bg-white px-3 py-3">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
               Jendela pengundian
             </p>
             <p className="mt-0.5 text-sm font-semibold text-slate-900">
@@ -372,7 +372,7 @@ export function UndianPanel() {
                 ? "…"
                 : `${ringkasan.labelTanggalUndian} · ${ringkasan.labelPeriode}`}
             </p>
-            <p className="text-[11px] leading-4 text-slate-500">
+            <p className="text-xs leading-4 text-slate-500">
               {ringkasan === undefined
                 ? ""
                 : sudahDiundi
@@ -404,7 +404,7 @@ export function UndianPanel() {
             </p>
           ) : (
             <div className="mt-2 border-t border-success-border pt-2">
-              <Label htmlFor="catatan-serah" className="text-[11px] text-success-foreground">
+              <Label htmlFor="catatan-serah" className="text-xs text-success-foreground">
                 Catatan penyerahan (opsional)
               </Label>
               <div className="mt-1 flex flex-wrap gap-2">
@@ -431,7 +431,7 @@ export function UndianPanel() {
                   Catat diserahkan
                 </Button>
               </div>
-              <p className="mt-1 text-[10px] leading-4 text-success-foreground">
+              <p className="mt-1 text-xs leading-4 text-success-foreground">
                 Tanggal dicatat sekali dan tidak bisa ditimpa — bukti kapan hadiah benar-benar
                 sampai. Hadiah undian tetap objek pajak penerima; simpan bukti penyerahan untuk
                 pelaporan.
@@ -455,7 +455,7 @@ export function UndianPanel() {
             <p className="text-lg font-semibold tabular-nums text-emerald-800">
               {antrean === undefined ? "—" : formatRupiah(antrean.totalTersedia)}
             </p>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-xs text-slate-500">
               {antrean === undefined
                 ? "Memuat…"
                 : `${antrean.jumlahTersedia} entri menunggu · ${antrean.sudahTersalurkan} sudah tersalurkan`}
@@ -481,7 +481,7 @@ export function UndianPanel() {
                   <span className="block font-medium text-slate-800">
                     {baris.nomorReferensi}
                   </span>
-                  <span className="block text-[11px] text-slate-500">
+                  <span className="block text-xs text-slate-500">
                     {formatRupiah(baris.pokok)} · tenor {baris.tenorHari} hari · kembali{" "}
                     {tanggal(baris.tersediaPada)}
                   </span>
@@ -517,7 +517,7 @@ export function UndianPanel() {
 
           <div className="space-y-4">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
                 Preset terkurasi
               </p>
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -542,14 +542,14 @@ export function UndianPanel() {
                           : "rounded-xl border border-slate-200 bg-white px-3 py-2 text-left transition-colors hover:border-amber-300 hover:bg-amber-50/40"
                       }
                     >
-                      <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+                      <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-slate-500">
                         <Ikon className="size-3" aria-hidden />
                         {LABEL_KATEGORI_HADIAH[preset.kategori]}
                       </span>
                       <span className="mt-0.5 block text-xs font-semibold leading-4 text-slate-900">
                         {preset.nama}
                       </span>
-                      <span className="mt-0.5 block text-[11px] leading-4 text-slate-500">
+                      <span className="mt-0.5 block text-xs leading-4 text-slate-500">
                         {formatRupiah(preset.nilai)} · {preset.ringkas}
                       </span>
                     </button>
@@ -562,7 +562,7 @@ export function UndianPanel() {
               <div className="min-w-0">
                 <label
                   htmlFor="nama-hadiah-doorprize"
-                  className="text-[11px] font-semibold text-slate-800"
+                  className="text-xs font-semibold text-slate-800"
                 >
                   Nama hadiah
                 </label>
@@ -581,7 +581,7 @@ export function UndianPanel() {
               <div>
                 <label
                   htmlFor="nilai-hadiah-doorprize"
-                  className="text-[11px] font-semibold text-slate-800"
+                  className="text-xs font-semibold text-slate-800"
                 >
                   Nilai perkiraan
                 </label>
@@ -605,7 +605,7 @@ export function UndianPanel() {
             <div className="max-w-xs">
               <label
                 htmlFor="kategori-hadiah-doorprize"
-                className="text-[11px] font-semibold text-slate-800"
+                className="text-xs font-semibold text-slate-800"
               >
                 Kategori
               </label>
@@ -632,8 +632,8 @@ export function UndianPanel() {
             <p
               className={
                 hadiahValid
-                  ? "text-[11px] leading-5 text-success-foreground"
-                  : "text-[11px] leading-5 text-amber-800"
+                  ? "text-xs leading-5 text-success-foreground"
+                  : "text-xs leading-5 text-amber-800"
               }
             >
               {nilaiHadiah.trim() === ""
@@ -643,13 +643,13 @@ export function UndianPanel() {
                   : `Nilai harus ${formatRupiah(NILAI_HADIAH_MINIMUM)} sampai di bawah ${formatRupiah(BATAS_NILAI_HADIAH_DOORPRIZE)}.`}
             </p>
 
-            <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] leading-5 text-slate-600">
+            <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600">
               {ringkasan?.catatanAnggaran ??
                 "Pengundian dilakukan 3 bulan sekali. Alokasikan hadiah hemat anggaran (< Rp1.000.000) untuk menjaga margin operasional platform."}
             </p>
 
             {galatHadiah !== null && (
-              <p role="alert" className="text-[11px] font-medium leading-5 text-red-700">
+              <p role="alert" className="text-xs font-medium leading-5 text-red-700">
                 {galatHadiah}
               </p>
             )}

@@ -67,12 +67,12 @@ export function DaftarMetrikBI({ metrik }: { metrik: MetrikBaris[] }) {
     <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
       {metrik.map((m) => (
         <div key={m.kode} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
             {m.kode}
           </p>
           <p className="mt-0.5 text-sm font-medium text-navy">{labelMetrik(m.kode)}</p>
           <p className="mt-1 text-lg font-semibold tabular-nums text-navy">{nilaiTampil(m)}</p>
-          <p className="mt-1 text-[10px] leading-4 text-muted-foreground">
+          <p className="mt-1 text-xs leading-4 text-muted-foreground">
             Sumber: {definisiMetrik(m.kode)?.sumber ?? "—"} · {m.keterangan}
           </p>
         </div>
@@ -107,11 +107,11 @@ export function DaftarSinyalKesehatan({ sinyal }: { sinyal: SinyalBaris[] }) {
                 <td className="py-1.5 text-slate-700">
                   {s.keterangan}
                   {s.contoh !== null && (
-                    <span className="mt-1 block text-[10px] text-muted-foreground">
+                    <span className="mt-1 block text-xs text-muted-foreground">
                       Contoh respons terakhir: {s.contoh}
                     </span>
                   )}
-                  <span className="mt-0.5 block text-[10px] text-muted-foreground">
+                  <span className="mt-0.5 block text-xs text-muted-foreground">
                     Ambang: {s.ambang}
                   </span>
                 </td>
@@ -130,12 +130,12 @@ export function DaftarSinyalKesehatan({ sinyal }: { sinyal: SinyalBaris[] }) {
                 {s.nilai}
               </p>
             </div>
-            <p className="mt-1 text-[11px] leading-5 text-slate-700">{s.keterangan}</p>
-            <p className="mt-1 text-[10px] leading-4 text-muted-foreground">
+            <p className="mt-1 text-xs leading-5 text-slate-700">{s.keterangan}</p>
+            <p className="mt-1 text-xs leading-4 text-muted-foreground">
               {s.sumber} · Ambang: {s.ambang}
             </p>
             {s.contoh !== null && (
-              <p className="mt-1 break-words text-[10px] leading-4 text-muted-foreground">
+              <p className="mt-1 break-words text-xs leading-4 text-muted-foreground">
                 Contoh respons terakhir: {s.contoh}
               </p>
             )}
@@ -185,7 +185,7 @@ export function PanelBiKesehatan() {
           ) : (
             <>
               <DaftarMetrikBI metrik={bi.metrik} />
-              <p className="mt-2 text-[10px] text-muted-foreground">
+              <p className="mt-2 text-xs text-muted-foreground">
                 Dihitung {formatWaktuWIB(bi.dihitungPada)} WIB · rentang{" "}
                 {bi.rentang.mulai === 0
                   ? "seluruh catatan"
@@ -200,7 +200,7 @@ export function PanelBiKesehatan() {
           <p className="text-xs font-semibold text-navy">Metrik yang belum tersedia</p>
           <ul className="mt-2 space-y-1.5">
             {METRIK_TUNDA.map((m) => (
-              <li key={m.kode} className="text-[11px] leading-5 text-slate-700">
+              <li key={m.kode} className="text-xs leading-5 text-slate-700">
                 <b>
                   {m.kode} · {m.label}
                 </b>{" "}
@@ -269,7 +269,7 @@ export function PanelBiKesehatan() {
                     >
                       {p.judul}
                     </p>
-                    <p className="mt-1 text-[11px] leading-5 text-slate-700">{p.pesan}</p>
+                    <p className="mt-1 text-xs leading-5 text-slate-700">{p.pesan}</p>
                   </div>
                 ))}
               </div>
@@ -288,7 +288,7 @@ export function PanelBiKesehatan() {
               <p className="text-xs font-semibold text-navy">Sengaja tidak diukur</p>
               <ul className="mt-2 space-y-1.5">
                 {kesehatan.tidakTerukur.map((t) => (
-                  <li key={t.judul} className="text-[11px] leading-5 text-slate-700">
+                  <li key={t.judul} className="text-xs leading-5 text-slate-700">
                     <b>{t.judul}</b>
                     <span className="block text-muted-foreground">{t.alasan}</span>
                   </li>

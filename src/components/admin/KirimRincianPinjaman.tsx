@@ -130,7 +130,7 @@ export function BagianKirimRincian({
   if (kesiapan === undefined) {
     if (ringkas) return null;
     return (
-      <span className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
+      <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
         <Loader2 className="size-3 animate-spin" aria-hidden="true" /> Memeriksa kontak peminjam...
       </span>
     );
@@ -139,7 +139,7 @@ export function BagianKirimRincian({
   if (!kesiapan.bolehKirim) {
     if (ringkas) return null;
     return (
-      <span className="text-[11px] leading-4 text-muted-foreground">
+      <span className="text-xs leading-4 text-muted-foreground">
         Rincian hanya bisa dikirim admin yang sudah memverifikasi TOTP.
       </span>
     );
@@ -200,12 +200,12 @@ export function BagianKirimRincian({
           </Button>
         </div>
         {kabar !== null && (
-          <span role="status" className="text-[11px] leading-4 text-success-foreground">
+          <span role="status" className="text-xs leading-4 text-success-foreground">
             {kabar}
           </span>
         )}
         {galat !== null && (
-          <span role="alert" className="text-[11px] leading-4 text-red-600">
+          <span role="alert" className="text-xs leading-4 text-red-600">
             {galat}
           </span>
         )}
@@ -278,15 +278,15 @@ export function BagianKirimRincian({
       </div>
 
       {alasan !== null && (
-        <span className="text-[11px] leading-4 text-muted-foreground">{alasan}</span>
+        <span className="text-xs leading-4 text-muted-foreground">{alasan}</span>
       )}
       {kabar !== null && (
-        <span role="status" className="text-[11px] leading-4 text-emerald-700">
+        <span role="status" className="text-xs leading-4 text-emerald-700">
           {kabar}
         </span>
       )}
       {galat !== null && (
-        <span role="alert" className="text-[11px] leading-4 text-red-600">
+        <span role="alert" className="text-xs leading-4 text-red-600">
           {galat}
         </span>
       )}
@@ -296,7 +296,7 @@ export function BagianKirimRincian({
           {riwayat.map((baris, indeks) => (
             <li
               key={`${baris.kanal}-${baris.pada}-${indeks}`}
-              className="flex flex-wrap items-baseline gap-x-1.5 text-[11px] leading-4"
+              className="flex flex-wrap items-baseline gap-x-1.5 text-xs leading-4"
             >
               <span className="font-medium text-slate-700">
                 {baris.kanal === "whatsapp" ? "WhatsApp" : "Email"}

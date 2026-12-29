@@ -34,7 +34,7 @@ export function BilahSinkron() {
       <div
         role="status"
         aria-live="polite"
-        className={`pointer-events-auto flex max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-medium shadow-sm backdrop-blur ${
+        className={`pointer-events-auto flex max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium shadow-sm backdrop-blur ${
           terputus
             ? "border-amber-300 bg-amber-50/95 text-amber-900"
             : "border-slate-200 bg-white/95 text-slate-700"
@@ -50,7 +50,7 @@ export function BilahSinkron() {
               type="button"
               size="sm"
               variant="outline"
-              className="h-6 shrink-0 rounded-full border-amber-300 bg-white px-2 text-[11px] text-amber-900 hover:bg-amber-50 hover:text-amber-900"
+              className="h-6 shrink-0 rounded-full border-amber-300 bg-white px-2 text-xs text-amber-900 hover:bg-amber-50 hover:text-amber-900"
               onClick={() => window.location.reload()}
             >
               Muat ulang

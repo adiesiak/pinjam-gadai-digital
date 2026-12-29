@@ -114,7 +114,7 @@ export function KartuBatasPinjaman({ ringkas }: { ringkas: RingkasanPlafon | nul
             aria-label={`Terpakai ${formatRupiah(ringkas.terpakai)} dari batas ${formatRupiah(ringkas.maksimal)}`}
             className="h-2"
           />
-          <p className="mt-1 text-[11px] leading-5 tabular-nums text-slate-500">
+          <p className="mt-1 text-xs leading-5 tabular-nums text-slate-500">
             Terpakai {formatRupiah(ringkas.terpakai)} dari {formatRupiah(ringkas.maksimal)}
           </p>
         </div>
@@ -188,7 +188,7 @@ function TagihanKartu({ schedule }: { schedule: LoanScheduleRow[] }) {
             <CountUp value={tagihanAktif} format={formatRupiah} />
           </p>
           {dendaAktif > 0 && (
-            <p className="mt-1 text-[11px] leading-5 tabular-nums text-amber-700">
+            <p className="mt-1 text-xs leading-5 tabular-nums text-amber-700">
               Termasuk denda keterlambatan {formatRupiah(dendaAktif)}
             </p>
           )}
@@ -322,13 +322,13 @@ export function KartuProgresPlafon({ data }: { data: DataProgresPlafon }) {
 
       <div className="mt-4 grid gap-2 sm:grid-cols-2">
         <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2.5">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-800">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-emerald-800">
             Level 1 · aktif
           </p>
           <p className="mt-0.5 text-sm font-semibold tabular-nums text-emerald-900">
             {formatRupiah(PLAFON_BARU)}
           </p>
-          <p className="mt-0.5 flex items-center gap-1 text-[11px] text-emerald-800">
+          <p className="mt-0.5 flex items-center gap-1 text-xs text-emerald-800">
             <CheckCircle2 className="size-3.5" aria-hidden /> Terbuka sejak awal
           </p>
         </div>
@@ -342,8 +342,8 @@ export function KartuProgresPlafon({ data }: { data: DataProgresPlafon }) {
           <p
             className={
               terbuka
-                ? "text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-800"
-                : "text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500"
+                ? "text-xs font-semibold uppercase tracking-[0.12em] text-emerald-800"
+                : "text-xs font-semibold uppercase tracking-[0.12em] text-slate-500"
             }
           >
             {khusus ? "Limit khusus · aktif" : `Level 2 · ${terbuka ? "aktif" : "terkunci"}`}
@@ -351,7 +351,7 @@ export function KartuProgresPlafon({ data }: { data: DataProgresPlafon }) {
           <p className="mt-0.5 text-sm font-semibold tabular-nums text-slate-900">
             {formatRupiah(khusus ? limitAktif : PLAFON_NAIK_SETELAH_LUNAS)}
           </p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             {khusus
               ? "Ditetapkan tim PINDAI"
               : terbuka
@@ -371,7 +371,7 @@ export function KartuProgresPlafon({ data }: { data: DataProgresPlafon }) {
           }
           className="h-2"
         />
-        <p className="mt-1.5 text-[11px] leading-5 text-slate-500">
+        <p className="mt-1.5 text-xs leading-5 text-slate-500">
           Limit aktif saat ini:{" "}
           <strong className="font-semibold tabular-nums text-slate-800">
             {formatRupiah(limitAktif)}

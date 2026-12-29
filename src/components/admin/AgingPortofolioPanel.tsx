@@ -133,7 +133,7 @@ export function AgingPortofolioPanel() {
                   <td className="py-2 pr-3 text-right font-semibold tabular-nums">
                     {formatRupiah(data.aging.totalPokok)}
                   </td>
-                  <td className="py-2 text-[11px] font-medium text-muted-foreground">—</td>
+                  <td className="py-2 text-xs font-medium text-muted-foreground">—</td>
                 </tr>
               </tfoot>
             </table>
@@ -146,7 +146,7 @@ export function AgingPortofolioPanel() {
                   <p className="text-xs font-medium text-slate-800">
                     {LABEL_BUCKET_AGING[b.bucket as BucketAging]}
                   </p>
-                  <p className="text-[11px] tabular-nums text-muted-foreground">
+                  <p className="text-xs tabular-nums text-muted-foreground">
                     {b.jumlah} pinjaman
                   </p>
                 </div>
@@ -166,7 +166,7 @@ export function AgingPortofolioPanel() {
                       style={{ width: `${Math.round((b.pokokTercatat / maks) * 100)}%` }}
                     />
                   </span>
-                  <span className="w-10 shrink-0 text-right text-[11px] tabular-nums text-slate-500">
+                  <span className="w-10 shrink-0 text-right text-xs tabular-nums text-slate-500">
                     {data.aging.totalPokok === 0
                       ? "0%"
                       : `${Math.round((b.pokokTercatat / data.aging.totalPokok) * 100)}%`}
@@ -181,7 +181,7 @@ export function AgingPortofolioPanel() {
       <div className="mt-5 border-t border-slate-100 pt-4">
         <p className="text-xs font-semibold text-navy">Konsentrasi per produk</p>
         {data.konsentrasi.length === 0 ? (
-          <p className="mt-2 text-[11px] text-muted-foreground">Belum ada pokok berjalan.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Belum ada pokok berjalan.</p>
         ) : (
           <ul className="mt-2 space-y-2">
             {data.konsentrasi.map((k) => (
@@ -201,7 +201,7 @@ export function AgingPortofolioPanel() {
             ))}
           </ul>
         )}
-        <p className="mt-3 text-[10px] leading-4 text-muted-foreground">
+        <p className="mt-3 text-xs leading-4 text-muted-foreground">
           Dihitung {formatWaktuWIB(data.dihitungPada)} WIB · {data.jumlahBaris.pinjaman}{" "}
           pinjaman · {data.jumlahBaris.gadai} gadai · {data.jumlahBaris.kredit} kredit berjalan.
           Kredit dihitung dari harga barang setelah uang muka.

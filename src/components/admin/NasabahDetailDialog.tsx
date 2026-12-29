@@ -209,7 +209,7 @@ export function NasabahDetailDialog({
                     />
                   </dl>
                   {detail.profil?.alamat != null && (
-                    <p className="text-[11px] leading-4 text-muted-foreground">
+                    <p className="text-xs leading-4 text-muted-foreground">
                       Alamat: {detail.profil.alamat}
                     </p>
                   )}
@@ -236,7 +236,7 @@ export function NasabahDetailDialog({
                       {lihatKyc ? "Tutup KYC" : "Lihat KYC"}
                     </Button>
                   </div>
-                  <p className="text-[11px] leading-4 text-muted-foreground">
+                  <p className="text-xs leading-4 text-muted-foreground">
                     Membuka dokumen butuh otorisasi server dan hanya dipanggil setelah tombol ini
                     ditekan.
                   </p>
@@ -248,7 +248,7 @@ export function NasabahDetailDialog({
               <div className="min-w-0 space-y-3">
                 {/* Skor risiko: grade sistem + override berjejak. */}
                 <section className="rounded-2xl border border-slate-200 bg-white p-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                     Skor risiko
                   </p>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -268,7 +268,7 @@ export function NasabahDetailDialog({
                       <p className="text-xs font-semibold text-navy">
                         {detail.profilRisiko.kategori} · {detail.profilRisiko.skor}/100
                       </p>
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         {detail.profilRisiko.dinilai
                           ? "Dinilai dari riwayat pinjaman PINDAI."
                           : "Belum ada riwayat — skor netral, bukan penalti."}
@@ -318,7 +318,7 @@ export function NasabahDetailDialog({
                       nada="text-success-foreground"
                     />
                   </dl>
-                  <p className="text-[11px] leading-4 text-muted-foreground">
+                  <p className="text-xs leading-4 text-muted-foreground">
                     Plafon maksimal{" "}
                     {detail.plafon.plafonPribadi === null
                       ? "mengikuti default/riwayat"
@@ -369,7 +369,7 @@ export function NasabahDetailDialog({
 
             {/* ===== Riwayat pengajuan (kronologis) — lebar penuh ===== */}
             <section>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                 Riwayat pengajuan
               </p>
               {detail.riwayatPengajuan.length === 0 ? (
@@ -458,7 +458,7 @@ function KycNasabah({ userId }: { userId: Id<"users"> }) {
         <summary className="cursor-pointer text-xs font-semibold text-slate-700">
           Riwayat audit nasabah ({kyc.audit.length})
         </summary>
-        <p className="mb-2 mt-1.5 text-[11px] leading-4 text-muted-foreground">
+        <p className="mb-2 mt-1.5 text-xs leading-4 text-muted-foreground">
           Maksimal 20 aksi terakhir yang menyentuh data nasabah ini, termasuk dari
           modul lain (KYC, data diri, risiko).
         </p>
@@ -488,7 +488,7 @@ function KartuKolom({
         </span>
         <div className="min-w-0">
           <p className="text-sm font-medium text-navy">{judul}</p>
-          <p className="text-[11px] leading-4 text-muted-foreground">{keterangan}</p>
+          <p className="text-xs leading-4 text-muted-foreground">{keterangan}</p>
         </div>
       </div>
       <div className="mt-2.5 space-y-2">{children}</div>
@@ -509,7 +509,7 @@ function Kartu({
 }) {
   return (
     <div className="min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2">
-      <p className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground">{label}</p>
+      <p className="text-xs uppercase tracking-[0.1em] text-muted-foreground">{label}</p>
       <p
         className={`break-words tabular-nums font-semibold ${kecil ? "text-xs" : "text-sm"} ${nada ?? "text-navy"}`}
       >

@@ -326,7 +326,7 @@ export function CatatSetoranManual() {
                   ))}
                 </SelectContent>
               </Select>
-              <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">
                 Hanya akun berperan dana atau ber-pendanaAktif yang bisa dipilih.
               </p>
             </div>
@@ -340,7 +340,7 @@ export function CatatSetoranManual() {
                 value={jumlah}
                 onChange={(e) => setJumlah(kelompokkanDigit(e.target.value))}
               />
-              <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">
                 Minimal {formatRupiah(MIN_SETORAN_MANUAL)}, maksimal{" "}
                 {formatRupiah(MAKS_SETORAN_MANUAL)} per setoran.
               </p>
@@ -385,7 +385,7 @@ export function CatatSetoranManual() {
               />
             </div>
           </div>
-          <p className="-mt-2 text-[11px] leading-5 text-muted-foreground">
+          <p className="-mt-2 text-xs leading-5 text-muted-foreground">
             Referensi mutasi wajib 4 sampai 120 karakter dan tidak boleh sama dengan
             setoran lain. Nilai ini yang mencegah setoran tercatat dua kali.
           </p>
@@ -455,7 +455,7 @@ export function CatatSetoranManual() {
           {proyeksi !== null && (
             <dl className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2 text-xs sm:grid-cols-5">
               <div>
-                <dt className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+                <dt className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
                   Tarif / siklus
                 </dt>
                 <dd className="font-semibold tabular-nums text-navy">
@@ -463,7 +463,7 @@ export function CatatSetoranManual() {
                 </dd>
               </div>
               <div>
-                <dt className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+                <dt className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
                   Imbal / siklus
                 </dt>
                 <dd className="font-semibold tabular-nums text-navy">
@@ -471,7 +471,7 @@ export function CatatSetoranManual() {
                 </dd>
               </div>
               <div>
-                <dt className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+                <dt className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
                   Total imbal {tenorBulan} bln
                 </dt>
                 <dd className="font-semibold tabular-nums text-navy">
@@ -479,7 +479,7 @@ export function CatatSetoranManual() {
                 </dd>
               </div>
               <div>
-                <dt className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+                <dt className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
                   Hari alokasi
                 </dt>
                 <dd className="font-semibold tabular-nums text-navy">
@@ -489,7 +489,7 @@ export function CatatSetoranManual() {
                 </dd>
               </div>
               <div>
-                <dt className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+                <dt className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
                   Jatuh tempo
                 </dt>
                 <dd className="font-semibold tabular-nums text-navy">
@@ -558,7 +558,7 @@ export function CatatSetoranManual() {
         </form>
       )}
 
-      <p className="mt-4 flex items-start gap-1.5 border-t border-slate-200 pt-3 text-[11px] leading-5 text-muted-foreground">
+      <p className="mt-4 flex items-start gap-1.5 border-t border-slate-200 pt-3 text-xs leading-5 text-muted-foreground">
         <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-emerald-700" aria-hidden />
         <span>
           Berbeda dari antrean Rekonsiliasi Setoran: formulir ini dipakai bila pendana

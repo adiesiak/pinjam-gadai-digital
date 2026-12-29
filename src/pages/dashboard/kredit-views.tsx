@@ -517,7 +517,7 @@ export function KreditBarangForm({
 
       {/* ===== Data pemohon ===== */}
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
+        <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
           Data pemohon {adaIdentitasKyc ? "(nama, NIK & WhatsApp dari KYC)" : "(wajib)"}
         </p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">

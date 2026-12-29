@@ -113,29 +113,29 @@ function KartuPenarikan({ row }: { row: BarisPenarikan }) {
     <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-slate-500">
+          <p className="text-xs font-medium uppercase tracking-[0.12em] text-slate-500">
             {row.nomorReferensi} · diminta {formatTanggalWIB(row._creationTime)}
           </p>
           <p className="mt-1 break-words text-sm font-semibold text-navy">
             {row.emailDana ?? "Akun pendana"}
           </p>
-          <p className="mt-0.5 text-[11px] leading-5 text-muted-foreground">
+          <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
             {row.namaBank} · rekening {row.nomorRekening} · jalur{" "}
             {row.jalur === "manual" ? "manual" : "otomatis"}
           </p>
         </div>
         <div className="text-right">
-          <p className="text-[11px] text-muted-foreground">Diminta</p>
+          <p className="text-xs text-muted-foreground">Diminta</p>
           <p className="text-lg font-bold tabular-nums text-navy">
             {formatRupiah(row.jumlah)}
           </p>
-          <p className="text-[11px] tabular-nums text-slate-600">
+          <p className="text-xs tabular-nums text-slate-600">
             bersih {formatRupiah(row.jumlahBersih)}
           </p>
         </div>
       </div>
 
-      <dl className="mt-2 grid gap-1 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2 text-[11px] leading-5 text-slate-600 sm:grid-cols-3">
+      <dl className="mt-2 grid gap-1 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2 text-xs leading-5 text-slate-600 sm:grid-cols-3">
         <div>
           <dt className="text-muted-foreground">Biaya pencairan</dt>
           <dd className="font-medium tabular-nums text-slate-900">
@@ -180,7 +180,7 @@ function KartuPenarikan({ row }: { row: BarisPenarikan }) {
               onChange={(event) => setBukti(event.target.files?.[0] ?? null)}
               disabled={busy !== null}
             />
-            <p className="mt-1 text-[11px] text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground">
               JPG, PNG, WebP, atau PDF maksimal 5 MB. Wajib sebelum status diproses.
             </p>
           </div>
@@ -245,7 +245,7 @@ function KartuPenarikan({ row }: { row: BarisPenarikan }) {
           onSubmit={simpanTolak}
           className="mt-3 rounded-xl border border-rose-200 bg-rose-50/50 p-3"
         >
-          <Label htmlFor={`alasan-tarik-${row._id}`} className="text-[11px] text-rose-900">
+          <Label htmlFor={`alasan-tarik-${row._id}`} className="text-xs text-rose-900">
             Alasan penolakan
           </Label>
           <Textarea
@@ -321,7 +321,7 @@ export function PenarikanPendanaPanel() {
           <MetrikKartu label="Nilai bersih" nilai={formatRupiah(bersih)} />
         </div>
 
-        <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] leading-5 text-amber-950">
+        <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-950">
           <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           <p>
             Jalur otomatis tetap ditutup. Tombol di sini hanya mencatat transfer

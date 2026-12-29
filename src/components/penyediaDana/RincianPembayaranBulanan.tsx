@@ -71,14 +71,14 @@ export function RincianPembayaranBulanan({
           </p>
         </div>
         <div className="text-right">
-          <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
+          <p className="text-xs font-medium uppercase tracking-[0.1em] text-muted-foreground">
             Angsuran / bulan
           </p>
           <p className="mt-0.5 text-lg font-bold tabular-nums leading-tight text-navy">
             {formatRupiah(angsuranPertama)}
           </p>
           {adaPembulatan && (
-            <p className="mt-0.5 text-[11px] tabular-nums text-muted-foreground">
+            <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
               terakhir {formatRupiah(angsuranTerakhir)}
             </p>
           )}
@@ -113,7 +113,7 @@ export function RincianPembayaranBulanan({
       </dl>
 
       {(potonganDiMuka > 0 || uangMuka > 0) && (
-        <p className="border-b border-slate-100 px-4 py-1.5 text-[11px] leading-5 text-muted-foreground">
+        <p className="border-b border-slate-100 px-4 py-1.5 text-xs leading-5 text-muted-foreground">
           Total dibayar mencakup
           {uangMuka > 0 ? ` uang muka ${formatRupiah(uangMuka)}` : ""}
           {uangMuka > 0 && potonganDiMuka > 0 ? " dan" : ""}

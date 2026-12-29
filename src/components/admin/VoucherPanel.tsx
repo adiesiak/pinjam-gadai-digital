@@ -494,7 +494,7 @@ export function VoucherPanel() {
         </div>
       ) : (
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-          <div className="hidden border-b border-slate-200 bg-slate-50 px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500 md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,1.6fr)_7rem_7rem_8rem_7rem] md:items-center md:gap-3">
+          <div className="hidden border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500 md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,1.6fr)_7rem_7rem_8rem_7rem] md:items-center md:gap-3">
             <span>Voucher</span>
             <span>Pemilik</span>
             <span>Nilai</span>
@@ -513,20 +513,20 @@ export function VoucherPanel() {
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-[11px] text-slate-500">{baris.kode}</span>
+                      <span className="font-mono text-xs text-slate-500">{baris.kode}</span>
                       <span
-                        className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${KELAS_STATUS_VOUCHER[baris.statusTampil]}`}
+                        className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${KELAS_STATUS_VOUCHER[baris.statusTampil]}`}
                       >
                         {LABEL_STATUS_VOUCHER[baris.statusTampil]}
                       </span>
                       {baris.sumber === "apresiasi" && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-sky-700/30 bg-sky-700/10 px-2 py-0.5 text-[10px] font-semibold text-sky-800">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-sky-700/30 bg-sky-700/10 px-2 py-0.5 text-xs font-semibold text-sky-800">
                           <BadgeCheck className="size-3" aria-hidden="true" />
                           Apresiasi
                         </span>
                       )}
                       {baris.sumber === "referral" && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/5 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/5 px-2 py-0.5 text-xs font-semibold text-primary">
                           <BadgeCheck className="size-3" aria-hidden="true" />
                           Referral
                         </span>
@@ -535,7 +535,7 @@ export function VoucherPanel() {
                     <p className="mt-0.5 truncate text-sm font-medium text-slate-900">
                       {baris.judul}
                     </p>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-xs text-slate-500">
                       {LABEL_JENIS_VOUCHER[baris.jenis]}
                       {baris.minPokok > LOAN_LIMITS.minPokok
                         ? ` · min. ${formatRupiahAman(baris.minPokok)}`
@@ -545,7 +545,7 @@ export function VoucherPanel() {
 
                   <div className="min-w-0 text-xs">
                     <p className="truncate font-medium text-slate-800">{baris.pemilik.nama}</p>
-                    <p className="truncate text-[11px] text-slate-500">
+                    <p className="truncate text-xs text-slate-500">
                       {baris.pemilik.email ?? baris.pemilik.kodePeminjam ?? "Tanpa kontak"}
                     </p>
                   </div>
@@ -570,8 +570,8 @@ export function VoucherPanel() {
                       <p
                         className={
                           sisa <= 7
-                            ? "text-[11px] font-medium text-amber-800"
-                            : "text-[11px] text-slate-500"
+                            ? "text-xs font-medium text-amber-800"
+                            : "text-xs text-slate-500"
                         }
                       >
                         sisa {sisa} hari
@@ -611,7 +611,7 @@ export function VoucherPanel() {
             })}
           </ul>
           {(data.dibatasi || data.total > data.item.length) && (
-            <p className="border-t border-slate-100 px-4 py-2 text-[11px] text-slate-500">
+            <p className="border-t border-slate-100 px-4 py-2 text-xs text-slate-500">
               Menampilkan {data.item.length} dari {data.total} voucher yang cocok.
               {data.dibatasi
                 ? " Hitungan di atas dibaca dari 500 voucher terbaru; arsip lebih lama tidak ikut dihitung."
@@ -676,12 +676,12 @@ export function VoucherPanel() {
                                 {nasabah.nama}
                               </span>
                               {sudah && (
-                                <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-primary">
+                                <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-primary">
                                   Terpilih
                                 </span>
                               )}
                             </span>
-                            <span className="block truncate text-[11px] text-slate-500">
+                            <span className="block truncate text-xs text-slate-500">
                               {nasabah.email ?? "tanpa email"}
                               {nasabah.kodePeminjam === null
                                 ? ""
@@ -694,7 +694,7 @@ export function VoucherPanel() {
                   </ul>
                 )}
                 {hasilNasabah?.dibatasi === true && (
-                  <p className="border-t border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-800">
+                  <p className="border-t border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">
                     {pesanHasilTerpotong(hasilNasabah.jenis)}
                   </p>
                 )}
@@ -719,7 +719,7 @@ export function VoucherPanel() {
                   ))}
                 </ul>
               )}
-              <p className="mt-1 text-[11px] leading-4 text-slate-500">
+              <p className="mt-1 text-xs leading-4 text-slate-500">
                 Satu voucher per nasabah. Pilih lebih dari satu untuk menerbitkan voucher yang
                 sama sekaligus (maksimal 50 penerima).
               </p>
@@ -743,7 +743,7 @@ export function VoucherPanel() {
                   </Button>
                 ))}
               </div>
-              <p className="mt-1 text-[11px] leading-4 text-slate-500">
+              <p className="mt-1 text-xs leading-4 text-slate-500">
                 Template mengisi jenis, nilai, kuota, dan masa berlaku. Penerima tetap dipilih
                 sendiri dan semua kolom masih bisa disunting.
               </p>
@@ -768,7 +768,7 @@ export function VoucherPanel() {
                   ))}
                 </SelectContent>
               </Select>
-              <p className="mt-1 text-[11px] leading-4 text-slate-500">
+              <p className="mt-1 text-xs leading-4 text-slate-500">
                 {draf.jenis === "boost_plafon"
                   ? "Nilai di bawah dibaca sebagai tambahan limit sekali pakai."
                   : draf.jenis === "diskon_bunga"
@@ -975,7 +975,7 @@ export function VoucherPanel() {
                       )
                     }
                   />
-                  <p className="mt-1 text-[11px] text-slate-500">
+                  <p className="mt-1 text-xs text-slate-500">
                     Tidak bisa di bawah pemakaian yang sudah terjadi.
                   </p>
                 </div>
@@ -1080,9 +1080,9 @@ function KotakRingkas({
 }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-3">
-      <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">{label}</p>
+      <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
       <p className="mt-1 text-xl font-semibold tabular-nums text-slate-900">{nilai}</p>
-      <p className="mt-0.5 text-[11px] leading-4 text-slate-500">{keterangan}</p>
+      <p className="mt-0.5 text-xs leading-4 text-slate-500">{keterangan}</p>
     </div>
   );
 }

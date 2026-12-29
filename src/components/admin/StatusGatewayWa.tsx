@@ -141,12 +141,12 @@ export function StatusGatewayWa() {
                   </p>
                 ) : null}
                 {!sehat && status.alasan !== null ? (
-                  <p className="break-words rounded-lg border border-current/20 bg-white/60 px-2 py-1 font-mono text-[11px]">
+                  <p className="break-words rounded-lg border border-current/20 bg-white/60 px-2 py-1 font-mono text-xs">
                     {status.alasan}
                   </p>
                 ) : null}
                 {status.apiUrl !== null ? (
-                  <p className="break-all font-mono text-[11px] opacity-70">
+                  <p className="break-all font-mono text-xs opacity-70">
                     {status.apiUrl}
                   </p>
                 ) : null}

@@ -149,7 +149,7 @@ export function DuplikatNasabahPanel() {
           return (
             <li key={key} className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
               <header className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+                <span className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">
                   Kelompok {indeks + 1}
                 </span>
                 {grup.sebab.map((s) => (
@@ -226,7 +226,7 @@ export function DuplikatNasabahPanel() {
                           <span className="mt-0.5 block truncate text-xs text-muted-foreground">
                             {r.email ?? "tanpa email"} · NIK {r.nik} · WA {r.nomorWhatsApp}
                           </span>
-                          <span className="mt-0.5 block text-[11px] tabular-nums text-muted-foreground">
+                          <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground">
                             {r.jumlahBerkas} berkas · {r.jumlahPinjaman} pinjaman · {r.jumlahGadai}{" "}
                             gadai · {r.jumlahKredit} kredit
                           </span>
@@ -255,7 +255,7 @@ export function DuplikatNasabahPanel() {
               </ul>
 
               <footer className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
-                <p className="text-[11px] leading-4 text-muted-foreground">
+                <p className="text-xs leading-4 text-muted-foreground">
                   {sumberIds.length} akun duplikat terpilih dari {grup.baris.length - 1} kandidat.
                 </p>
                 <Button

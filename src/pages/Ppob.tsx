@@ -136,7 +136,7 @@ function HeaderPpob() {
         <Link to="/" className="flex min-w-0 items-center gap-2.5" aria-label="PINDAI, beranda">
           <VaultLogo size={30} />
           <span className="text-sm font-semibold tracking-[0.16em]">PINDAI</span>
-          <span className="hidden rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500 sm:inline">
+          <span className="hidden rounded-full border border-border px-2 py-0.5 text-xs font-semibold uppercase tracking-[0.14em] text-slate-500 sm:inline">
             PPOB
           </span>
         </Link>
@@ -180,11 +180,11 @@ function FooterPpob() {
             </Link>
           </nav>
         </div>
-        <p className="max-w-3xl text-[11px] leading-5 text-slate-500">
+        <p className="max-w-3xl text-xs leading-5 text-slate-500">
           {PENAFIAN_PINDAI} Produk PPOB diterbitkan oleh {NAMA_ENTITAS_PINDAI}. Pembelian
           pulsa/PPOB adalah penjualan tunai, bukan pinjaman dan bukan akad murabahah.
         </p>
-        <p className="text-[11px] text-slate-500">{HAK_CIPTA_PINDAI}</p>
+        <p className="text-xs text-slate-500">{HAK_CIPTA_PINDAI}</p>
       </div>
     </footer>
   );
@@ -397,7 +397,7 @@ function DialogPesan({
                 className="min-h-11 tabular-nums"
               />
               {nomor !== "" && !nomorSah ? (
-                <p className="text-[11px] leading-5 text-red-600">
+                <p className="text-xs leading-5 text-red-600">
                   {produk.kategori === "token-listrik"
                     ? "Nomor meter harus 11–12 angka."
                     : produk.kategori === "game"
@@ -430,11 +430,11 @@ function DialogPesan({
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate font-semibold">{tagihan.namaPelanggan}</p>
-                    <p className="mt-0.5 text-[11px] text-sky-800">
+                    <p className="mt-0.5 text-xs text-sky-800">
                       Periode {tagihan.periode}
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-full border border-sky-300 bg-white px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide">
+                  <span className="shrink-0 rounded-full border border-sky-300 bg-white px-2 py-0.5 text-xs font-semibold uppercase tracking-wide">
                     Tagihan
                   </span>
                 </div>
@@ -525,7 +525,7 @@ function DialogPesan({
                 ? formatRupiahAman(tagihan?.total ?? produk.hargaJual)
                 : ""}
             </Button>
-            <p className="text-center text-[11px] text-slate-500">
+            <p className="text-center text-xs text-slate-500">
               Pembayaran diverifikasi admin sebelum produk dikirim. Simpan kode pesanan
               yang muncul setelah ini.
             </p>
@@ -575,7 +575,7 @@ export function Ppob() {
         <section className="bg-hero relative overflow-hidden border-b border-border">
           <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-[1.1fr_0.9fr] lg:py-16">
             <div className="max-w-xl">
-              <p className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">
+              <p className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-primary">
                 <Zap className="size-3.5" aria-hidden />
                 Pulsa · Data · Token · Voucher
               </p>
@@ -604,7 +604,7 @@ export function Ppob() {
               </ul>
             </div>
             <div className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
                 Produk tersedia
               </p>
               <div className="mt-3 grid grid-cols-2 gap-2">
@@ -626,10 +626,10 @@ export function Ppob() {
                         <Ikon className="size-4" aria-hidden />
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-[11px] font-semibold text-slate-800">
+                        <span className="block truncate text-xs font-semibold text-slate-800">
                           {LABEL_KATEGORI_PPOB[item]}
                         </span>
-                        <span className="text-[10px] text-slate-500">
+                        <span className="text-xs text-slate-500">
                           {jumlah > 0 ? `${jumlah} produk` : "menunggu sinkron"}
                         </span>
                       </span>
@@ -637,7 +637,7 @@ export function Ppob() {
                   );
                 })}
               </div>
-              <p className="mt-3 flex items-start gap-1.5 text-[10px] leading-4 text-slate-500">
+              <p className="mt-3 flex items-start gap-1.5 text-xs leading-4 text-slate-500">
                 <Info className="mt-0.5 size-3 shrink-0" aria-hidden />
                 Daftar mengikuti harga server pulsa; etalase disegarkan admin.
               </p>
@@ -652,7 +652,7 @@ export function Ppob() {
                 <h2 id="riwayat-ppob" className="text-base font-semibold text-navy">
                   Pesanan saya
                 </h2>
-                <p className="mt-1 text-[11px] leading-5 text-slate-500">
+                <p className="mt-1 text-xs leading-5 text-slate-500">
                   Pesanan yang dibuat saat Anda masuk ke akun ini. Tekan “Pesan lagi”
                   untuk mengisi ulang nomor tujuan yang sama.
                 </p>
@@ -668,7 +668,7 @@ export function Ppob() {
                         <p className="truncate text-sm font-semibold text-slate-900">
                           {item.namaProduk}
                         </p>
-                        <p className="mt-0.5 truncate font-mono text-[10px] text-slate-500">
+                        <p className="mt-0.5 truncate font-mono text-xs text-slate-500">
                           {item.kodePesanan} · {formatTanggalWIB(item.dibuatPada)}
                         </p>
                       </div>
@@ -679,7 +679,7 @@ export function Ppob() {
                         {formatRupiahAman(item.hargaJual)}
                       </span>
                       <div className="flex gap-1.5">
-                        <Button asChild variant="outline" size="sm" className="h-8 px-2.5 text-[11px]">
+                        <Button asChild variant="outline" size="sm" className="h-8 px-2.5 text-xs">
                           <Link to={`/ppob/pesanan/${encodeURIComponent(item.kodePesanan)}`}>
                             Lihat
                           </Link>
@@ -687,7 +687,7 @@ export function Ppob() {
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="h-8 px-2 text-[11px]"
+                          className="h-8 px-2 text-xs"
                           onClick={() => {
                             setUlang({
                               nomorTujuan: item.nomorTujuan,
@@ -753,7 +753,7 @@ export function Ppob() {
                   )}
                 >
                   {LABEL_KATEGORI_PPOB[item]}
-                  <span className={cn("text-[10px] font-normal", aktif ? "text-white/70" : "text-slate-500")}>
+                  <span className={cn("text-xs font-normal", aktif ? "text-white/70" : "text-slate-500")}>
                     {jumlah}
                   </span>
                 </button>
@@ -804,7 +804,7 @@ export function Ppob() {
                       <span className="block truncate text-sm font-semibold text-slate-900">
                         {item.nama}
                       </span>
-                      <span className="mt-0.5 block text-[10px] uppercase tracking-wide text-slate-500">
+                      <span className="mt-0.5 block text-xs uppercase tracking-wide text-slate-500">
                         {item.operator || LABEL_KATEGORI_PPOB[item.kategori]}
                       </span>
                     </span>
@@ -812,7 +812,7 @@ export function Ppob() {
                   </span>
                   <span className="mt-3 flex items-baseline justify-between gap-2">
                     {item.jenis === "pascabayar" || kategoriPascabayar(item.kategori) ? (
-                      <span className="text-[11px] font-medium text-slate-600">
+                      <span className="text-xs font-medium text-slate-600">
                         Cek tagihan · admin {formatRupiahAman(item.biayaAdmin ?? 0)}
                       </span>
                     ) : (
@@ -820,14 +820,14 @@ export function Ppob() {
                         {formatRupiahAman(item.hargaJual)}
                       </span>
                     )}
-                    <span className="text-[10px] font-medium text-slate-500">Pilih</span>
+                    <span className="text-xs font-medium text-slate-500">Pilih</span>
                   </span>
                 </button>
               ))}
             </div>
           )}
 
-          <p className="mt-5 flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-[11px] leading-5 text-sky-950">
+          <p className="mt-5 flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs leading-5 text-sky-950">
             <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
             PINDAI tidak pernah meminta kode OTP, PIN, atau kata sandi lewat WhatsApp
             maupun email. Pembayaran hanya ke rekening usaha yang tercantum di halaman
@@ -904,7 +904,7 @@ export function PpobPesanan() {
             <div className="mt-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
                     Kode pesanan
                   </p>
                   <p className="mt-1 flex flex-wrap items-center gap-2 font-mono text-sm font-semibold text-navy">
@@ -918,7 +918,7 @@ export function PpobPesanan() {
                       <Copy className="size-3.5" />
                     </button>
                   </p>
-                  <p className="mt-1 text-[11px] text-slate-500">
+                  <p className="mt-1 text-xs text-slate-500">
                     Dibuat {formatWaktuWIB(status.dibuatPada)} WIB
                   </p>
                 </div>
@@ -926,13 +926,13 @@ export function PpobPesanan() {
               </div>
 
               <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-900">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-900">
                   Total yang harus dibayar
                 </p>
                 <p className="mt-1 text-3xl font-semibold tabular-nums text-emerald-900">
                   {formatRupiahAman(status.hargaJual)}
                 </p>
-                <p className="mt-1 text-[11px] leading-5 text-emerald-900/80">
+                <p className="mt-1 text-xs leading-5 text-emerald-900/80">
                   {status.namaProduk} · tujuan {status.nomorTujuan}
                 </p>
               </div>
@@ -973,7 +973,7 @@ export function PpobPesanan() {
                     <div className="rounded-xl border border-border bg-background p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <p className="text-[10px] uppercase tracking-wide text-slate-500">
+                          <p className="text-xs uppercase tracking-wide text-slate-500">
                             {status.pembayaran.namaBank}
                           </p>
                           <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-slate-900">
@@ -995,7 +995,7 @@ export function PpobPesanan() {
                       </div>
                       {status.pembayaran.qrisUrl ? (
                         <div className="mt-4 border-t border-border pt-4">
-                          <p className="text-[10px] uppercase tracking-wide text-slate-500">
+                          <p className="text-xs uppercase tracking-wide text-slate-500">
                             atau pindai QRIS
                           </p>
                           <img
@@ -1022,7 +1022,7 @@ export function PpobPesanan() {
                     <li>Pesanan diproses setelah pembayaran diverifikasi.</li>
                   </ol>
                   {status.instruksi ? (
-                    <p className="rounded-xl bg-muted px-3 py-2 text-[11px] leading-5 text-slate-700">
+                    <p className="rounded-xl bg-muted px-3 py-2 text-xs leading-5 text-slate-700">
                       {status.instruksi}
                     </p>
                   ) : null}
@@ -1055,7 +1055,7 @@ export function PpobPesanan() {
                   <p className="text-sm font-semibold text-emerald-900">Produk sudah dikirim.</p>
                   {sn !== null ? (
                     <>
-                      <p className="mt-1 text-[11px] uppercase tracking-wide text-slate-500">
+                      <p className="mt-1 text-xs uppercase tracking-wide text-slate-500">
                         Nomor seri / token
                       </p>
                       <p className="mt-1 break-all font-mono text-lg font-semibold text-slate-900">
@@ -1107,9 +1107,9 @@ export function PpobPesanan() {
                         </Button>
                       </div>
                       {galatSn ? (
-                        <p className="mt-1.5 text-[11px] leading-5 text-red-700">{galatSn}</p>
+                        <p className="mt-1.5 text-xs leading-5 text-red-700">{galatSn}</p>
                       ) : null}
-                      <p className="mt-1.5 text-[10px] leading-4 text-slate-500">
+                      <p className="mt-1.5 text-xs leading-4 text-slate-500">
                         Nomor seri juga dikirim ke WhatsApp yang Anda isi saat memesan.
                       </p>
                     </form>

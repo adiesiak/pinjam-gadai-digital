@@ -118,7 +118,7 @@ export function TabelKomponenRisiko({ komponen }: { komponen: KomponenRisiko[] }
             <tr key={k.kunci} className="border-t border-slate-100">
               <td className="py-1 pr-2 text-slate-700">
                 {k.label}
-                <span className="block text-[10px] text-muted-foreground">{k.catatan}</span>
+                <span className="block text-xs text-muted-foreground">{k.catatan}</span>
               </td>
               <td className="py-1 pr-2 text-right tabular-nums">{k.bobot}</td>
               <td className="py-1 pr-2 text-right tabular-nums">{Math.round(k.nilai * 100)}%</td>
@@ -135,7 +135,7 @@ export function TabelKomponenRisiko({ komponen }: { komponen: KomponenRisiko[] }
 export function DaftarRiwayatRisiko({ riwayat }: { riwayat: OverrideBaris[] }) {
   if (riwayat.length === 0) {
     return (
-      <p className="mt-1 text-[11px] text-muted-foreground">
+      <p className="mt-1 text-xs text-muted-foreground">
         Belum ada override — grade yang berlaku sepenuhnya hasil perhitungan sistem.
       </p>
     );
@@ -143,7 +143,7 @@ export function DaftarRiwayatRisiko({ riwayat }: { riwayat: OverrideBaris[] }) {
   return (
     <ul className="mt-1 space-y-1.5">
       {riwayat.map((r) => (
-        <li key={`${r.dibuatPada}-${r.gradeOverride}`} className="text-[11px] text-slate-700">
+        <li key={`${r.dibuatPada}-${r.gradeOverride}`} className="text-xs text-slate-700">
           <b>
             {r.gradeSistem} → {r.gradeOverride}
           </b>{" "}
@@ -181,7 +181,7 @@ export function PanelRisikoNasabah({
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
           Penilaian risiko nasabah
         </p>
         <div className="flex flex-wrap items-center gap-2">
@@ -200,7 +200,7 @@ export function PanelRisikoNasabah({
 
       <TabelKomponenRisiko komponen={komponen} />
 
-      <p className="mt-2 text-[10px] leading-4 text-muted-foreground">
+      <p className="mt-2 text-xs leading-4 text-muted-foreground">
         Grade dihitung server dari riwayat pinjaman, kelengkapan data diri, dan
         status KYC — bukan dari data yang dikirim peramban. Angka ini alat bantu
         peninjauan, bukan keputusan otomatis.
@@ -211,7 +211,7 @@ export function PanelRisikoNasabah({
         <p className="text-xs font-semibold text-navy">
           Keputusan petugas atas grade
         </p>
-        <p className="text-[11px] leading-4 text-muted-foreground">
+        <p className="text-xs leading-4 text-muted-foreground">
           Override mengganti grade yang <b>berlaku</b> tanpa menghapus riwayat.
           Setiap keputusan wajib beralasan minimal {PANJANG_MIN_ALASAN_OVERRIDE}{" "}
           karakter dan tercatat di audit trail. Plafon dan pinjaman tidak berubah.
@@ -267,7 +267,7 @@ export function PanelRisikoNasabah({
           </Button>
         </div>
         {alasanKurang && alasan.length > 0 && (
-          <p className="text-[11px] text-amber-700">
+          <p className="text-xs text-amber-700">
             Alasan masih kurang {PANJANG_MIN_ALASAN_OVERRIDE - alasan.trim().length} karakter.
           </p>
         )}
@@ -287,7 +287,7 @@ export function PanelRisikoNasabah({
           <ShieldAlert className="size-3.5 text-amber-600" /> Riwayat keputusan risiko
         </p>
         <DaftarRiwayatRisiko riwayat={riwayatOverride} />
-        <p className="mt-2 text-[10px] leading-4 text-muted-foreground">
+        <p className="mt-2 text-xs leading-4 text-muted-foreground">
           Riwayat ini append-only: keputusan lama tidak dapat diubah atau dihapus,
           hanya ditambah keputusan baru.
         </p>

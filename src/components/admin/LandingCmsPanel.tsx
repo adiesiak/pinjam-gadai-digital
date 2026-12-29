@@ -461,7 +461,7 @@ function Field({
           className="mt-1 bg-white"
         />
       )}
-      <p className="mt-1 text-right text-[11px] tabular-nums text-muted-foreground">
+      <p className="mt-1 text-right text-xs tabular-nums text-muted-foreground">
         {value.length}/{max}
       </p>
     </div>

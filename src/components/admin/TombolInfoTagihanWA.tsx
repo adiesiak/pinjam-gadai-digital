@@ -120,12 +120,12 @@ export function TombolInfoTagihanWA({
         Kirim Info Tagihan &amp; Cek Status (WA)
       </Button>
       {kabar !== null && (
-        <span role="status" className="text-[11px] leading-4 text-success-foreground">
+        <span role="status" className="text-xs leading-4 text-success-foreground">
           {kabar}
         </span>
       )}
       {galat !== null && (
-        <span role="alert" className="text-[11px] leading-4 text-red-600">
+        <span role="alert" className="text-xs leading-4 text-red-600">
           {galat}
         </span>
       )}

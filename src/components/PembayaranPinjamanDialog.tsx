@@ -181,21 +181,21 @@ export function IsiPembayaranPinjaman({
               <TabsList className="grid h-auto w-full grid-cols-3 rounded-xl bg-slate-100 p-1">
                 <TabsTrigger
                   value="pelunasan_total"
-                  className="h-auto flex-col gap-0.5 px-2 py-2 text-[11px] sm:flex-row sm:text-xs"
+                  className="h-auto flex-col gap-0.5 px-2 py-2 text-xs sm:flex-row sm:text-xs"
                 >
                   <Wallet className="size-4" aria-hidden />
                   Pelunasan total
                 </TabsTrigger>
                 <TabsTrigger
                   value="bunga_saja"
-                  className="h-auto flex-col gap-0.5 px-2 py-2 text-[11px] sm:flex-row sm:text-xs"
+                  className="h-auto flex-col gap-0.5 px-2 py-2 text-xs sm:flex-row sm:text-xs"
                 >
                   <RefreshCw className="size-4" aria-hidden />
                   Bayar bunga saja
                 </TabsTrigger>
                 <TabsTrigger
                   value="cicil_pokok"
-                  className="h-auto flex-col gap-0.5 px-2 py-2 text-[11px] sm:flex-row sm:text-xs"
+                  className="h-auto flex-col gap-0.5 px-2 py-2 text-xs sm:flex-row sm:text-xs"
                 >
                   <TrendingDown className="size-4" aria-hidden />
                   Cicil pokok
@@ -240,7 +240,7 @@ export function IsiPembayaranPinjaman({
                       </Button>
                     ))}
                   </div>
-                  <p id="cicilan-pokok-bantuan" className="text-[11px] leading-5 text-muted-foreground">
+                  <p id="cicilan-pokok-bantuan" className="text-xs leading-5 text-muted-foreground">
                     Maksimum {formatRupiah(maxCicilan)} agar sisa pokok tetap minimal{" "}
                     {formatRupiah(LOAN_LIMITS.minPokok)}. Untuk melunasi penuh, pilih tab
                     pelunasan total.
@@ -379,7 +379,7 @@ function RingkasanRencana({
   return (
     <section className="mt-4 overflow-hidden rounded-2xl border border-emerald-200 bg-white">
       <div className="bg-emerald-800 px-4 py-3 text-white">
-        <p className="text-[11px] uppercase tracking-[0.12em] text-emerald-100">
+        <p className="text-xs uppercase tracking-[0.12em] text-emerald-100">
           Total wajib bayar hari ini
         </p>
         <p className="mt-0.5 text-2xl font-semibold tabular-nums">
@@ -424,7 +424,7 @@ function RingkasanRencana({
           </>
         )}
       </dl>
-      <p className="border-t border-slate-100 bg-slate-50 px-4 py-2 text-[11px] leading-5 text-slate-600">
+      <p className="border-t border-slate-100 bg-slate-50 px-4 py-2 text-xs leading-5 text-slate-600">
         {penuh
           ? "Pinjaman berstatus lunas setelah mutasi bank cocok."
           : `Bunga periode berikutnya ${formatRupiah(rencana.nextInterestAmount)} (${rencana.tierRate}% × ${formatRupiah(rencana.principalSesudah)}).`}

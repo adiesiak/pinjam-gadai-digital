@@ -202,13 +202,13 @@ function KartuAngka({
 }) {
   return (
     <div className={`rounded-lg border px-3 py-2 ${kelas}`}>
-      <dt className="text-[11px] font-semibold uppercase tracking-[0.14em]">
+      <dt className="text-xs font-semibold uppercase tracking-[0.14em]">
         {judul}
       </dt>
       <dd className="mt-1 text-lg font-semibold leading-tight tabular-nums">
         {nilai}
       </dd>
-      <p className="mt-0.5 text-[11px] leading-5 text-slate-600">{catatan}</p>
+      <p className="mt-0.5 text-xs leading-5 text-slate-600">{catatan}</p>
     </div>
   );
 }
@@ -347,18 +347,18 @@ export function DepositoPendana({
             >
               <div className="min-w-0">
                 <p className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-[11px] text-slate-500">
+                  <span className="font-mono text-xs text-slate-500">
                     {b.nomorReferensi}
                   </span>
                   <span className="font-semibold tabular-nums text-navy">
                     {formatRupiah(b.jumlah)}
                   </span>
                 </p>
-                <p className="mt-0.5 text-[11px] leading-5 text-slate-600">
+                <p className="mt-0.5 text-xs leading-5 text-slate-600">
                   Tenor {b.tenorBulan} bulan · tarif {b.tarifPersenPerSiklus}% per
                   siklus 30 hari · {labelCaraCair(b.caraCairKeuntungan)}
                 </p>
-                <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] leading-5 text-slate-600">
+                <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs leading-5 text-slate-600">
                   <CalendarClock className="size-3 shrink-0" aria-hidden="true" />
                   {hariAlokasi !== null && (
                     <span>Hari alokasi {tanggalRingkas(hariAlokasi)}</span>
@@ -374,19 +374,19 @@ export function DepositoPendana({
               <div className="flex shrink-0 flex-col items-end gap-1 text-right">
                 {meta !== null && (
                   <span
-                    className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${meta.kelas}`}
+                    className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold ${meta.kelas}`}
                   >
                     {meta.label}
                   </span>
                 )}
-                <span className="text-[11px] leading-5 text-slate-600">
+                <span className="text-xs leading-5 text-slate-600">
                   Proyeksi imbal{" "}
                   <strong className="tabular-nums text-navy">
                     {formatRupiah(b.proyeksiImbal)}
                   </strong>
                 </span>
                 {b.imbalDibayarkan > 0 && (
-                  <span className="text-[11px] leading-5 text-slate-600">
+                  <span className="text-xs leading-5 text-slate-600">
                     Sudah dibayar{" "}
                     <strong className="tabular-nums text-emerald-800">
                       {formatRupiah(b.imbalDibayarkan)}

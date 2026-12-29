@@ -253,7 +253,7 @@ export function KontenPendanaPanel() {
             )}
           </div>
         </div>
-        <p className="text-[11px] leading-5 text-slate-600">
+        <p className="text-xs leading-5 text-slate-600">
           Hanya PDF sampai 5 MB. Setelah berkas dipasang, catatan di halaman
           memakai teks “catatan berkas”, bukan catatan proposal otomatis.
         </p>
@@ -644,7 +644,7 @@ function Field({
           className="mt-1 bg-white"
         />
       )}
-      <p className="mt-1 text-right text-[11px] tabular-nums text-muted-foreground">
+      <p className="mt-1 text-right text-xs tabular-nums text-muted-foreground">
         {value.length}/{max}
       </p>
     </div>

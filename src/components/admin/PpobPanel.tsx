@@ -113,7 +113,7 @@ function BadgeStatus({ status }: { status: StatusPesananPpob }) {
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold",
+        "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-semibold",
         KELAS_NADA[NADA_STATUS_PPOB[status]],
       )}
     >
@@ -133,7 +133,7 @@ function KartuAngka({
 }) {
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-4">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
         {label}
       </p>
       <p
@@ -235,7 +235,7 @@ function DialogBatal({
               placeholder="mis. TRF-281026-10400"
               autoComplete="off"
             />
-            <p className="text-[11px] leading-5 text-muted-foreground">
+            <p className="text-xs leading-5 text-muted-foreground">
               Diambil dari mutasi bank, bukan dari tangkapan layar pembeli.
             </p>
           </div>
@@ -316,7 +316,7 @@ function DialogVerifikasi({
         </DialogHeader>
 
         <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
             Tagihan
           </p>
           <p className="mt-1 text-xl font-semibold tabular-nums text-navy">
@@ -334,7 +334,7 @@ function DialogVerifikasi({
             onChange={(e) => setNominal(kelompokkanDigit(e.target.value))}
           />
           {!cocok ? (
-            <p className="flex items-start gap-1.5 text-[11px] leading-5 text-red-700">
+            <p className="flex items-start gap-1.5 text-xs leading-5 text-red-700">
               <ShieldAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
               Nominal tidak sama dengan tagihan. Jangan verifikasi sebelum cocok dengan
               mutasi bank.
@@ -351,7 +351,7 @@ function DialogVerifikasi({
             placeholder="mis. TRF-281026-10400"
             autoComplete="off"
           />
-          <p className="text-[11px] leading-5 text-muted-foreground">
+          <p className="text-xs leading-5 text-muted-foreground">
             Satu referensi hanya bisa dipakai untuk satu pesanan. Ambil dari mutasi bank,
             bukan tangkapan layar pembeli.
           </p>
@@ -446,7 +446,7 @@ function DialogHarga({
               placeholder={produk ? String(produk.hargaJual) : ""}
             />
           </div>
-          <p className="text-[11px] leading-5 text-muted-foreground">
+          <p className="text-xs leading-5 text-muted-foreground">
             Harga manual dipertahankan saat provider menaikkan modal, kecuali sudah
             tidak lagi menutup modal. Minimal {produk ? formatRupiahAman(produk.hargaModal) : "-"}.
           </p>
@@ -538,7 +538,7 @@ export function PpobPanel() {
           <div className="flex flex-wrap items-center gap-2">
             <span
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold",
+                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold",
                 pengaturan?.aktif
                   ? "border-success-border bg-success-soft text-success-foreground"
                   : "border-slate-200 bg-slate-50 text-slate-600",
@@ -547,7 +547,7 @@ export function PpobPanel() {
               <span className={cn("size-1.5 rounded-full", pengaturan?.aktif ? "bg-success" : "bg-slate-400")} />
               {pengaturan?.aktif ? "Etalase dibuka" : "Etalase ditutup"}
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-600">
               {pengaturan?.provider === "kustom" ? "Server kustom" : "Digiflazz"}
             </span>
           </div>
@@ -600,7 +600,7 @@ export function PpobPanel() {
             Cek saldo
           </Button>
           {pengaturan?.saldoTerakhir !== null && pengaturan?.saldoTerakhir !== undefined ? (
-            <span className="inline-flex items-center gap-1.5 self-center text-[11px] text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 self-center text-xs text-muted-foreground">
               <Clock className="size-3.5" />
               Saldo {formatRupiahAman(pengaturan.saldoTerakhir)}
               {pengaturan.saldoDiperbaruiPada
@@ -660,7 +660,7 @@ export function PpobPanel() {
                 onClick={() => setStatusFilter(item.nilai)}
                 aria-pressed={statusFilter === item.nilai}
                 className={cn(
-                  "shrink-0 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-colors",
+                  "shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors",
                   statusFilter === item.nilai
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-slate-200 bg-white text-slate-600 hover:border-slate-300",
@@ -685,7 +685,7 @@ export function PpobPanel() {
             </div>
           ) : (
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-              <div className="hidden grid-cols-[1.1fr_1.4fr_0.9fr_0.9fr_1.1fr] gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500 lg:grid">
+              <div className="hidden grid-cols-[1.1fr_1.4fr_0.9fr_0.9fr_1.1fr] gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500 lg:grid">
                 <span>Pesanan</span>
                 <span>Produk & tujuan</span>
                 <span>Nominal</span>
@@ -705,7 +705,7 @@ export function PpobPanel() {
                         <p className="font-mono text-xs font-semibold text-slate-800">
                           {item.kodePesanan}
                         </p>
-                        <p className="mt-0.5 text-[11px] text-muted-foreground">
+                        <p className="mt-0.5 text-xs text-muted-foreground">
                           {waktu(item.dibuatPada)} · {item.namaPembeli ?? "Tanpa nama"}
                         </p>
                       </div>
@@ -713,25 +713,25 @@ export function PpobPanel() {
                         <p className="truncate text-sm font-medium text-slate-900">
                           {item.namaProduk}
                         </p>
-                        <p className="mt-0.5 text-[11px] tabular-nums text-muted-foreground">
+                        <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
                           {item.nomorTujuan} · WA {item.whatsapp}
                         </p>
                         {item.sn ? (
-                          <p className="mt-1 break-all rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] text-emerald-800">
+                          <p className="mt-1 break-all rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-xs text-emerald-800">
                             SN {item.sn}
                           </p>
                         ) : null}
                       </div>
                       <div className="text-sm tabular-nums text-slate-900">
                         {formatRupiahAman(item.hargaJual)}
-                        <p className="text-[10px] text-emerald-700">
+                        <p className="text-xs text-emerald-700">
                           laba {formatRupiahAman(item.laba)}
                         </p>
                       </div>
                       <div>
                         <BadgeStatus status={status} />
                         {item.pesanProvider ? (
-                          <p className="mt-1 line-clamp-2 text-[10px] leading-4 text-muted-foreground">
+                          <p className="mt-1 line-clamp-2 text-xs leading-4 text-muted-foreground">
                             {item.pesanProvider}
                           </p>
                         ) : null}
@@ -740,7 +740,7 @@ export function PpobPanel() {
                         {status === "menunggu_bayar" ? (
                           <Button
                             size="sm"
-                            className="h-8 bg-primary px-2.5 text-[11px] text-primary-foreground hover:bg-primary/90"
+                            className="h-8 bg-primary px-2.5 text-xs text-primary-foreground hover:bg-primary/90"
                             onClick={() => setDialogVerifikasi(item)}
                           >
                             <Check className="mr-1 size-3.5" />
@@ -752,7 +752,7 @@ export function PpobPanel() {
                             <Button
                               size="sm"
                               variant="outline"
-                              className="h-8 px-2.5 text-[11px]"
+                              className="h-8 px-2.5 text-xs"
                               disabled={sibuk === kunci}
                               onClick={() =>
                                 void jalankan(
@@ -772,7 +772,7 @@ export function PpobPanel() {
                             <Button
                               size="sm"
                               variant="ghost"
-                              className="h-8 px-2 text-[11px]"
+                              className="h-8 px-2 text-xs"
                               disabled={sibuk === `cek-${item._id}`}
                               onClick={() =>
                                 void jalankan(
@@ -796,7 +796,7 @@ export function PpobPanel() {
                           <Button
                             size="sm"
                             variant="ghost"
-                            className="h-8 px-2 text-[11px] text-red-600 hover:bg-red-50 hover:text-red-700"
+                            className="h-8 px-2 text-xs text-red-600 hover:bg-red-50 hover:text-red-700"
                             onClick={() =>
                               setDialogBatal({
                                 pesanan: item,
@@ -811,7 +811,7 @@ export function PpobPanel() {
                           href={`https://wa.me/${item.whatsapp.replace(/^0/, "62")}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex h-8 items-center rounded-md px-2 text-[11px] font-medium text-slate-600 hover:bg-slate-100"
+                          className="inline-flex h-8 items-center rounded-md px-2 text-xs font-medium text-slate-600 hover:bg-slate-100"
                           aria-label={`Kirim WhatsApp ke ${item.whatsapp}`}
                         >
                           WA
@@ -873,7 +873,7 @@ export function PpobPanel() {
             </Button>
           </div>
 
-          <p className="text-[11px] leading-5 text-muted-foreground">
+          <p className="text-xs leading-5 text-muted-foreground">
             {pengaturan?.jumlahProduk ?? 0} produk tersimpan ·{" "}
             {pengaturan?.jumlahProdukTersedia ?? 0} tersedia di provider (daftar di bawah
             menampilkan maksimal 500 terbaru)
@@ -898,7 +898,7 @@ export function PpobPanel() {
             </div>
           ) : (
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-              <div className="hidden grid-cols-[1.6fr_1fr_0.8fr_0.8fr_0.6fr] gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500 md:grid">
+              <div className="hidden grid-cols-[1.6fr_1fr_0.8fr_0.8fr_0.6fr] gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500 md:grid">
                 <span>Produk</span>
                 <span>Kategori</span>
                 <span>Modal</span>
@@ -913,7 +913,7 @@ export function PpobPanel() {
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-slate-900">{item.nama}</p>
-                      <p className="font-mono text-[10px] text-muted-foreground">
+                      <p className="font-mono text-xs text-muted-foreground">
                         {item.kode}
                         {item.operator ? ` · ${item.operator}` : ""}
                       </p>
@@ -931,12 +931,12 @@ export function PpobPanel() {
                     >
                       {formatRupiahAman(item.hargaJual)}
                       {item.hargaManual ? (
-                        <span className="ml-1 text-[10px] font-normal text-slate-500">manual</span>
+                        <span className="ml-1 text-xs font-normal text-slate-500">manual</span>
                       ) : null}
                     </button>
                     <div className="flex items-center justify-start gap-2 md:justify-end">
                       {!item.tersedia ? (
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-500">
                           Kosong
                         </span>
                       ) : null}
@@ -1078,7 +1078,7 @@ function LaporanPpob({ laporan }: { laporan: DataLaporan | undefined }) {
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        <div className="hidden grid-cols-[1.2fr_0.7fr_0.7fr_0.7fr_1fr_1fr] gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500 sm:grid">
+        <div className="hidden grid-cols-[1.2fr_0.7fr_0.7fr_0.7fr_1fr_1fr] gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500 sm:grid">
           <span>Kategori</span>
           <span>Pesanan</span>
           <span>Sukses</span>
@@ -1108,7 +1108,7 @@ function LaporanPpob({ laporan }: { laporan: DataLaporan | undefined }) {
       </div>
 
       {laporan.terbatas ? (
-        <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-900">
+        <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
           Angka bulan ini dihitung dari 3.000 pesanan terbaru. Untuk bulan yang sangat ramai,
           unduh CSV lalu cocokkan dengan mutasi saldo provider.
         </p>
@@ -1125,14 +1125,14 @@ function LaporanPpob({ laporan }: { laporan: DataLaporan | undefined }) {
             {laporan.daftarGagal.map((item) => (
               <li key={item.kodePesanan} className="flex flex-wrap items-start justify-between gap-2 py-2.5">
                 <div className="min-w-0">
-                  <p className="font-mono text-[11px] font-semibold text-slate-800">
+                  <p className="font-mono text-xs font-semibold text-slate-800">
                     {item.kodePesanan}
                   </p>
                   <p className="mt-0.5 truncate text-xs text-slate-600">
                     {item.namaProduk} · {item.nomorTujuan} · {waktu(item.dibuatPada)}
                   </p>
                   {item.pesanProvider ? (
-                    <p className="mt-0.5 line-clamp-2 text-[10px] leading-4 text-muted-foreground">
+                    <p className="mt-0.5 line-clamp-2 text-xs leading-4 text-muted-foreground">
                       {item.pesanProvider}
                     </p>
                   ) : null}
@@ -1196,7 +1196,7 @@ function PanelRekonsiliasi() {
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="text-sm font-semibold text-navy">Rekonsiliasi saldo</p>
-          <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
             Saldo provider dibandingkan dengan catatan deposit dan modal yang sudah
             terkirim. Berjalan otomatis pukul 00.05 WIB.
           </p>
@@ -1218,7 +1218,7 @@ function PanelRekonsiliasi() {
       </div>
 
       {terakhir === undefined ? (
-        <p className="mt-3 rounded-lg border border-dashed border-slate-300 px-2 py-3 text-[11px] text-muted-foreground">
+        <p className="mt-3 rounded-lg border border-dashed border-slate-300 px-2 py-3 text-xs text-muted-foreground">
           {riwayat === undefined ? "Memuat riwayat…" : "Belum ada pemeriksaan."}
         </p>
       ) : (
@@ -1227,7 +1227,7 @@ function PanelRekonsiliasi() {
             <dt className="text-muted-foreground">Status</dt>
             <dd
               className={cn(
-                "rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
+                "rounded-full border px-2 py-0.5 text-xs font-semibold uppercase tracking-wide",
                 terakhir.status === "cocok"
                   ? "border-success-border bg-success-soft text-success-foreground"
                   : terakhir.status === "selisih"
@@ -1259,7 +1259,7 @@ function PanelRekonsiliasi() {
               {formatRupiahAman(terakhir.selisih)}
             </dd>
           </div>
-          <p className="pt-1 text-[10px] text-muted-foreground">
+          <p className="pt-1 text-xs text-muted-foreground">
             {formatDate(terakhir.dibuatPada)}
           </p>
         </dl>
@@ -1376,7 +1376,7 @@ function FormPengaturan({
         <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
           <div>
             <p className="text-sm font-semibold text-navy">Etalase publik</p>
-            <p className="text-[11px] leading-5 text-muted-foreground">
+            <p className="text-xs leading-5 text-muted-foreground">
               Saat ditutup, halaman /ppob tetap bisa dibaca tetapi pesanan baru ditolak.
             </p>
           </div>
@@ -1428,7 +1428,7 @@ function FormPengaturan({
             }
             inputMode="url"
           />
-          <p className="text-[11px] leading-5 text-muted-foreground">
+          <p className="text-xs leading-5 text-muted-foreground">
             Wajib HTTPS. Untuk Digiflazz boleh dikosongkan; untuk server sendiri, isi
             alamat yang menyediakan kontrak di docs/ppob-h2h.md.
           </p>
@@ -1443,7 +1443,7 @@ function FormPengaturan({
               value={nilai.markupPersen}
               onChange={(e) => ubah({ markupPersen: e.target.value })}
             />
-            <p className="text-[11px] leading-5 text-muted-foreground">
+            <p className="text-xs leading-5 text-muted-foreground">
               Dihitung dari harga modal, bukan dari harga jual.
             </p>
           </div>
@@ -1456,7 +1456,7 @@ function FormPengaturan({
               value={nilai.markupMin}
               onChange={(e) => ubah({ markupMin: kelompokkanDigit(e.target.value) })}
             />
-            <p className="text-[11px] leading-5 text-muted-foreground">
+            <p className="text-xs leading-5 text-muted-foreground">
               Menutup biaya transfer; harga jual dibulatkan ke atas ke ratusan rupiah.
             </p>
           </div>
@@ -1464,12 +1464,12 @@ function FormPengaturan({
 
         <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
           <p className="text-sm font-semibold text-navy">Tagihan pascabayar</p>
-          <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
             Biaya tetap yang ditambahkan ke tagihan BPJS, PDAM, dan PLN pascabayar.
             Nominal tagihan selalu diambil dari provider, bukan dari peramban.
           </p>
           <div className="mt-3 max-w-xs space-y-1.5">
-            <Label htmlFor="ppob-biaya-pasca" className="text-[11px] uppercase tracking-wide">
+            <Label htmlFor="ppob-biaya-pasca" className="text-xs uppercase tracking-wide">
               Biaya admin per tagihan (Rp)
             </Label>
             <Input
@@ -1486,7 +1486,7 @@ function FormPengaturan({
 
         <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
           <p className="text-sm font-semibold text-navy">Markup per kategori</p>
-          <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
             Kosongkan untuk mengikuti markup global. Angka di sini menggantikan tarif
             global untuk kategori itu, bukan menambah di atasnya. Tekan “Terapkan markup”
             di tab Produk setelah mengubahnya.
@@ -1494,7 +1494,7 @@ function FormPengaturan({
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
             {KUNCI_MARKUP.map((kunci) => (
               <div key={kunci} className="space-y-1.5">
-                <Label htmlFor={`ppob-markup-${kunci}`} className="text-[11px]">
+                <Label htmlFor={`ppob-markup-${kunci}`} className="text-xs">
                   {LABEL_MARKUP[kunci]} (%)
                 </Label>
                 <Input
@@ -1528,7 +1528,7 @@ function FormPengaturan({
               inputMode="tel"
               autoComplete="off"
             />
-            <p className="text-[11px] leading-5 text-muted-foreground">
+            <p className="text-xs leading-5 text-muted-foreground">
               Menerima ping pesanan baru dan alarm saldo lewat gateway di menu WhatsApp.
               Format internasional tanpa +.
             </p>
@@ -1542,7 +1542,7 @@ function FormPengaturan({
               value={nilai.saldoMinimum}
               onChange={(e) => ubah({ saldoMinimum: kelompokkanDigit(e.target.value) })}
             />
-            <p className="text-[11px] leading-5 text-muted-foreground">
+            <p className="text-xs leading-5 text-muted-foreground">
               Alarm dikirim paling sering sekali per 12 jam saat saldo provider turun di
               bawah angka ini.
             </p>
@@ -1551,13 +1551,13 @@ function FormPengaturan({
 
         <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
           <p className="text-sm font-semibold text-navy">Rekening operasional PPOB</p>
-          <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
             Rekening khusus untuk pembelian pulsa dan tagihan, terpisah dari rekening
             angsuran pinjaman. Kosongkan ketiganya untuk memakai rekening usaha utama.
           </p>
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <Label htmlFor="ppob-rek-nama" className="text-[11px]">
+              <Label htmlFor="ppob-rek-nama" className="text-xs">
                 Nama pemilik
               </Label>
               <Input
@@ -1568,7 +1568,7 @@ function FormPengaturan({
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="ppob-rek-bank" className="text-[11px]">
+              <Label htmlFor="ppob-rek-bank" className="text-xs">
                 Bank
               </Label>
               <Input
@@ -1579,7 +1579,7 @@ function FormPengaturan({
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="ppob-rek-nomor" className="text-[11px]">
+              <Label htmlFor="ppob-rek-nomor" className="text-xs">
                 Nomor rekening
               </Label>
               <Input
@@ -1607,7 +1607,7 @@ function FormPengaturan({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {draf === null ? "Tidak ada perubahan." : "Ada perubahan yang belum disimpan."}
           </p>
           <div className="flex gap-2">
@@ -1645,7 +1645,7 @@ function FormPengaturan({
             </div>
             <div className="flex items-center justify-between gap-2">
               <dt className="text-muted-foreground">Username env</dt>
-              <dd className="font-mono text-[11px] text-slate-700">
+              <dd className="font-mono text-xs text-slate-700">
                 {pengaturan.usernameEnv || "—"}
               </dd>
             </div>
@@ -1661,7 +1661,7 @@ function FormPengaturan({
               </dd>
             </div>
           </dl>
-          <p className="mt-3 text-[11px] leading-5 text-muted-foreground">
+          <p className="mt-3 text-xs leading-5 text-muted-foreground">
             Nama environment: <code className="rounded bg-slate-100 px-1">PPOB_H2H_API_KEY</code>,{" "}
             <code className="rounded bg-slate-100 px-1">PPOB_H2H_USERNAME</code>,{" "}
             <code className="rounded bg-slate-100 px-1">PPOB_H2H_WEBHOOK_SECRET</code>. Nilai
@@ -1671,13 +1671,13 @@ function FormPengaturan({
 
         <section className="rounded-2xl border border-slate-200 bg-white p-4">
           <p className="text-sm font-semibold text-navy">URL webhook</p>
-          <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
             Tempelkan di pengaturan webhook provider. Status akhir juga diperiksa ulang
             otomatis tiap 10 menit, jadi pesanan tidak bergantung pada satu callback.
           </p>
           {pengaturan.webhookUrl ? (
             <div className="mt-3 flex items-center gap-2">
-              <code className="min-w-0 flex-1 truncate rounded-lg bg-slate-100 px-2 py-2 text-[10px] text-slate-700">
+              <code className="min-w-0 flex-1 truncate rounded-lg bg-slate-100 px-2 py-2 text-xs text-slate-700">
                 {pengaturan.webhookUrl}
               </code>
               <Button
@@ -1691,14 +1691,14 @@ function FormPengaturan({
               </Button>
             </div>
           ) : (
-            <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-2 py-2 text-[11px] leading-5 text-amber-900">
+            <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-2 py-2 text-xs leading-5 text-amber-900">
               <code>CONVEX_SITE_URL</code> belum terbaca di deployment ini, jadi URL webhook
               belum bisa disusun. Isi manual: <code>https://&lt;deployment&gt;.convex.site/ppob/webhook</code>.
             </p>
           )}
         </section>
 
-        <section className="rounded-2xl border border-sky-200 bg-sky-50/70 p-4 text-[11px] leading-5 text-sky-950">
+        <section className="rounded-2xl border border-sky-200 bg-sky-50/70 p-4 text-xs leading-5 text-sky-950">
           <p className="flex items-center gap-1.5 font-semibold">
             <Info className="size-3.5" aria-hidden />
             Setelah kredensial diisi

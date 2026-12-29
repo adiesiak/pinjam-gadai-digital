@@ -136,7 +136,7 @@ export function IsiBrankas() {
                       <Icon className="size-4" strokeWidth={2} />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-white/45">
+                      <span className="block text-xs font-semibold uppercase tracking-[0.16em] text-white/45">
                         {rak}
                       </span>
                       <span className="mt-0.5 block truncate text-sm font-semibold">{label}</span>
@@ -182,7 +182,7 @@ export function IsiBrankas() {
                   <div className="relative">
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e4dccb] py-3.5 pl-12 pr-4 sm:pl-14 sm:pr-6">
                       <div className="min-w-0">
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9c7b3a]">
+                        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#9c7b3a]">
                           Contoh catatan · {skema.rak}
                         </p>
                         <p className="mt-1 text-sm font-semibold text-[#0f3d3a]">{skema.judul}</p>
@@ -209,7 +209,7 @@ export function IsiBrankas() {
               </AnimatePresence>
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -bottom-4 -right-2 rotate-[-8deg] rounded-lg border-2 border-[#0f3d3a]/25 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.22em] text-[#0f3d3a]/45 sm:-right-4"
+                className="pointer-events-none absolute -bottom-4 -right-2 rotate-[-8deg] rounded-lg border-2 border-[#0f3d3a]/25 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.22em] text-[#0f3d3a]/45 sm:-right-4"
               >
                 Dicatat
               </div>

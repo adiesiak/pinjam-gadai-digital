@@ -183,7 +183,7 @@ export function WebsiteTemplatePanel() {
                         PINDAI
                       </span>
                       <span
-                        className="rounded-full px-2 py-1 text-[10px] font-medium"
+                        className="rounded-full px-2 py-1 text-xs font-medium"
                         style={{ backgroundColor: template.warna[2] }}
                       >
                         Palet
@@ -193,13 +193,13 @@ export function WebsiteTemplatePanel() {
                       <p className="text-lg font-semibold leading-tight">
                         Biaya dan status
                       </p>
-                      <p className="mt-1 text-[11px] opacity-70">
+                      <p className="mt-1 text-xs opacity-70">
                         Terlihat sebelum melangkah.
                       </p>
                     </div>
                     <div className="mt-4 flex items-center justify-between gap-2">
                       <span
-                        className="rounded-lg px-3 py-2 text-[10px] font-semibold text-white"
+                        className="rounded-lg px-3 py-2 text-xs font-semibold text-white"
                         style={{ backgroundColor: template.warna[0] }}
                       >
                         Mulai sekarang
@@ -227,7 +227,7 @@ export function WebsiteTemplatePanel() {
                       </p>
                     </div>
                     {dipilih && (
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-success-border bg-success-soft px-2 py-1 text-[10px] font-semibold text-success-foreground">
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-success-border bg-success-soft px-2 py-1 text-xs font-semibold text-success-foreground">
                         <Check className="size-3" /> Aktif
                       </span>
                     )}
@@ -293,11 +293,11 @@ export function WebsiteTemplatePanel() {
                   >
                     Judul contoh
                   </p>
-                  <p className="mt-1 text-[11px] text-slate-600">
+                  <p className="mt-1 text-xs text-slate-600">
                     Satu kalimat penjelas.
                   </p>
                   <span
-                    className="mt-3 inline-flex bg-primary px-3 py-1.5 text-[10px] font-semibold text-primary-foreground"
+                    className="mt-3 inline-flex bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
                     style={{ borderRadius: "var(--radius-tombol)" }}
                   >
                     Tombol
@@ -310,7 +310,7 @@ export function WebsiteTemplatePanel() {
                       {item.nama}
                     </h4>
                     {dipilih && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-success-border bg-success-soft px-2 py-1 text-[10px] font-semibold text-success-foreground">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-success-border bg-success-soft px-2 py-1 text-xs font-semibold text-success-foreground">
                         <Check className="size-3" /> Aktif
                       </span>
                     )}
@@ -322,7 +322,7 @@ export function WebsiteTemplatePanel() {
                     {item.ciri.map((ciri) => (
                       <li
                         key={ciri}
-                        className="rounded-full bg-muted px-2 py-1 text-[10px] font-medium text-slate-600"
+                        className="rounded-full bg-muted px-2 py-1 text-xs font-medium text-slate-600"
                       >
                         {ciri}
                       </li>

@@ -72,11 +72,11 @@ export function BarisPerangkat({
             <p className="text-sm font-medium text-navy">
               {perangkat.platform} · versi {perangkat.versiApp}
             </p>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Terdaftar {formatDate(perangkat.terdaftarPada)} · terakhir terlihat{" "}
               {formatDate(perangkat.terakhirDilihat)}
             </p>
-            <p className="mt-0.5 text-[10px] text-muted-foreground">
+            <p className="mt-0.5 text-xs text-muted-foreground">
               ID perangkat: {perangkat.deviceId.slice(0, 8)}…
               {perangkat.punyaToken
                 ? " · boleh mengirim lokasi dari layanan latar"
@@ -125,7 +125,7 @@ export function BarisSesi({ sesi, iniPerangkatIni }: { sesi: SesiBaris; iniPeran
             {sesi.perangkat}
             {iniPerangkatIni ? " · perangkat ini" : ""}
           </p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Mulai {formatDate(sesi.waktuMulai)} · IP {sesi.ip}
           </p>
         </div>
@@ -200,7 +200,7 @@ export function PerangkatSesiSaya() {
                   }}
                 />
                 {konfirmasi === p._id && (
-                  <p className="mt-1 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-900">
+                  <p className="mt-1 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
                     Tekan <b>Cabut</b> sekali lagi untuk memastikan. Perangkat ini harus membuka
                     aplikasi dan mendaftar ulang agar bisa mengirim lokasi lagi.
                   </p>
@@ -235,7 +235,7 @@ export function PerangkatSesiSaya() {
             Keluarkan semua perangkat lain
           </Button>
         </div>
-        <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">
           PINDAI hanya mengizinkan satu sesi aktif: masuk di perangkat baru otomatis mengakhiri sesi
           lama. Tombol di atas mengakhiri sesi di perangkat lain (termasuk aplikasi) dan mencabut
           perangkat tepercaya lain; perangkat yang sedang dipakai tetap masuk. Berguna bila Anda

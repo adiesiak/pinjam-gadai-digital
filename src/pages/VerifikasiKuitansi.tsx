@@ -35,7 +35,7 @@ export default function VerifikasiKuitansi() {
 
         <section className="mt-6 overflow-hidden rounded-3xl border border-emerald-950/10 bg-white shadow-[0_24px_70px_-48px_rgba(6,78,59,0.55)]">
           <header className="border-b border-emerald-950/10 bg-[#064E3B] px-6 py-6 text-white sm:px-8">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-emerald-100/80">
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-emerald-100/80">
               Verifikasi kuitansi
             </p>
             <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">

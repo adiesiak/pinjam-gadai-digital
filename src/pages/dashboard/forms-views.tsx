@@ -158,7 +158,7 @@ function JudulBagian({
     <div className="flex items-start gap-3">
       <span
         aria-hidden
-        className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[11px] font-semibold tabular-nums text-primary"
+        className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold tabular-nums text-primary"
       >
         {nomor}
       </span>
@@ -1236,7 +1236,7 @@ export function LoanForm({
               aria-labelledby="nominal-pinjaman-label"
               aria-valuetext={formatRupiah(pokok)}
             />
-            <div className="mt-1.5 flex justify-between text-[10px] text-muted-foreground">
+            <div className="mt-1.5 flex justify-between text-xs text-muted-foreground">
               <span>{formatRupiah(MIN)}</span>
               {/* Batas atas baru dicetak setelah server menjawab. */}
               <span>{batasTerbaca ? formatRupiah(MAX) : "…"}</span>
@@ -1260,7 +1260,7 @@ export function LoanForm({
             />
             <span className="min-w-0">
               <span className="block text-xs font-semibold text-slate-900">Cair ekspres</span>
-              <span className="mt-0.5 block text-[11px] leading-5 text-muted-foreground">
+              <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">
                 Biaya {ekspresTeks} sekali, dipotong dari dana yang Anda terima. Lepas
                 centangnya kalau tidak memilih cair ekspres; potongan di muka tinggal biaya admin
                 {adminPersen}%{asuransiPersen > 0 ? ` + asuransi ${asuransiPersen}%` : ""}.
@@ -1274,9 +1274,9 @@ export function LoanForm({
         <div className="mt-3 rounded-xl border border-slate-200 bg-white px-3 py-3">
           <Label htmlFor="loan-voucher">Voucher</Label>
           {voucherQuery === undefined ? (
-            <p className="mt-1 text-[11px] text-muted-foreground">Memuat voucher…</p>
+            <p className="mt-1 text-xs text-muted-foreground">Memuat voucher…</p>
           ) : voucherBisaDipilih.length === 0 ? (
-            <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">
               Tidak ada voucher yang bisa dipakai untuk nominal dan skema ini.
               Voucher apresiasi terbit setelah pinjaman lunas.
             </p>
@@ -1299,7 +1299,7 @@ export function LoanForm({
                   ))}
                 </SelectContent>
               </Select>
-              <p className="mt-1.5 text-[11px] leading-5 text-muted-foreground">
+              <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
                 {boostVoucher > 0
                   ? `Voucher ini menambah batas pengajuan ${formatRupiah(boostVoucher)} sekali pakai. Plafon yang terpakai tetap sebesar pokok.`
                   : diskonBungaVoucher > 0
@@ -1483,7 +1483,7 @@ export function LoanForm({
           </dl>
         )}
         {!bulanan && (
-          <p className="mt-2 text-[11px] leading-5 text-muted-foreground">
+          <p className="mt-2 text-xs leading-5 text-muted-foreground">
             Bunga {formatRupiah(q.bunga)} TIDAK dipotong di muka; bunga itu ditagih saat
             pelunasan. Jadi yang dikirim ke rekening Anda {formatRupiah(q.danaBersihDitransfer)},
             dan yang Anda bayar nanti {formatRupiah(q.totalKewajibanPelunasan)}.
@@ -1624,7 +1624,7 @@ export function LoanForm({
               <p className="flex items-center gap-1.5 text-xs font-semibold text-emerald-900">
                 <BadgeCheck className="size-3.5 shrink-0" aria-hidden /> Siap dipakai
               </p>
-              <p className="mt-0.5 text-[11px] leading-5 text-emerald-800">
+              <p className="mt-0.5 text-xs leading-5 text-emerald-800">
                 Tanda tangan dari KYC
                 {kycQuery?.tandaTanganPada != null
                   ? `, tercatat ${new Date(kycQuery.tandaTanganPada).toLocaleDateString("id-ID", {
@@ -1652,7 +1652,7 @@ export function LoanForm({
           <div className="mt-3 flex flex-wrap items-start justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3">
             <div className="min-w-0">
               <p className="text-xs font-semibold text-amber-950">Belum ada tanda tangan di KYC</p>
-              <p className="mt-0.5 text-[11px] leading-5 text-amber-900">
+              <p className="mt-0.5 text-xs leading-5 text-amber-900">
                 Bubuhkan tanda tangan sekali di halaman Verifikasi KYC. Setelah tersimpan, pengajuan
                 ini bisa dikirim tanpa menandatangani ulang.
               </p>
@@ -1832,7 +1832,7 @@ export function LoanForm({
                             aria-hidden="true"
                             className="pointer-events-none absolute left-1/2 top-1/2 aspect-[85.6/54] w-[78%] -translate-x-1/2 -translate-y-1/2 rounded-xl border-2 border-dashed border-white shadow-[0_0_0_9999px_rgba(0,0,0,0.28)]"
                           >
-                            <span className="absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/60 px-2 py-1 text-[10px] font-medium text-white">
+                            <span className="absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/60 px-2 py-1 text-xs font-medium text-white">
                               Sesuaikan KTP di dalam bingkai
                             </span>
                           </div>
@@ -1971,7 +1971,7 @@ export function LoanForm({
                 className="mt-1 max-w-64 font-mono"
                 disabled={submitting || !atmDititipkan}
               />
-              <p className="mt-1 text-[11px] leading-4 text-muted-foreground">
+              <p className="mt-1 text-xs leading-4 text-muted-foreground">
                 Tulis nomor dari tanda terima petugas — bukan PIN, dan bukan nomor kartu.
               </p>
             </div>
@@ -2032,7 +2032,7 @@ export function LoanForm({
               langkah yang benar-benar dijalankan: denda, pengingat, somasi ke
               kontak peminjam, dan restrukturisasi. */}
           <section className="rounded-xl border border-amber-200 bg-amber-50/70 p-3">
-            <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-900">
+            <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-amber-900">
               Bila pembayaran terlambat
             </h3>
             <ul className="mt-2 space-y-1.5 text-xs leading-5 text-amber-950">
@@ -2049,7 +2049,7 @@ export function LoanForm({
               membaca titik terbaru yang ikut terkirim beserta jam ambilnya. */}
           {lokasi !== null && <BlokLokasiKirim lokasi={lokasi} />}
 
-          <p className="border-t border-slate-100 pt-3 text-[11px] leading-5 text-slate-500">
+          <p className="border-t border-slate-100 pt-3 text-xs leading-5 text-slate-500">
             {PENAFIAN_PINDAI}
           </p>
 

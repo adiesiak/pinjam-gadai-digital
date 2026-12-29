@@ -116,14 +116,14 @@ export function KartuSiklusPendana() {
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-800">
+                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-emerald-800">
                       Total cair saat jatuh tempo
                     </p>
                     <p className="mt-1 text-xl font-bold tabular-nums leading-tight text-emerald-800">
                       {formatRupiah(row.totalCair)}
                     </p>
                   </div>
-                  <p className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-white px-2 py-1 text-[11px] font-medium text-emerald-800">
+                  <p className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-white px-2 py-1 text-xs font-medium text-emerald-800">
                     <Lock className="size-3" aria-hidden />
                     Jatuh tempo {tanggal(row.jatuhTempoPada)}
                   </p>
@@ -131,26 +131,26 @@ export function KartuSiklusPendana() {
 
                 <dl className="mt-2 grid grid-cols-3 gap-2 border-t border-emerald-200/70 pt-2">
                   <div>
-                    <dt className="text-[11px] text-slate-600">Pokok</dt>
+                    <dt className="text-xs text-slate-600">Pokok</dt>
                     <dd className="text-xs font-semibold tabular-nums text-slate-900">
                       {formatRupiah(row.pokok)}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[11px] text-slate-600">Imbal Hasil</dt>
+                    <dt className="text-xs text-slate-600">Imbal Hasil</dt>
                     <dd className="text-xs font-semibold tabular-nums text-slate-900">
                       {formatRupiah(row.imbal)}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[11px] text-slate-600">Porsi platform</dt>
+                    <dt className="text-xs text-slate-600">Porsi platform</dt>
                     <dd className="text-xs font-semibold tabular-nums text-slate-900">
                       − {formatRupiah(row.potongan)}
                     </dd>
                   </div>
                 </dl>
 
-                <div className="mt-2 flex items-center justify-between gap-3 rounded-md border border-emerald-200/70 bg-white/70 px-2.5 py-2 text-[11px]">
+                <div className="mt-2 flex items-center justify-between gap-3 rounded-md border border-emerald-200/70 bg-white/70 px-2.5 py-2 text-xs">
                   <span className="inline-flex items-center gap-1.5 font-medium text-emerald-900">
                     <Lock className="size-3" aria-hidden />
                     {row.modalDikerjakan > 0
@@ -167,7 +167,7 @@ export function KartuSiklusPendana() {
                 </div>
 
                 <div className="mt-3 border-t border-emerald-200/70 pt-2.5">
-                  <p className="text-[11px] font-medium text-slate-600">
+                  <p className="text-xs font-medium text-slate-600">
                     Saat jatuh tempo
                   </p>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -215,7 +215,7 @@ export function KartuSiklusPendana() {
                       );
                     })}
                   </div>
-                  <p className="mt-1.5 text-[11px] leading-5 text-slate-600">
+                  <p className="mt-1.5 text-xs leading-5 text-slate-600">
                     {row.sisaHari > 0
                       ? `Sisa ${row.sisaHari} hari. `
                       : "Sudah jatuh tempo. "}
@@ -232,7 +232,7 @@ export function KartuSiklusPendana() {
 
       {selesai.length > 0 && (
         <div className="mt-3 border-t border-slate-200 pt-2">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
             Siklus selesai
           </p>
           <ul className="mt-1 divide-y divide-slate-100">

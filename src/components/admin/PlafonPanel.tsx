@@ -121,11 +121,11 @@ function BarPlafon({ terpakai, efektif }: { terpakai: number; efektif: number })
       >
         <div className={`h-full rounded-full ${nada}`} style={{ width: `${persen}%` }} />
       </div>
-      <p className="mt-1.5 text-[11px] tabular-nums text-muted-foreground">
+      <p className="mt-1.5 text-xs tabular-nums text-muted-foreground">
         Terpakai <span className="font-medium text-amber-700">{formatRupiah(terpakai)}</span> dari{" "}
         {formatRupiah(efektif)} · {persen}%
       </p>
-      <p className="text-[11px] tabular-nums text-emerald-700">
+      <p className="text-xs tabular-nums text-emerald-700">
         Sisa limit {formatRupiah(Math.max(0, efektif - terpakai))}
       </p>
     </div>
@@ -613,7 +613,7 @@ export function PlafonPanel() {
                 Daftar nasabah beserta grade risiko, pemakaian plafon, skema bunga, dan aksi cepatnya
               </caption>
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/80 text-left text-[10px] uppercase tracking-[0.12em] text-slate-500">
+                <tr className="border-b border-slate-200 bg-slate-50/80 text-left text-xs uppercase tracking-[0.12em] text-slate-500">
                   <th scope="col" className="px-4 py-2.5 font-semibold">
                     Identitas &amp; Risk Score
                   </th>
@@ -643,7 +643,7 @@ export function PlafonPanel() {
                             <p className="truncate text-sm font-semibold text-navy">
                               {r.nama.toUpperCase()}
                             </p>
-                            <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                            <p className="mt-0.5 truncate text-xs text-muted-foreground">
                               {r.email ?? "tanpa email"}
                             </p>
                             <div className="mt-1.5 flex flex-wrap gap-1">
@@ -696,7 +696,7 @@ export function PlafonPanel() {
                                 </Badge>
                               )}
                             </div>
-                            <p className="mt-1 text-[11px] leading-4 text-slate-600">
+                            <p className="mt-1 text-xs leading-4 text-slate-600">
                               {r.jumlahPengajuan} pengajuan · {r.pinjamanAktif} aktif ·{" "}
                               {r.adaFotoKtp
                                 ? "KTP lengkap"
@@ -776,10 +776,10 @@ export function PlafonPanel() {
                         <p className="truncate text-sm font-semibold text-navy">
                           {r.nama.toUpperCase()}
                         </p>
-                        <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                        <p className="mt-0.5 truncate text-xs text-muted-foreground">
                           {r.email ?? "tanpa email"}
                         </p>
-                        <p className="mt-0.5 truncate text-[11px] text-slate-600">
+                        <p className="mt-0.5 truncate text-xs text-slate-600">
                           {r.jumlahPengajuan} pengajuan · {r.pinjamanAktif} aktif ·{" "}
                           {r.adaFotoKtp
                             ? "KTP lengkap"

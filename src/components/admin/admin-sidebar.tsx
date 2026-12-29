@@ -191,7 +191,7 @@ function KepalaSidebar({
         <span className="block truncate text-base font-semibold tracking-[0.12em] text-navy">
           PINDAI
         </span>
-        <span className="block truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+        <span className="block truncate text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
           Panel admin
         </span>
       </span>
@@ -262,7 +262,7 @@ function ItemIkon({
             {badge !== null && badge !== "0" && (
               <span
                 className={cn(
-                  "absolute -right-0.5 -top-0.5 rounded-full px-1 text-[9px] font-semibold tabular-nums",
+                  "absolute -right-0.5 -top-0.5 rounded-full px-1 text-xs font-semibold tabular-nums",
                   aktif ? "bg-primary text-primary-foreground" : "bg-amber-100 text-amber-900",
                 )}
               >
@@ -271,7 +271,7 @@ function ItemIkon({
             )}
           </button>
         </TooltipTrigger>
-        <TooltipContent side="right" className="text-[11px]">
+        <TooltipContent side="right" className="text-xs">
           {label}
         </TooltipContent>
       </Tooltip>
@@ -344,7 +344,7 @@ function DaftarMenu({
     <div className="flex flex-col gap-3">
       {itemTerakhir.length > 0 && (
         <section aria-label="Terakhir dibuka">
-          <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
             Terakhir dibuka
           </p>
           <div className="flex flex-col gap-1">
@@ -374,7 +374,7 @@ function DaftarMenu({
 
       {menu.map((grup) => (
         <section key={grup.judul} aria-label={grup.judul}>
-          <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
             {grup.judul}
           </p>
           <div className="flex flex-col gap-0.5">

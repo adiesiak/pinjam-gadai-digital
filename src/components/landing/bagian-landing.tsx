@@ -31,7 +31,7 @@ export function BrandWordmark({ name, compact = false }: { name: string; compact
       </span>
       <span
         className={`hidden items-center gap-1.5 font-semibold uppercase leading-none tracking-[0.13em] text-slate-400 sm:flex ${
-          compact ? "text-[8px]" : "text-[9px]"
+          compact ? "text-xs" : "text-xs"
         }`}
       >
         <span className="h-px w-3 shrink-0 bg-[#b99b62]" aria-hidden="true" />

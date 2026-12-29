@@ -121,7 +121,7 @@ export function PindaiKtpOcr({
   return (
     <div className="rounded-xl border border-border bg-card p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+        <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
           <ScanText className="size-3.5" aria-hidden /> Bantu isi dari foto KTP
         </p>
         <div className="flex items-center gap-2">
@@ -148,13 +148,13 @@ export function PindaiKtpOcr({
         </div>
       </div>
 
-      <p className="mt-1.5 text-[11px] leading-4 text-muted-foreground">
+      <p className="mt-1.5 text-xs leading-4 text-muted-foreground">
         Pembacaan dilakukan di perangkat Anda; fotonya tidak dikirim ke mana pun. Hasilnya hanya
         saran untuk diisikan — selalu periksa dan betulkan di kolom formulir.
       </p>
 
       {status === "memuat" && (
-        <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground" aria-live="polite">
+        <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground" aria-live="polite">
           <Loader2 className="size-3.5 animate-spin" /> Membaca teks KTP… {kemajuan}%
         </p>
       )}
@@ -191,7 +191,7 @@ export function PindaiKtpOcr({
               </AlertDescription>
             </Alert>
           ) : (
-            <p className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-700">
+            <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-700">
               <CheckCircle2 className="size-3.5" aria-hidden /> Teks KTP terbaca jelas. Tetap
               periksa hasilnya sebelum dipakai.
             </p>
@@ -199,7 +199,7 @@ export function PindaiKtpOcr({
 
           {nik !== null && nik.ada && (
             <p
-              className={`rounded-lg px-2.5 py-1.5 text-[11px] leading-4 ${
+              className={`rounded-lg px-2.5 py-1.5 text-xs leading-4 ${
                 nik.ok ? "bg-muted/40 text-muted-foreground" : "bg-red-50 text-red-800"
               }`}
             >
@@ -211,7 +211,7 @@ export function PindaiKtpOcr({
 
           <dl className="grid gap-1.5 rounded-lg border border-border bg-muted/30 p-2.5">
             {baris.map((b) => (
-              <div key={b.field} className="grid grid-cols-[7.5rem_1fr] gap-2 text-[11px]">
+              <div key={b.field} className="grid grid-cols-[7.5rem_1fr] gap-2 text-xs">
                 <dt className="text-muted-foreground">{b.label}</dt>
                 <dd className="min-w-0 break-words font-medium tabular-nums">{b.nilai}</dd>
               </div>
@@ -249,7 +249,7 @@ export function PindaiKtpOcr({
         </div>
       )}
 
-      <p className="mt-2 border-t border-border pt-2 text-[10px] leading-4 text-muted-foreground">
+      <p className="mt-2 border-t border-border pt-2 text-xs leading-4 text-muted-foreground">
         {CATATAN_OCR}
       </p>
     </div>

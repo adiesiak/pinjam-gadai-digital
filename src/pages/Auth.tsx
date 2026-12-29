@@ -1578,7 +1578,7 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
           {/* Navigasi bawah kartu + persetujuan, satu blok yang rapi. */}
           <div className="mt-6 flex w-full flex-col items-center gap-3 text-center">
             <TautanBeranda />
-            <p className="text-[11px] leading-5 text-slate-500">
+            <p className="text-xs leading-5 text-slate-500">
               Dengan masuk, Anda menyetujui{" "}
               <Link
                 to="/syarat-ketentuan"

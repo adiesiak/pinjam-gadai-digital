@@ -215,11 +215,11 @@ export function GerbangTurnstile({
 
   return (
     <div className={cn("rounded-xl border border-slate-200 bg-slate-50/70 p-3", className)}>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600">
+      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-600">
         Verifikasi keamanan
       </p>
       <div ref={wadah} className="mt-2 min-h-[65px]" />
-      <p className="mt-1 flex items-center gap-1.5 text-[11px] leading-5 text-slate-600">
+      <p className="mt-1 flex items-center gap-1.5 text-xs leading-5 text-slate-600">
         {status === "memuat" && (
           <>
             <Loader2 className="size-3.5 animate-spin" aria-hidden /> Memuat verifikasi

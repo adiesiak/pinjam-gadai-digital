@@ -2166,6 +2166,44 @@
   padding-block: 0.4rem !important;
 }
 
+/* ===== Target sentuh minimum 44px di luar panel admin =====
+   Permukaan peminjam, pendana, publik, dan dialognya memakai aturan yang
+   sama dengan panel admin. `a` inline di dalam paragraf tidak terpengaruh
+   karena `min-height` tidak berlaku untuk elemen inline; yang diperbesar
+   adalah tombol, tautan berbentuk tombol, kontrol formulir, dan ikon-aksi
+   berukuran `.size-*`/`.h-*`. */
+@media (max-width: 767px), (pointer: coarse) {
+  :root:not([data-admin-aktif])
+    :is(button, [role="button"], [data-slot="button"], summary, a) {
+    min-height: 2.75rem;
+  }
+  :root:not([data-admin-aktif])
+    :is(button, [role="button"], [data-slot="button"], a):is(
+      .size-5,
+      .size-6,
+      .size-7,
+      .size-8,
+      .size-9,
+      .size-10,
+      .h-5,
+      .h-6,
+      .h-7,
+      .h-8,
+      .h-9,
+      .h-10
+    ) {
+    min-width: 2.75rem;
+  }
+  :root:not([data-admin-aktif])
+    :is(
+      input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+      select,
+      textarea
+    ) {
+    min-height: 2.75rem;
+  }
+}
+
 /* ===== Batas baca & sentuh panel admin =====
    Aturan ini dipasang saat rute admin aktif (`data-admin-aktif`), bukan hanya
    di `.admin-shell`, karena dialog dan sheet Radix diportal ke `body`. Dengan

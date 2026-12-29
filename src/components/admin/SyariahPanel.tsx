@@ -115,7 +115,7 @@ function LencanaStatus({ status }: { status: StatusPengajuanSyariah }) {
   return (
     <span
       className={cn(
-        "inline-flex rounded-md border px-2 py-0.5 text-[10px] font-semibold",
+        "inline-flex rounded-md border px-2 py-0.5 text-xs font-semibold",
         kelas,
       )}
     >
@@ -403,7 +403,7 @@ export function SyariahPanel() {
                 Antrean pengajuan akad syariah
               </caption>
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-[0.06em] text-slate-500">
+                <tr className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-[0.06em] text-slate-500">
                   <th scope="col" className="px-3 py-2 font-semibold">
                     Nasabah
                   </th>
@@ -434,28 +434,28 @@ export function SyariahPanel() {
                       <p className="truncate text-sm font-semibold text-slate-900">
                         {row.namaPeminjam}
                       </p>
-                      <p className="truncate text-[11px] text-slate-500">
+                      <p className="truncate text-xs text-slate-500">
                         {row.emailPeminjam ?? "tanpa email"}
                       </p>
                       <p
-                        className="mt-0.5 truncate text-[11px] text-slate-500"
+                        className="mt-0.5 truncate text-xs text-slate-500"
                         title={row.tujuan}
                       >
                         {row.tujuan}
                       </p>
                     </td>
                     <td className="max-w-[15rem] px-3 py-2.5">
-                      <p className="font-mono text-[11px] text-slate-600">
+                      <p className="font-mono text-xs text-slate-600">
                         {row.nomorReferensi}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-slate-500">
+                      <p className="mt-0.5 text-xs text-slate-500">
                         {LABEL_JENIS_AKAD[row.jenis]} ·{" "}
                         {formatDate(row.dibuatPada)}
                       </p>
                       {row.status === "diajukan" && (
                         <p
                           className={cn(
-                            "mt-0.5 text-[11px] tabular-nums",
+                            "mt-0.5 text-xs tabular-nums",
                             sekarang - row.dibuatPada >= AMBANG_MENUA_MS
                               ? "font-medium text-amber-700"
                               : "text-slate-500",
@@ -466,7 +466,7 @@ export function SyariahPanel() {
                       )}
                       {row.namaBarang !== null && (
                         <p
-                          className="mt-0.5 truncate text-[11px] text-slate-500"
+                          className="mt-0.5 truncate text-xs text-slate-500"
                           title={row.namaBarang}
                         >
                           {row.namaBarang}
@@ -477,13 +477,13 @@ export function SyariahPanel() {
                       <p className="text-sm font-semibold tabular-nums text-slate-900">
                         {formatRupiah(row.pokok)}
                       </p>
-                      <p className="mt-0.5 text-[11px] tabular-nums text-slate-500">
+                      <p className="mt-0.5 text-xs tabular-nums text-slate-500">
                         {row.tenorHari} hari
                       </p>
                     </td>
                     <td className="whitespace-nowrap px-3 py-2.5 text-right">
                       <NilaiAkad nominal={totalAkad.get(row._id) ?? null} />
-                      <p className="mt-0.5 text-[11px] text-slate-500">
+                      <p className="mt-0.5 text-xs text-slate-500">
                         {row.jenis === "murabahah"
                           ? `margin ${row.marginPersen ?? marginBawaan}%`
                           : (totalAkad.get(row._id) ?? null) === null
@@ -499,8 +499,8 @@ export function SyariahPanel() {
                             <span
                               className={
                                 row.statusPenyerahan === "terkirim"
-                                  ? "inline-flex rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-900"
-                                  : "inline-flex rounded-md border border-slate-300 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-600"
+                                  ? "inline-flex rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 text-xs font-semibold text-sky-900"
+                                  : "inline-flex rounded-md border border-slate-300 bg-slate-50 px-2 py-0.5 text-xs font-semibold text-slate-600"
                               }
                             >
                               {row.statusPenyerahan === "terkirim"
@@ -526,7 +526,7 @@ export function SyariahPanel() {
               </tbody>
             </table>
           </div>
-          <p className="flex items-start gap-1.5 border-t border-slate-200 bg-slate-50/60 px-3 py-2 text-[11px] leading-5 text-slate-500">
+          <p className="flex items-start gap-1.5 border-t border-slate-200 bg-slate-50/60 px-3 py-2 text-xs leading-5 text-slate-500">
             <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             <span>
               Setujui mencatat angka akad. Pencatatan akad dan pencairan tetap
@@ -535,7 +535,7 @@ export function SyariahPanel() {
             </span>
           </p>
           {data.terpotong && (
-            <p className="border-t border-amber-200 bg-amber-50/70 px-3 py-2 text-[11px] leading-5 text-amber-900">
+            <p className="border-t border-amber-200 bg-amber-50/70 px-3 py-2 text-xs leading-5 text-amber-900">
               Daftar dibatasi {data.batas} baris: antrean terlama dan arsip
               terbaru diutamakan. Sebagian pengajuan lama tidak ditampilkan.
             </p>
@@ -622,7 +622,7 @@ export function SyariahPanel() {
                         className="mt-1"
                       />
                       {dipilih.katalogId !== null && (
-                        <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+                        <p className="mt-1 text-xs leading-5 text-muted-foreground">
                           Harga barang katalog; pokok mengikuti harga ini.
                         </p>
                       )}
@@ -671,7 +671,7 @@ export function SyariahPanel() {
                           onChange={(event) => setMargin(event.target.value)}
                           className="mt-1"
                         />
-                        <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+                        <p className="mt-1 text-xs leading-5 text-muted-foreground">
                           {`${MARGIN_MURABAHAH_MIN_PERSEN}-${MARGIN_MURABAHAH_MAX_PERSEN}% dari harga pokok untuk seluruh tenor, bukan per bulan.`}
                         </p>
                       </div>
@@ -812,7 +812,7 @@ export function SyariahPanel() {
                           <Check className="size-4" aria-hidden />
                           {busySerah ? "Menyimpan…" : "Tandai barang terkirim"}
                         </Button>
-                        <p className="mt-1.5 text-[11px] leading-5 text-muted-foreground">
+                        <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
                           Catat setelah mitra benar-benar mengirim. Tanda ini
                           muncul di dashboard peminjam dan tidak bisa ditimpa.
                         </p>
@@ -826,7 +826,7 @@ export function SyariahPanel() {
                           <p className="text-xs font-semibold text-slate-900">
                             Akad tercatat · {dipilih.akadNomor}
                           </p>
-                          <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+                          <p className="mt-1 text-xs leading-5 text-muted-foreground">
                             Angka akad mengunci pokok, margin, dan tenor
                             pengajuan ini. Pelunasan mengikuti gerbang
                             pembayaran yang sama dengan transaksi dana lain.
@@ -835,7 +835,7 @@ export function SyariahPanel() {
                       ) : dipilih.jenis === "murabahah" &&
                         dipilih.katalogId !== null &&
                         dipilih.statusPenyerahan !== "terkirim" ? (
-                        <p className="text-[11px] leading-5 text-slate-600">
+                        <p className="text-xs leading-5 text-slate-600">
                           Akad Murabahah menunggu barang katalog ditandai
                           terkirim. Jual beli baru sah setelah barangnya
                           berpindah; catat resi atau token lebih dulu.
@@ -845,7 +845,7 @@ export function SyariahPanel() {
                           <Label htmlFor="admin-syariah-pendana">
                             Pencatatan akad
                           </Label>
-                          <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+                          <p className="mt-1 text-xs leading-5 text-muted-foreground">
                             Pilih penyedia dana yang menempatkan dananya. Angka
                             akad diambil dari pengajuan yang disetujui, bukan
                             dari isian baru.
@@ -878,7 +878,7 @@ export function SyariahPanel() {
                             <Check className="size-4" aria-hidden />
                             {busyAkad ? "Mencatat…" : "Catat akad"}
                           </Button>
-                          <p className="mt-1.5 text-[11px] leading-5 text-muted-foreground">
+                          <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
                             Pencatatan akad memindahkan dana, jadi masih ditutup
                             sampai penyedia pembayaran terintegrasi.
                           </p>

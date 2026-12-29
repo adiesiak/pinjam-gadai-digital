@@ -127,7 +127,7 @@ function GadaiProjectionCard({
         <p className="text-xs font-semibold">Ilustrasi sewa menurun (bukan tagihan)</p>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {proyeksi.map((row) => (
-            <span key={row.periode} className="rounded-full bg-white px-2.5 py-1 text-[11px] tabular-nums">
+            <span key={row.periode} className="rounded-full bg-white px-2.5 py-1 text-xs tabular-nums">
               P{row.periode}: {formatRupiah(row.sewaModal)}
             </span>
           ))}

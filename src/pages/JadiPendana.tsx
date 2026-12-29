@@ -324,7 +324,7 @@ function KalkulatorPendanaan({
 
           <p
             id="catatan-nominal"
-            className="mt-3 text-[11px] leading-5 text-slate-600"
+            className="mt-3 text-xs leading-5 text-slate-600"
           >
             {terlaluBesar
               ? "Nominal terlalu besar untuk dihitung di sini. Hubungi layanan pelanggan untuk pembicaraan nominal besar."
@@ -337,7 +337,7 @@ function KalkulatorPendanaan({
             <h3 className="text-sm font-semibold text-navy">
               Pembagian satu siklus
             </h3>
-            <p className="text-[11px] font-medium text-slate-600">
+            <p className="text-xs font-medium text-slate-600">
               {TENOR_PENDANA_HARI} hari · Imbal Hasil {PERSEN_IMBAL_PENDANA}%
             </p>
           </div>
@@ -367,7 +367,7 @@ function KalkulatorPendanaan({
               tebal
             />
           </dl>
-          <p className="mt-3 text-[11px] leading-5 text-slate-600">
+          <p className="mt-3 text-xs leading-5 text-slate-600">
             Keuntungan bersih adalah uang yang diterima dikurangi pokok. Marjin
             pinjaman dibagi 47 : 13, jadi pokok Anda kembali utuh dan bagian
             platform diambil dari marjin, bukan dari pokok.
@@ -464,10 +464,10 @@ function Footer() {
             <Link to="/syarat-ketentuan">Syarat &amp; Ketentuan</Link>
           </nav>
         </div>
-        <p className="mt-4 border-t border-border pt-3 text-[11px] leading-5 text-slate-500">
+        <p className="mt-4 border-t border-border pt-3 text-xs leading-5 text-slate-500">
           {PENAFIAN_PINDAI}
         </p>
-        <p className="mt-1 text-[11px] text-slate-500">{HAK_CIPTA_PINDAI}</p>
+        <p className="mt-1 text-xs text-slate-500">{HAK_CIPTA_PINDAI}</p>
       </div>
     </footer>
   );
@@ -549,7 +549,7 @@ export function JadiPendanaView({
                   <a href="#kalkulator">Hitung imbal hasil</a>
                 </Button>
               </div>
-              <p className="mt-3 text-[11px] leading-5 text-slate-600">
+              <p className="mt-3 text-xs leading-5 text-slate-600">
                 {t(konten.heroCatatan)}
               </p>
             </div>
@@ -559,10 +559,10 @@ export function JadiPendanaView({
               className="rounded-2xl border border-[#c9a86a]/55 bg-white/90 p-5 shadow-[0_20px_45px_-26px_rgba(28,26,21,0.45)] ring-1 ring-[#c9a86a]/35 ring-offset-2 ring-offset-white/60 backdrop-blur-xl sm:p-6"
             >
               <div className="flex items-baseline justify-between gap-3">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-800">
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800">
                   Contoh satu siklus
                 </p>
-                <p className="text-[11px] text-slate-600">
+                <p className="text-xs text-slate-600">
                   {TENOR_PENDANA_HARI} hari
                 </p>
               </div>
@@ -597,7 +597,7 @@ export function JadiPendanaView({
                   tebal
                 />
               </dl>
-              <p className="mt-3 text-[11px] leading-5 text-slate-600">
+              <p className="mt-3 text-xs leading-5 text-slate-600">
                 Angka contoh, bukan janji. Hasil siklus dicairkan pada jatuh
                 tempo {TENOR_PENDANA_HARI} hari. Bila pinjaman belum lunas,
                 kekurangan ditutup akun cadangan platform, bukan LPS atau pihak
@@ -669,7 +669,7 @@ export function JadiPendanaView({
               <p className="mt-3 text-sm leading-6 text-slate-600">
                 {t(konten.perhitunganDeskripsi)}
               </p>
-              <p className="mt-4 text-[11px] leading-5 text-slate-600">
+              <p className="mt-4 text-xs leading-5 text-slate-600">
                 Contoh memakai {rupiah(NOMINAL_CONTOH_PROPOSAL)}. Angka yang
                 sama dipakai proposal PDF yang bisa Anda unduh.
               </p>
@@ -701,7 +701,7 @@ export function JadiPendanaView({
                   key={langkah.rumus}
                   className="rounded-xl border border-border bg-white px-4 py-3"
                 >
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-800">
+                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-emerald-800">
                     Langkah {i + 1}
                   </p>
                   <p className="mt-1 text-sm font-semibold tabular-nums text-navy">
@@ -1293,14 +1293,14 @@ export function JadiPendanaView({
                 />
               </div>
 
-              <p className="mt-3 text-[11px] leading-5 text-slate-600">
+              <p className="mt-3 text-xs leading-5 text-slate-600">
                 {berkasMasihBerlaku(proposalTersimpan)
                   ? t(konten.proposalCatatanBerkas)
                   : t(konten.proposalCatatan)}
               </p>
               {proposalTersimpan !== null &&
                 !berkasMasihBerlaku(proposalTersimpan) && (
-                  <p className="mt-2 rounded-lg border border-amber-300/70 bg-amber-50/70 px-3 py-2 text-[11px] leading-5 text-amber-900">
+                  <p className="mt-2 rounded-lg border border-amber-300/70 bg-amber-50/70 px-3 py-2 text-xs leading-5 text-amber-900">
                     Berkas yang dipasang admin lebih lama dari pembaruan
                     proposal, jadi tombol unduh menyusun dokumen terbaru dari
                     kebijakan yang berlaku.
@@ -1309,7 +1309,7 @@ export function JadiPendanaView({
             </div>
 
             <div className="rounded-xl border border-border bg-slate-50 px-4 py-4">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-600">
                 Isi dokumen
               </p>
               <ol className="mt-2 space-y-2 text-sm leading-6 text-slate-700">

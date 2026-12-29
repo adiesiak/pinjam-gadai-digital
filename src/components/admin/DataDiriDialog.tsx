@@ -180,10 +180,10 @@ function PutusanVerifikasiIdentitas({
 
   return (
     <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">
         Verifikasi identitas
       </p>
-      <p className="text-[11px] leading-4 text-muted-foreground">
+      <p className="text-xs leading-4 text-muted-foreground">
         Putusan ini berdiri sendiri: mengunggah dokumen atau menyetujui pinjaman TIDAK membuat
         identitas terverifikasi. Putusan lama dihapus otomatis bila nama, NIK, atau foto KTP berubah.
       </p>
@@ -216,7 +216,7 @@ function PutusanVerifikasiIdentitas({
         />
       </div>
       {error !== null && (
-        <p role="alert" className="text-[11px] leading-4 text-destructive">
+        <p role="alert" className="text-xs leading-4 text-destructive">
           {error}
         </p>
       )}

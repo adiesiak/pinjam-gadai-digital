@@ -105,7 +105,7 @@ function TombolSalin({ teks, label }: { teks: string; label: string }) {
       type="button"
       size="sm"
       variant="outline"
-      className="h-8 shrink-0 gap-1 rounded-full px-2.5 text-[11px]"
+      className="h-8 shrink-0 gap-1 rounded-full px-2.5 text-xs"
       onClick={() => {
         void navigator.clipboard
           .writeText(teks)
@@ -341,7 +341,7 @@ export function AplikasiAndroidPanel() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="outline" className="text-[11px] tabular-nums">
+          <Badge variant="outline" className="text-xs tabular-nums">
             versi {aktif.versi}
           </Badge>
           <Button
@@ -403,7 +403,7 @@ export function AplikasiAndroidPanel() {
                   setDraft({ ...nilai, namaAplikasi: e.target.value })
                 }
               />
-              <p className="mt-1 text-[11px] leading-4 text-muted-foreground">
+              <p className="mt-1 text-xs leading-4 text-muted-foreground">
                 Dipakai sebagai judul di dalam aplikasi. Label ikon di layar utama tetap dari APK.
               </p>
             </div>
@@ -449,7 +449,7 @@ export function AplikasiAndroidPanel() {
                 </div>
               </div>
             </div>
-            <p className="text-[11px] leading-4 text-muted-foreground">
+            <p className="text-xs leading-4 text-muted-foreground">
               Nilai warna harus berbentuk <code className="font-mono">#RRGGBB</code>; nilai yang
               tidak sah otomatis memakai warna bawaan.
             </p>
@@ -479,7 +479,7 @@ export function AplikasiAndroidPanel() {
                 >
                   {nilai.namaAplikasi}
                 </p>
-                <p className="text-[10px] tracking-[0.14em]" style={{ color: nilai.warnaTeksSplash }}>
+                <p className="text-xs tracking-[0.14em]" style={{ color: nilai.warnaTeksSplash }}>
                   PRATINJAU SPLASH
                 </p>
               </div>
@@ -508,17 +508,17 @@ export function AplikasiAndroidPanel() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-xs font-semibold text-navy">{BAWAAN_ASET[kunci].label}</p>
-                      <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">
+                      <p className="mt-0.5 text-xs leading-4 text-muted-foreground">
                         {BAWAAN_ASET[kunci].berlaku}
                       </p>
-                      <p className="mt-0.5 text-[11px] leading-4 text-slate-400">
+                      <p className="mt-0.5 text-xs leading-4 text-slate-400">
                         Saran: {UKURAN_SARAN[kunci]}
                       </p>
                     </div>
                     <Badge
                       variant="outline"
                       className={cn(
-                        "shrink-0 text-[11px]",
+                        "shrink-0 text-xs",
                         kosong || aktif.aset[kunci].jenis === "bawaan"
                           ? "border-slate-300 text-slate-500"
                           : "border-emerald-300 text-emerald-700",
@@ -548,7 +548,7 @@ export function AplikasiAndroidPanel() {
                     </div>
                     <div className="min-w-0 flex-1 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <label className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition-colors hover:border-primary hover:text-primary">
+                        <label className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 transition-colors hover:border-primary hover:text-primary">
                           {unggah === kunci ? (
                             <Loader2 className="size-3.5 animate-spin" />
                           ) : (
@@ -571,7 +571,7 @@ export function AplikasiAndroidPanel() {
                           type="button"
                           size="sm"
                           variant="ghost"
-                          className="h-7 gap-1 rounded-full px-2 text-[11px] text-destructive hover:bg-destructive/10"
+                          className="h-7 gap-1 rounded-full px-2 text-xs text-destructive hover:bg-destructive/10"
                           disabled={unggah !== null}
                           onClick={() => {
                             setSlot((sebelumnya) => ({ ...sebelumnya, [kunci]: null }));
@@ -587,7 +587,7 @@ export function AplikasiAndroidPanel() {
                           <Trash2 className="size-3.5" /> Pakai bawaan
                         </Button>
                       </div>
-                      <p className="truncate text-[11px] text-muted-foreground">
+                      <p className="truncate text-xs text-muted-foreground">
                         {perubahan
                           ? `Akan disimpan: ${perubahan.nama}`
                           : aktif.aset[kunci].namaBerkas
@@ -595,7 +595,7 @@ export function AplikasiAndroidPanel() {
                             : "Belum ada berkas unggahan — memakai bawaan."}
                       </p>
                       {perubahan && (
-                        <p className="text-[11px] font-medium text-amber-700">
+                        <p className="text-xs font-medium text-amber-700">
                           Tekan “Simpan pengaturan” untuk menerapkan.
                         </p>
                       )}
@@ -635,7 +635,7 @@ export function AplikasiAndroidPanel() {
           <ol className="mt-2 space-y-2">
             {LANGKAH_KONSUMSI.map((langkah, i) => (
               <li key={langkah} className="flex gap-2 text-xs leading-5 text-slate-600">
-                <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-navy text-[10px] font-semibold text-white">
+                <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-navy text-xs font-semibold text-white">
                   {i + 1}
                 </span>
                 <span>{langkah}</span>
@@ -658,7 +658,7 @@ export function AplikasiAndroidPanel() {
               <code className="font-mono">androidApp.asetAktif</code> untuk data yang sama.
             </span>
           </p>
-          <pre className="mt-3 max-h-80 overflow-auto rounded-xl bg-navy p-3 text-[11px] leading-5 text-[#fbf8f1]">
+          <pre className="mt-3 max-h-80 overflow-auto rounded-xl bg-navy p-3 text-xs leading-5 text-[#fbf8f1]">
             <code>{json}</code>
           </pre>
         </section>

@@ -98,7 +98,7 @@ export function KycManualOtp({
     return (
       <span
         className={
-          "flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-1 text-[11px] font-medium text-emerald-800 " +
+          "flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-800 " +
           (className ?? "")
         }
       >
@@ -113,7 +113,7 @@ export function KycManualOtp({
         type="button"
         size="sm"
         variant="outline"
-        className={"h-7 gap-1.5 px-2 text-[11px] " + (className ?? "")}
+        className={"h-7 gap-1.5 px-2 text-xs " + (className ?? "")}
         onClick={buka}
       >
         <MessageCircle className="size-3.5" aria-hidden /> Kirim OTP WhatsApp
@@ -134,7 +134,7 @@ export function KycManualOtp({
 
           <div className="space-y-3">
             <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
                 Nomor tujuan
               </p>
               <p className="mt-0.5 text-sm font-semibold tabular-nums text-navy">
@@ -159,7 +159,7 @@ export function KycManualOtp({
             </Button>
 
             <div>
-              <Label htmlFor="kyc-otp-manual" className="text-[11px] font-semibold text-slate-700">
+              <Label htmlFor="kyc-otp-manual" className="text-xs font-semibold text-slate-700">
                 Kode dari nasabah
               </Label>
               <Input
@@ -175,14 +175,14 @@ export function KycManualOtp({
             </div>
 
             {pesan !== null && (
-              <p className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-[11px] leading-5 text-sky-900">
+              <p className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs leading-5 text-sky-900">
                 {pesan}
               </p>
             )}
             {galat !== null && (
               <p
                 role="alert"
-                className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[11px] leading-5 text-red-800"
+                className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs leading-5 text-red-800"
               >
                 {galat}
               </p>

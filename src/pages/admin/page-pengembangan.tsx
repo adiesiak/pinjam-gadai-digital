@@ -389,7 +389,7 @@ function Bagian({
   return (
     <section className="space-y-4">
       <div className="space-y-1">
-        <p className="font-mono text-[11px] tracking-[0.18em] text-primary">
+        <p className="font-mono text-xs tracking-[0.18em] text-primary">
           {nomor}
         </p>
         <h2 className="text-lg font-semibold tracking-tight text-slate-900">{judul}</h2>
@@ -434,7 +434,7 @@ function BarisRute({
           {rute}
         </code>
         <span
-          className={`rounded-full border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] ${label.kelas}`}
+          className={`rounded-full border px-1.5 py-0.5 text-xs font-semibold uppercase tracking-[0.08em] ${label.kelas}`}
         >
           {label.teks}
         </span>
@@ -449,7 +449,7 @@ export function PagePengembangan() {
     <div className="mx-auto max-w-5xl space-y-6 pb-24 sm:space-y-10">
       <header className="space-y-5 border-b border-slate-200 pb-6">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full border border-success-border bg-success-soft px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-success-foreground">
+          <span className="rounded-full border border-success-border bg-success-soft px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.12em] text-success-foreground">
             Khusus admin
           </span>
           <span className="text-xs text-slate-500">
@@ -472,7 +472,7 @@ export function PagePengembangan() {
         <dl className="grid grid-cols-2 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white sm:grid-cols-4 sm:divide-x sm:divide-y-0">
           {RINGKASAN.map((item) => (
             <div key={item.label} className="px-4 py-3">
-              <dt className="text-[11px] uppercase tracking-wide text-slate-500">
+              <dt className="text-xs uppercase tracking-wide text-slate-500">
                 {item.label}
               </dt>
               <dd className="mt-0.5 font-mono text-xl font-semibold text-slate-900">
@@ -516,7 +516,7 @@ export function PagePengembangan() {
           {TAB_PEMINJAM.map((tab, i) => (
             <div key={tab.judul} className="bg-white p-4">
               <p className="flex items-baseline gap-2">
-                <span className="font-mono text-[11px] text-primary">
+                <span className="font-mono text-xs text-primary">
                   {String(i + 1).padStart(2, "0")}
                 </span>
                 <span className="text-sm font-semibold text-slate-900">{tab.judul}</span>
@@ -540,7 +540,7 @@ export function PagePengembangan() {
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="text-sm font-semibold text-slate-900">{kelompok.judul}</h3>
-                <span className="font-mono text-[11px] text-slate-500">
+                <span className="font-mono text-xs text-slate-500">
                   {kelompok.modul.length} modul
                 </span>
               </div>
@@ -572,7 +572,7 @@ export function PagePengembangan() {
             >
               <h3 className="text-sm font-semibold text-slate-900">{aturan.judul}</h3>
               <p className="mt-1 text-sm leading-6 text-slate-600">{aturan.isi}</p>
-              <p className="mt-2 font-mono text-[11px] text-slate-500">{aturan.rujukan}</p>
+              <p className="mt-2 font-mono text-xs text-slate-500">{aturan.rujukan}</p>
             </article>
           ))}
         </div>
@@ -587,7 +587,7 @@ export function PagePengembangan() {
           <ol className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
             {ALUR_PEMINJAM.map((langkah, i) => (
               <li key={langkah} className="flex gap-3">
-                <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border border-primary/30 font-mono text-[11px] text-primary">
+                <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border border-primary/30 font-mono text-xs text-primary">
                   {i + 1}
                 </span>
                 <p className="text-sm leading-6 text-slate-600">{langkah}</p>
@@ -604,7 +604,7 @@ export function PagePengembangan() {
           <ol className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
             {ALUR_ADMIN.map((langkah, i) => (
               <li key={langkah} className="flex gap-3">
-                <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border border-primary/30 font-mono text-[11px] text-primary">
+                <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border border-primary/30 font-mono text-xs text-primary">
                   {i + 1}
                 </span>
                 <p className="text-sm leading-6 text-slate-600">{langkah}</p>

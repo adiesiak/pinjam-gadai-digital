@@ -374,7 +374,7 @@ export function LoginSecurityPanel({ onOpenSetup }: { onOpenSetup: () => void })
               Waktu tampil dalam WIB agar cocok dengan jam operasional dan jejak audit.
             </p>
           </div>
-          <Badge variant="outline" className="text-[10px]">
+          <Badge variant="outline" className="text-xs">
             100 entri terakhir
           </Badge>
         </div>
@@ -404,7 +404,7 @@ export function LoginSecurityPanel({ onOpenSetup }: { onOpenSetup: () => void })
         </div>
 
         {logs !== undefined && (
-          <p aria-live="polite" className="mt-2 text-[11px] tabular-nums text-muted-foreground">
+          <p aria-live="polite" className="mt-2 text-xs tabular-nums text-muted-foreground">
             Menampilkan {logTampil.length} dari {logs.length} entri
             {saringLog === "semua" ? "" : " pada saringan ini"}.
           </p>
@@ -440,7 +440,7 @@ export function LoginSecurityPanel({ onOpenSetup }: { onOpenSetup: () => void })
                   className="rounded-xl border border-slate-200 bg-white p-3"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <p className="text-[11px] tabular-nums text-muted-foreground">
+                    <p className="text-xs tabular-nums text-muted-foreground">
                       {formatWaktuWIB(l.waktu)} WIB
                     </p>
                     <LencanaStatusLogin status={l.status} />
@@ -536,7 +536,7 @@ function LencanaStatusLogin({ status }: { status: string }) {
           : "bg-red-50 text-red-600";
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${kelas}`}
+      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold ${kelas}`}
     >
       {status}
     </span>
