@@ -1,9 +1,9 @@
 {
-  "versionCode": 403,
-  "versionName": "9.37.0",
+  "versionCode": 404,
+  "versionName": "9.38.0",
   "minVersionCode": 337,
   "apkUrl": "/pindai.apk",
   "ukuranByte": 22700412,
-  "sha256": "75EB87E2F9D28F2C68C3B01B75F00DDCEB2EC3FE5EDC33EE2AC421B8DA9733B5",
-  "catatan": "Kode pemulihan TOTP admin & ganti authenticator, kelola perangkat admin tepercaya + keluar semua perangkat, pengerasan TOTP (anti-replay/lockout/rotasi), perbaikan kebocoran kuitansi publik & daftar hitam publik, guard TOTP untuk operasi admin, batas global pengaduan, unggah berkas lebih aman."
+  "sha256": "F36D6DAFD0E79CE2621DEB3B0C2F08BD5BED4EB830D5A878F12EE3CE320CC87A",
+  "catatan": "Desain: audit visual nyata + teks minimum 12px & target sentuh 44px untuk semua permukaan, peta perjalanan pinjaman & penanda kepercayaan di beranda, langkah verifikasi pembayaran manual, keputusan mode gelap lintas platform, perbaikan tanggal terpotong."
 }
