@@ -1,9 +1,9 @@
 {
-  "versionCode": 402,
-  "versionName": "9.36.0",
+  "versionCode": 403,
+  "versionName": "9.37.0",
   "minVersionCode": 337,
   "apkUrl": "/pindai.apk",
-  "ukuranByte": 22700408,
-  "sha256": "D9DA267EFFC3842D6C0506C8DC0DD02001AD3A8177F6916D8F3A21116F9C1A66",
-  "catatan": "Notifikasi Android kini dikelompokkan per kanal dengan ringkasan (InboxStyle) dan tombol Tandai"
+  "ukuranByte": 22700412,
+  "sha256": "75EB87E2F9D28F2C68C3B01B75F00DDCEB2EC3FE5EDC33EE2AC421B8DA9733B5",
+  "catatan": "Kode pemulihan TOTP admin & ganti authenticator, kelola perangkat admin tepercaya + keluar semua perangkat, pengerasan TOTP (anti-replay/lockout/rotasi), perbaikan kebocoran kuitansi publik & daftar hitam publik, guard TOTP untuk operasi admin, batas global pengaduan, unggah berkas lebih aman."
 }
