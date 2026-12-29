@@ -108,6 +108,25 @@ export async function simpanDataDiriProfil(
   // Foto BARU diperiksa server dulu (bentuk + ukuran) sebelum apa pun ditulis.
   if (fotoKtpId !== undefined && fotoKtpId !== fotoLama) {
     await periksaBerkasIdentitasStorage(ctx, "Foto KTP", fotoKtpId);
+    if (args.sumber === "nasabah") {
+      // Jalur mandiri: berkas baru WAJIB sudah diperiksa action atas nama
+      // akun ini. Tanpa ini nasabah bisa menautkan storage id milik orang
+      // lain (dan memicu penghapusan berkas lama yang bukan miliknya).
+      const penanda = await ctx.db
+        .query("berkasTerverifikasi")
+        .withIndex("by_storageId", (q) => q.eq("storageId", fotoKtpId))
+        .first();
+      if (penanda === null) {
+        throw new Error(
+          "Foto KTP belum diperiksa server. Unggah ulang lewat formulir Data Diri.",
+        );
+      }
+      if (penanda.olehUserId !== args.userId) {
+        throw new Error(
+          "Foto KTP bukan milik akun ini. Unggah ulang lewat formulir Data Diri.",
+        );
+      }
+    }
   }
   if (fotoLama !== undefined && fotoLama !== fotoKtpId) {
     if ((await ctx.db.system.get("_storage", fotoLama)) !== null) {

@@ -2952,9 +2952,25 @@ export const catatBerkasTerverifikasi = internalMutation({
       await ctx.db.insert("berkasTerverifikasi", { storageId, ...isi, waktu });
       return { ok: true as const };
     }
+    // Jangan pernah menimpa kepemilikan: berkas yang sudah terikat ke akun
+    // lain tidak boleh diklaim ulang hanya karena seseorang mengetahui
+    // storage id-nya (mis. dari tautan yang pernah dibagikan).
+    if (
+      lama.olehUserId !== undefined &&
+      olehUserId !== undefined &&
+      lama.olehUserId !== olehUserId
+    ) {
+      throw new Error("Berkas ini sudah terikat ke akun lain.");
+    }
+    // Baris lama yang belum punya pemilik boleh diikat; bila pemanggil tidak
+    // menyebut pemilik, pemilik yang sudah tercatat dipertahankan.
+    const isiDenganPemilik = {
+      ...isi,
+      ...(lama.olehUserId === undefined ? {} : { olehUserId: lama.olehUserId }),
+    };
     // Pemeriksaan ulang atas berkas yang sama hanya memperbarui hasil terakhir
     // (storage id tidak bisa berubah isinya, jadi tidak ada riwayat yang hilang).
-    await ctx.db.patch(lama._id, { ...isi, waktu });
+    await ctx.db.patch(lama._id, { ...isiDenganPemilik, waktu });
     return { ok: true as const };
   },
 });

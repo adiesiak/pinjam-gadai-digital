@@ -24,6 +24,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { ambilTokenPerangkat } from "@/lib/perangkatPercaya";
 import { getSessionId, samarkanIp } from "@/lib/session";
 
 import { formatDate } from "@/pages/dashboard/shared";
@@ -140,7 +141,7 @@ export function PerangkatSesiSaya() {
   const perangkat = useQuery(api.lokasi.perangkatSaya, {});
   const sesi = useQuery(api.security.mySessions, {});
   const cabut = useMutation(api.lokasi.cabutPerangkat);
-  const keluarkanLain = useMutation(api.security.revokeOtherSessions);
+  const keluarkanLain = useMutation(api.security.keluarkanSemuaPerangkat);
   const [sibuk, setSibuk] = useState<string | null>(null);
   const [konfirmasi, setKonfirmasi] = useState<string | null>(null);
   const sessionIdIni = getSessionId();
@@ -218,21 +219,27 @@ export function PerangkatSesiSaya() {
             variant="outline"
             size="sm"
             className="min-h-11 sm:min-h-0"
-            disabled={sibuk !== null || (sesi?.length ?? 0) <= 1}
+            disabled={sibuk !== null}
             onClick={() =>
               void jalankan(
                 "sesi",
-                () => keluarkanLain({ sessionId: sessionIdIni }),
-                "Sesi di perangkat lain sudah diakhiri.",
+                () =>
+                  keluarkanLain({
+                    sessionId: sessionIdIni,
+                    tokenPerangkat: ambilTokenPerangkat() ?? undefined,
+                  }),
+                "Semua sesi di perangkat lain diakhiri dan perangkat tepercaya lain dicabut.",
               )
             }
           >
-            Keluarkan perangkat lain
+            Keluarkan semua perangkat lain
           </Button>
         </div>
         <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
           PINDAI hanya mengizinkan satu sesi aktif: masuk di perangkat baru otomatis mengakhiri sesi
-          lama. Tombol di atas berguna bila Anda menemukan sisa sesi yang tidak dikenal.
+          lama. Tombol di atas mengakhiri sesi di perangkat lain (termasuk aplikasi) dan mencabut
+          perangkat tepercaya lain; perangkat yang sedang dipakai tetap masuk. Berguna bila Anda
+          menemukan sisa sesi yang tidak dikenal.
         </p>
         {sesi === undefined ? (
           <p role="status" className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">

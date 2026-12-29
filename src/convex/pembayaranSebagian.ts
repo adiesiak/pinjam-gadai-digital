@@ -23,12 +23,11 @@
  */
 import { v } from "convex/values";
 import { internalMutation, mutation } from "./_generated/server";
-import { Id } from "./_generated/dataModel";
 import { ambilHasilIdempoten, simpanHasilIdempoten } from "./idempotensi";
 import { appendJournal } from "./ledger";
 import { audit } from "./system";
 import { formatRupiah } from "../lib/money";
-import { requireAdminRole } from "./adminAuthz";
+import { requireAdminSession } from "./adminAuthz";
 
 type HasilSebagian = {
   ok: true;
@@ -202,7 +201,7 @@ export const catatPembayaranSebagian = mutation({
     // mengurangi kewajiban nasabah dan menulis jurnal. Membiarkannya tanpa
     // otorisasi berarti siapa pun yang menyebut nomor referensi bisa
     // menandai tagihan orang lain sebagai dibayar.
-    await requireAdminRole(ctx);
+    await requireAdminSession(ctx);
     return inti(ctx, args);
   },
 });

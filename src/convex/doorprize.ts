@@ -20,7 +20,7 @@ import { v } from "convex/values";
 
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
-import { requireAdminRole } from "./adminAuthz";
+import { requireAdminSession } from "./adminAuthz";
 import { audit } from "./system";
 import {
   BATAS_NILAI_HADIAH_DOORPRIZE,
@@ -345,7 +345,7 @@ export const ringkasanSaya = query({
 export const ringkasanAdmin = query({
   args: {},
   handler: async (ctx) => {
-    await requireAdminRole(ctx);
+    await requireAdminSession(ctx);
     const sekarang = Date.now();
     const kuartal = kuartalDariWaktu(sekarang);
     const kode = kodeKuartal(kuartal);
@@ -407,7 +407,7 @@ export const simpanHadiahKuartal = mutation({
     nilai: v.number(),
   },
   handler: async (ctx, args) => {
-    const { userId, user } = await requireAdminRole(ctx);
+    const { userId, user } = await requireAdminSession(ctx);
     const nama = args.nama.trim();
     if (nama.length < 3 || nama.length > 80) {
       throw new Error("Nama hadiah harus 3–80 karakter.");
@@ -481,7 +481,7 @@ export const catatPenyerahanHadiah = mutation({
     catatan: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const { userId, user } = await requireAdminRole(ctx);
+    const { userId, user } = await requireAdminSession(ctx);
     const undian = await ctx.db.get(args.undianId);
     if (undian === null) throw new Error("Undian tidak ditemukan.");
     if (undian.hadiahDiserahkanPada !== undefined) {
@@ -566,7 +566,7 @@ export const pemenangPublik = query({
 export const acakPemenang = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user } = await requireAdminRole(ctx);
+    const { user } = await requireAdminSession(ctx);
     const sekarang = Date.now();
     const kuartal = kuartalDariWaktu(sekarang);
     const kode = kodeKuartal(kuartal);

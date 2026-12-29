@@ -3,8 +3,9 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import { ROLES } from "./schema";
-import { requireAdminRole } from "./adminAuthz";
+import { requireAdminSession } from "./adminAuthz";
 import { audit } from "./system";
+import { tautanBerkas } from "./berkas";
 
 /**
  * ============================================================================
@@ -38,9 +39,7 @@ export const ATURAN_KERAHASIAAN = [
   "Yang merasa dicatat keliru berhak mengajukan banding; catatan yang terbukti salah ditandai.",
 ] as const;
 
-const PANJANG_MIN_NAMA = 3;
 const PANJANG_MAKS_NAMA = 80;
-const PANJANG_MIN_URAIAN = 30;
 const PANJANG_MAKS_URAIAN = 1000;
 const PANJANG_MAKS_ALAMAT = 200;
 const MAKS_BUKTI = 5;
@@ -75,7 +74,12 @@ async function requirePeranPendana(ctx: QueryCtx) {
  */
 async function requireAksesHitam(ctx: QueryCtx) {
   const { userId, user, admin } = await requirePeranPendana(ctx);
-  if (admin) return { userId, user, admin, akses: null };
+  if (admin) {
+    // Admin adalah pintu belakang ke data lengkap daftar hitam; wajib lolos
+    // TOTP seperti panel admin lainnya (bukan sekadar peran).
+    await requireAdminSession(ctx);
+    return { userId, user, admin, akses: null };
+  }
 
   const pengajuan = await ctx.db
     .query("aksesDaftarHitam")
@@ -258,7 +262,10 @@ async function tampil(ctx: QueryCtx, row: Doc<"daftarHitam">) {
   const pelapor = await ctx.db.get(row.pelaporId);
   const bukti: string[] = [];
   for (const id of row.buktiIds) {
-    const url = await ctx.storage.getUrl(id);
+    // Tautan bertanda tangan berumur pendek, BUKAN URL storage permanen:
+    // URL permanen yang pernah tersalin tetap hidup walau akses pendana
+    // sudah dicabut (data daftar hitam wajib rahasia).
+    const url = await tautanBerkas(id);
     if (url !== null) bukti.push(url);
   }
   return {
@@ -499,7 +506,7 @@ export const ajukanBanding = mutation({
 export const putuskanBanding = mutation({
   args: { id: v.id("daftarHitam"), diterima: v.boolean() },
   handler: async (ctx, args) => {
-    const { userId } = await requireAdminRole(ctx);
+    const { userId } = await requireAdminSession(ctx);
     const row = await ctx.db.get(args.id);
     if (row === null) throw new Error("Catatan tidak ditemukan.");
     await ctx.db.patch(args.id, {
@@ -618,7 +625,7 @@ export const aksesSaya = query({
 export const antreanVerifikasi = query({
   args: {},
   handler: async (ctx) => {
-    await requireAdminRole(ctx);
+    await requireAdminSession(ctx);
     const rows = await ctx.db.query("daftarHitam").order("asc").collect();
     const belum = rows.filter((r) => !r.terverifikasi);
     const hasil = [];
@@ -645,7 +652,7 @@ export const verifikasi = mutation({
     catatan: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const { userId } = await requireAdminRole(ctx);
+    const { userId } = await requireAdminSession(ctx);
     const row = await ctx.db.get(args.id);
     if (row === null) throw new Error("Catatan tidak ditemukan.");
     const catatan = (args.catatan ?? "").trim().slice(0, 300);
@@ -878,7 +885,7 @@ if (user.role !== ROLES.DANA && user.pendanaAktif !== true) {
 export const antreanAkses = query({
   args: {},
   handler: async (ctx) => {
-    await requireAdminRole(ctx);
+    await requireAdminSession(ctx);
     const rows = await ctx.db
       .query("aksesDaftarHitam")
       .withIndex("by_status", (q) => q.eq("status", "menunggu"))
@@ -912,7 +919,7 @@ export const putuskanAkses = mutation({
     catatan: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const { userId: adminId } = await requireAdminRole(ctx);
+    const { userId: adminId } = await requireAdminSession(ctx);
     const user = await ctx.db.get(args.userId);
     if (user === null) throw new Error("Akun pendana tidak ditemukan.");
     if (user.role === ROLES.ADMIN) throw new Error("Akun admin tidak perlu diputuskan.");
@@ -965,7 +972,7 @@ if (user.role !== ROLES.DANA && user.pendanaAktif !== true) {
 export const cabutAkses = mutation({
   args: { userId: v.id("users"), catatan: v.string() },
   handler: async (ctx, args) => {
-    const { userId: adminId } = await requireAdminRole(ctx);
+    const { userId: adminId } = await requireAdminSession(ctx);
     const catatan = args.catatan.trim();
     if (catatan.length < 10) throw new Error("Pencabutan wajib disertai alasan minimal 10 karakter.");
     const pengajuan = await ctx.db

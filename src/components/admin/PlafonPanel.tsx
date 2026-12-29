@@ -310,7 +310,6 @@ export function PlafonPanel() {
     userId: Id<"users">;
     nama: string;
   } | null>(null);
-  const [busyAnggotaId, setBusyAnggotaId] = useState<string | null>(null);;
   /** Nasabah yang data dirinya sedang diisi/disunting lewat dialog. */
   const [dataDiriTarget, setDataDiriTarget] = useState<{ userId: Id<"users">; nama: string } | null>(null);
   /** Nasabah yang profil lengkapnya (KYC, plafon, riwayat) sedang dibuka. */
@@ -430,15 +429,12 @@ export function PlafonPanel() {
 
   // ---- Keanggotaan & pelanggaran WA ----
   const ubahAnggota = async (r: BarisPlafon) => {
-    setBusyAnggotaId(r.userId);
     try {
       const aktif = !r.anggotaAktif;
       await setAnggota({ userId: r.userId as Id<"users">, anggota: aktif, grupWhatsappGabung: aktif });
       toast.success(aktif ? "Nasabah diaktifkan sebagai Anggota." : "Status anggota dicabut.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Gagal mengubah status anggota.");
-    } finally {
-      setBusyAnggotaId(null);
     }
   };
 

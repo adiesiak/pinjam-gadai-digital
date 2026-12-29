@@ -259,7 +259,7 @@ export const daftarPinjaman = query({
     };
 
     // Daftar yang dikirim = hasil filter status, dari himpunan yang sama.
-    let baris = semuaBaris.filter((b) => cocokStatus(b.status));
+    const baris = semuaBaris.filter((b) => cocokStatus(b.status));
 
     // Terbaru lebih dulu.
     baris.sort((a, b) => b.diajukanPada - a.diajukanPada);

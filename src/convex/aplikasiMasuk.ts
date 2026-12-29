@@ -23,10 +23,14 @@ import { v } from "convex/values";
 const ALFABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 function kodeAcak(panjang: number): string {
+  // Kode ini adalah kredensial sesi (ditukar menjadi refresh token), jadi
+  // WAJIB dari sumber acak kriptografis. Math.random() dapat diprediksi dari
+  // output yang teramati. Alfabet 32 karakter membagi 256 dengan rata sehingga
+  // modulo tidak bias.
+  const bytes = new Uint8Array(panjang);
+  crypto.getRandomValues(bytes);
   let hasil = "";
-  for (let i = 0; i < panjang; i += 1) {
-    hasil += ALFABET[Math.floor(Math.random() * ALFABET.length)];
-  }
+  for (const b of bytes) hasil += ALFABET[b % ALFABET.length];
   return hasil;
 }
 

@@ -617,9 +617,9 @@ describe("rekap pinjaman seluruh pendana", () => {
   it("akun pendana tidak bisa menyusun atau mengirim rekap seluruh pendana", async () => {
     const t = convexTest(schema, modules);
     const pendana = await pendanaDenganNomor(t, "pendana-rekap2@pindai.test", NOMOR_PENDANA);
-    await expect(
-      pendana.sesi.query(api.laporanPendana.dataRekapPendana, {}),
-    ).resolves.toBeNull();
+  await expect(
+    pendana.sesi.query(api.laporanPendana.dataRekapPendana, {}),
+  ).rejects.toThrow(/Super Admin/);
 
     const gateway = pasangGateway();
     try {

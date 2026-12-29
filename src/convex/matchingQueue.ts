@@ -15,7 +15,7 @@ import { v } from "convex/values";
 
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx } from "./_generated/server";
-import { requireAdminRole } from "./adminAuthz";
+import { requireAdminSession } from "./adminAuthz";
 
 export const TENOR_ANTREAN_CEPAT: readonly number[] = [7, 14, 21];
 
@@ -49,7 +49,7 @@ export async function catatDanaKembali(
 export const ringkasanAntrean = query({
   args: {},
   handler: async (ctx) => {
-    await requireAdminRole(ctx);
+    await requireAdminSession(ctx);
     const rows = await ctx.db.query("matchingQueue").collect();
     const tersedia = rows
       .filter((row) => row.status === "tersedia")
@@ -80,7 +80,7 @@ export const tandaiTersalurkan = mutation({
     loanTujuanId: v.optional(v.id("loans")),
   },
   handler: async (ctx, args) => {
-    const { user } = await requireAdminRole(ctx);
+    const { user } = await requireAdminSession(ctx);
     const row = await ctx.db.get(args.id);
     if (row === null) throw new Error("Entri antrean tidak ditemukan.");
     if (row.status !== "tersedia") {

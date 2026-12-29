@@ -233,6 +233,9 @@ export const dataRekapPendana = query({
   handler: async (ctx): Promise<DataRekapPendana | null> => {
     const userId = await getAuthUserId(ctx);
     if (userId === null) throw new Error("Harus masuk terlebih dahulu.");
+    // Rekap posisi keuangan SEMUA pendana adalah data admin: wajib lolos TOTP
+    // seperti panel admin lain, bukan cukup peran admin saja.
+    await requireAdminSession(ctx);
     return await rekapSeluruhPendana(ctx, userId);
   },
 });

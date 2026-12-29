@@ -1,6 +1,6 @@
 import { query } from "./_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { requireAdminRole } from "./adminAuthz";
+import { requireAdminSession } from "./adminAuthz";
 import { ROLES } from "./schema";
 
 /**
@@ -34,7 +34,7 @@ export const apakahAdmin = query({
 export const ringkasan = query({
   args: {},
   handler: async (ctx) => {
-    await requireAdminRole(ctx);
+    await requireAdminSession(ctx);
 
     const galat = await ctx.db.query("galatAplikasi").collect();
     const galatBaru = galat.filter((r) => (r.status ?? "baru") === "baru").length;

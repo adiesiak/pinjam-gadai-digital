@@ -180,14 +180,13 @@ export async function hitungPengaman(
     // Infinity tidak bisa dikirim lewat Convex; pakai angka besar yang jelas.
     rasio: Number.isFinite(rasio) ? rasio : 999,
     tingkat,
-    keterangan: keteranganPengaman(tingkat, kewajibanTersisa, kemampuan),
+    keterangan: keteranganPengaman(tingkat, kewajibanTersisa),
   };
 }
 
 function keteranganPengaman(
   tingkat: TingkatPengaman,
   kewajiban: number,
-  kemampuan: number,
 ): string {
   if (tingkat === "aman") {
     return kewajiban === 0

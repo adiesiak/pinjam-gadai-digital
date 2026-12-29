@@ -1,11 +1,16 @@
 import { useMutation, useQuery } from "convex/react";
-import { Loader2, ShieldCheck, Smartphone, Trash2 } from "lucide-react";
+import { Check, Copy, KeyRound, Loader2, ShieldCheck, Smartphone, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { KonfirmasiAksi } from "@/components/admin/KonfirmasiAksi";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  InputOTP,
+  InputOTPGroup,
+  InputOTPSlot,
+} from "@/components/ui/input-otp";
 import { SkeletonBarisDaftar } from "@/components/ui/loading";
 import {
   Table,
@@ -34,7 +39,14 @@ export function LoginSecurityPanel({ onOpenSetup }: { onOpenSetup: () => void })
   const perangkatQ = useQuery(api.security.daftarPerangkatPercaya, {});
   const cabutPerangkat = useMutation(api.security.cabutPerangkatPercaya);
   const lupakanPerangkat = useMutation(api.security.lupakanPerangkatPercaya);
+  const buatUlangKode = useMutation(api.security.buatKodePemulihan);
   const [busyPerangkat, setBusyPerangkat] = useState<string | null>(null);
+  const [panelPemulihan, setPanelPemulihan] = useState(false);
+  const [kodePemulihanOtp, setKodePemulihanOtp] = useState("");
+  const [kodePemulihanBaru, setKodePemulihanBaru] = useState<string[] | null>(null);
+  const [busyPemulihan, setBusyPemulihan] = useState(false);
+  const [galatPemulihan, setGalatPemulihan] = useState<string | null>(null);
+  const [tersalinKode, setTersalinKode] = useState(false);
   const [targetCabut, setTargetCabut] = useState<{
     id: Id<"trustedDevices">;
     perangkat: string;
@@ -71,6 +83,28 @@ export function LoginSecurityPanel({ onOpenSetup }: { onOpenSetup: () => void })
       toast.error(err instanceof Error ? err.message : "Gagal melupakan perangkat.");
     } finally {
       setBusyPerangkat(null);
+    }
+  };
+
+  const buatUlangKodePemulihan = async (nilai: string = kodePemulihanOtp) => {
+    if (busyPemulihan || nilai.length !== 6) return;
+    setBusyPemulihan(true);
+    setGalatPemulihan(null);
+    try {
+      const hasil = await buatUlangKode({ kode: nilai });
+      if (!hasil.ok) {
+        setGalatPemulihan(hasil.pesan);
+        setKodePemulihanOtp("");
+        return;
+      }
+      setKodePemulihanBaru(hasil.kodePemulihan);
+      setKodePemulihanOtp("");
+    } catch (err) {
+      setGalatPemulihan(
+        err instanceof Error ? err.message : "Gagal membuat ulang kode pemulihan.",
+      );
+    } finally {
+      setBusyPemulihan(false);
     }
   };
 
@@ -132,6 +166,106 @@ export function LoginSecurityPanel({ onOpenSetup }: { onOpenSetup: () => void })
             </Button>
           )}
         </div>
+        {totpStatus?.aktif && (
+          <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/60 p-3 sm:p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-navy">
+                  <KeyRound className="size-3.5 text-sky-600" /> Kode pemulihan
+                </p>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                  Tersisa{" "}
+                  <b className="tabular-nums text-navy">
+                    {totpStatus.jumlahKodePemulihan ?? 0}
+                  </b>{" "}
+                  dari 8. Kode dipakai sekali bila authenticator hilang.
+                </p>
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                className="min-h-11 sm:min-h-0"
+                aria-expanded={panelPemulihan}
+                onClick={() => {
+                  setPanelPemulihan((v) => !v);
+                  setGalatPemulihan(null);
+                  setKodePemulihanOtp("");
+                }}
+              >
+                {panelPemulihan ? "Tutup" : "Buat ulang kode"}
+              </Button>
+            </div>
+            {panelPemulihan && kodePemulihanBaru === null && (
+              <div className="mt-3 space-y-2">
+                <p className="text-xs text-muted-foreground">
+                  Masukkan kode 6 digit dari authenticator. Semua kode lama langsung tidak
+                  berlaku.
+                </p>
+                <InputOTP
+                  value={kodePemulihanOtp}
+                  onChange={(nilai) => {
+                    setKodePemulihanOtp(nilai);
+                    if (nilai.length === 6) void buatUlangKodePemulihan(nilai);
+                  }}
+                  maxLength={6}
+                >
+                  <InputOTPGroup>
+                    {Array.from({ length: 6 }).map((_, i) => (
+                      <InputOTPSlot key={i} index={i} />
+                    ))}
+                  </InputOTPGroup>
+                </InputOTP>
+                {galatPemulihan && (
+                  <p className="text-xs text-destructive">{galatPemulihan}</p>
+                )}
+                <Button
+                  size="sm"
+                  className="min-h-11"
+                  onClick={() => void buatUlangKodePemulihan()}
+                  disabled={busyPemulihan || kodePemulihanOtp.length !== 6}
+                >
+                  {busyPemulihan ? <Loader2 className="mr-1.5 size-4 animate-spin" /> : null}
+                  Buat 8 kode pemulihan baru
+                </Button>
+              </div>
+            )}
+            {kodePemulihanBaru !== null && (
+              <div className="mt-3 space-y-3">
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
+                  <p className="text-sm font-semibold text-amber-950">
+                    Simpan sekarang - ditampilkan sekali
+                  </p>
+                  <p className="mt-1">
+                    Kode lama sudah tidak berlaku. Setiap kode dapat dipakai satu kali.
+                  </p>
+                </div>
+                <ul className="grid grid-cols-2 gap-2 font-mono text-sm">
+                  {kodePemulihanBaru.map((item) => (
+                    <li
+                      key={item}
+                      className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-center tracking-wider"
+                    >
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="min-h-11"
+                  onClick={() => {
+                    void navigator.clipboard.writeText(kodePemulihanBaru.join("\n"));
+                    setTersalinKode(true);
+                    window.setTimeout(() => setTersalinKode(false), 1500);
+                  }}
+                >
+                  {tersalinKode ? <Check className="mr-1.5 size-4" /> : <Copy className="mr-1.5 size-4" />}
+                  Salin semua kode
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
       </section>
 
       {/* Perangkat dipercaya ("ingat perangkat ini") */}

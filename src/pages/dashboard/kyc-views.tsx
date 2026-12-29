@@ -1548,6 +1548,7 @@ export function KycSection({
   // state (SEBELUM cabang "sedang memuat") supaya urutan hook tetap sama di
   // setiap render — aturan hooks tidak boleh dilanggar.
   const kycTersimpan = useQuery(api.kyc.kycSaya, {});
+  /* eslint-disable react-hooks/set-state-in-effect -- formulir ATM diisi dari data KYC tersimpan; hanya berubah saat query berubah */
   useEffect(() => {
     const konv = kycTersimpan?.dokumenKonvensional;
     if (konv) {
@@ -1555,6 +1556,7 @@ export function KycSection({
       setNomorTandaTerimaAtm(konv.nomorTandaTerimaAtm ?? "");
     }
   }, [kycTersimpan]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   // --- Draft lokal (anti-data-loss) ---
   // Kunci penyimpanan per pengguna. Tanpa pengguna yang diketahui, draft tidak

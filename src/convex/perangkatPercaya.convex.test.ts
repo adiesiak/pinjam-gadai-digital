@@ -172,6 +172,14 @@ describe("perangkat dipercaya (ingat perangkat ini)", () => {
         kedaluwarsaPada: Date.now() + 86_400_000,
       }),
     );
+    // Anti-replay: kode TOTP yang sudah dipakai untuk verifikasi tidak boleh
+    // dipakai lagi. Simulasikan jendela berikutnya dengan memundurkan counter.
+    await t.run(async (ctx) => {
+      const m = await ctx.db.query("mfaSettings").first();
+      if (m !== null) {
+        await ctx.db.patch(m._id, { totpLastCounter: Math.floor(Date.now() / 30_000) - 1 });
+      }
+    });
     const kode = await totpNow(TEST_TOTP_SECRET);
     await sesi.mutation(api.security.disableTotp, { kode });
     const semuaDicabut = await t.run(async (ctx) => {

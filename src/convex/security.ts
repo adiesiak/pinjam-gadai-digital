@@ -11,7 +11,7 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { ROLES } from "./schema";
-import { generateTotpSecret, verifyTotpCode } from "../lib/totp";
+import { generateTotpSecret, verifyTotpCodeCounter } from "../lib/totp";
 import {
   addVerifiedAuthSession,
   getAdminGateStatus,
@@ -85,6 +85,57 @@ export function buatTokenPerangkat(): string {
   const bytes = new Uint8Array(32);
   crypto.getRandomValues(bytes);
   return keHexPerangkat(bytes);
+}
+
+// ---------------------------------------------------------------------
+// Kode pemulihan TOTP admin (sekali pakai, disimpan hanya hash-nya).
+// ---------------------------------------------------------------------
+
+/** Salt tetap — kode acak 50 bit, salt memisahkan domain hash. */
+const SALT_PEMULIHAN = "pindai:kode-pemulihan:v1:";
+/** Alfabet tanpa 0/O/1/I agar tidak salah baca saat ditulis di kertas. */
+const ALFABET_PEMULIHAN = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const PANJANG_KODE_PEMULIHAN = 10;
+const JUMLAH_KODE_PEMULIHAN = 8;
+
+/** Normalisasi kode pemulihan: huruf besar, tanpa tanda hubung/spasi. */
+function normalKodePemulihan(teks: string): string {
+  return teks.toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+async function hashKodePemulihan(kode: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    keBytesPerangkat(SALT_PEMULIHAN + kode) as unknown as ArrayBuffer,
+  );
+  return keHexPerangkat(new Uint8Array(digest));
+}
+
+/** Buat 8 kode pemulihan mentah berformat XXXXX-XXXXX (50 bit acak/kode). */
+function buatKodePemulihanMentah(): string[] {
+  const hasil: string[] = [];
+  for (let i = 0; i < JUMLAH_KODE_PEMULIHAN; i += 1) {
+    const bytes = new Uint8Array(PANJANG_KODE_PEMULIHAN);
+    crypto.getRandomValues(bytes);
+    let teks = "";
+    for (const b of bytes) teks += ALFABET_PEMULIHAN[b % ALFABET_PEMULIHAN.length];
+    hasil.push(teks.slice(0, 5) + "-" + teks.slice(5));
+  }
+  return hasil;
+}
+
+async function hashDaftarKodePemulihan(kodes: string[]): Promise<string[]> {
+  return Promise.all(
+    kodes.map((k) => hashKodePemulihan(normalKodePemulihan(k))),
+  );
+}
+
+/** Perbandingan waktu-konstan untuk dua string hex. */
+function samaWaktuKonstan(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let beda = 0;
+  for (let i = 0; i < a.length; i += 1) beda |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return beda === 0;
 }
 
 /** Nama perangkat ringkas dari user agent. */
@@ -406,29 +457,47 @@ export const bukaBatasKataSandiDenganTotp = internalMutation({
     if (mfa === null || secret === undefined) return { ok: false };
 
     const bersih = email.trim().toLowerCase().slice(0, 160);
-    const counter = Math.floor(Date.now() / 30_000);
-    const benar = await verifyTotpCode(secret, kode);
+    // Kunci & penghitung yang SAMA dengan gate TOTP: jalur pemulihan ini tidak
+    // boleh menjadi tempat menebak 6 digit tanpa batas setelah kata sandi
+    // terkunci.
+    const sekarang = Date.now();
+    if ((mfa.totpTerkunciSampai ?? 0) > sekarang) {
+      return { ok: false };
+    }
+    const cocokCounter = await verifyTotpCodeCounter(secret, kode);
     // Anti-replay sama seperti gate panel: satu kode hanya berlaku sekali.
     if (
-      benar &&
+      cocokCounter !== null &&
       mfa.totpLastCounter !== undefined &&
-      counter <= mfa.totpLastCounter
+      cocokCounter <= mfa.totpLastCounter
     ) {
       return { ok: false };
     }
-    if (!benar) {
+    if (cocokCounter === null) {
+      const gagal = (mfa.totpGagal ?? 0) + 1;
+      const terkunci = gagal >= TOTP_MAKS_GAGAL;
+      await ctx.db.patch(mfa._id, {
+        totpGagal: terkunci ? 0 : gagal,
+        ...(terkunci ? { totpTerkunciSampai: sekarang + TOTP_KUNCI_MS } : {}),
+      });
       await catatLogin(ctx, {
         userId: pemilik._id,
         status: "gagal",
         metode: "totp",
         ip: "tidak diketahui",
         userAgent: "tidak diketahui",
-        keterangan: "Kode TOTP pemulihan batas kata sandi salah",
+        keterangan: terkunci
+          ? `Kode TOTP pemulihan batas kata sandi salah ${TOTP_MAKS_GAGAL}x - dikunci 15 menit`
+          : "Kode TOTP pemulihan batas kata sandi salah",
       });
       return { ok: false };
     }
 
-    await ctx.db.patch(mfa._id, { totpLastCounter: counter });
+    await ctx.db.patch(mfa._id, {
+      totpLastCounter: cocokCounter,
+      totpGagal: 0,
+      totpTerkunciSampai: 0,
+    });
     // Buang hitungan percobaan: percobaan masuk berikutnya (dengan kata sandi
     // yang benar) tidak ikut terblokir.
     const percobaan = await ctx.db
@@ -471,6 +540,7 @@ export const myTotpStatus = query({
     return {
       aktif: mfa?.totpSecret !== undefined,
       setupBerlangsung: mfa?.totpPendingSecret !== undefined,
+      jumlahKodePemulihan: mfa?.recoveryCodeHashes?.length ?? 0,
     };
   },
 });
@@ -526,30 +596,49 @@ export const confirmTotpSetup = mutation({
     if (mfa.totpSecret !== undefined) {
       await requireAdminSession(ctx);
     }
-    const ok = await verifyTotpCode(mfa.totpPendingSecret, kode);
-    if (!ok) {
+    const cocokCounter = await verifyTotpCodeCounter(mfa.totpPendingSecret, kode);
+    if (cocokCounter === null) {
       throw new Error("Kode TOTP salah — coba lagi atau sinkronkan jam perangkat.");
     }
+    // Kode pemulihan dibuat ulang setiap aktivasi/rotasi: kode lama tidak
+    // boleh tetap berlaku setelah authenticator diganti.
+    const kodePemulihan = buatKodePemulihanMentah();
+    const rotasi = mfa.totpSecret !== undefined;
     await ctx.db.patch(mfa._id, {
       totpSecret: mfa.totpPendingSecret,
       totpPendingSecret: undefined,
-      totpLastCounter: Math.floor(Date.now() / 30_000),
-      // Keep existing verified sessions during an active-secret rotation, but
-      // never revive stale proofs when TOTP is being activated again.
-      totpVerifiedAuthSessionIds: addVerifiedAuthSession(
-        mfa.totpSecret !== undefined ? mfa.totpVerifiedAuthSessionIds : undefined,
-        authSessionId,
-      ),
+      totpLastCounter: cocokCounter,
+      // Rotasi menghentikan bukti sesi lain; hanya sesi yang sedang dipakai
+      // yang tetap terverifikasi.
+      totpVerifiedAuthSessionIds: addVerifiedAuthSession(undefined, authSessionId),
+      recoveryCodeHashes: await hashDaftarKodePemulihan(kodePemulihan),
+      totpGagal: 0,
+      totpTerkunciSampai: 0,
     });
+    if (rotasi) {
+      // Authenticator baru = token "ingat perangkat" lama tidak boleh lagi
+      // melewati gate (bisa saja ada di tangan penyerang).
+      const perangkat = await ctx.db
+        .query("trustedDevices")
+        .withIndex("by_user", (q) => q.eq("userId", user._id))
+        .collect();
+      for (const d of perangkat) {
+        if (d.dicabutPada === undefined) {
+          await ctx.db.patch(d._id, { dicabutPada: Date.now() });
+        }
+      }
+    }
     await ctx.db.insert("auditLog", {
       aktorUserId: user._id,
       aktorLabel: user.email ?? user.name ?? "admin",
       aksi: "mfa_aktif",
       target: "mfaSettings",
-      detail: "Super Admin mengaktifkan 2FA TOTP",
+      detail: rotasi
+        ? "Super Admin mengganti authenticator TOTP; seluruh perangkat tepercaya dicabut"
+        : "Super Admin mengaktifkan 2FA TOTP",
       waktu: Date.now(),
     });
-    return { ok: true };
+    return { ok: true, kodePemulihan };
   },
 });
 
@@ -580,8 +669,8 @@ export const verifyTotp = mutation({
         `Terlalu banyak kode TOTP salah. Verifikasi dikunci; coba lagi dalam ${sisa} menit.`,
       );
     }
-    const ok = await verifyTotpCode(secret, kode);
-    if (!ok) {
+    const counterCocok = await verifyTotpCodeCounter(secret, kode);
+    if (counterCocok === null) {
       const gagal = (mfa.totpGagal ?? 0) + 1;
       const terkunci = gagal >= TOTP_MAKS_GAGAL;
       await ctx.db.patch(mfa._id, {
@@ -611,12 +700,11 @@ export const verifyTotp = mutation({
       };
     }
     // Anti-replay: kode yang sama tidak boleh dipakai dua kali (±1 window).
-    const counter = Math.floor(Date.now() / 30_000);
-    if (mfa?.totpLastCounter !== undefined && counter <= mfa.totpLastCounter) {
+    if (mfa?.totpLastCounter !== undefined && counterCocok <= mfa.totpLastCounter) {
       throw new Error("Kode TOTP sudah terpakai — tunggu kode berikutnya.");
     }
     await ctx.db.patch(mfa._id, {
-      totpLastCounter: counter,
+      totpLastCounter: counterCocok,
       totpGagal: 0,
       totpTerkunciSampai: 0,
       totpVerifiedAuthSessionIds: addVerifiedAuthSession(
@@ -658,15 +746,56 @@ export const disableTotp = mutation({
     const { user } = await requireAdminSession(ctx);
     const mfa = await getMfa(ctx, user._id);
     if (mfa?.totpSecret === undefined) throw new Error("2FA belum aktif.");
-    const ok = await verifyTotpCode(mfa.totpSecret, kode);
-    if (!ok) throw new Error("Kode TOTP salah — 2FA tetap aktif.");
+    const sekarang = Date.now();
+    if ((mfa.totpTerkunciSampai ?? 0) > sekarang) {
+      const sisa = Math.ceil(((mfa.totpTerkunciSampai ?? 0) - sekarang) / 60_000);
+      throw new Error(
+        `Terlalu banyak kode TOTP salah. Verifikasi dikunci; coba lagi dalam ${sisa} menit.`,
+      );
+    }
+    const cocokCounter = await verifyTotpCodeCounter(mfa.totpSecret, kode);
+    const replayed =
+      cocokCounter !== null &&
+      mfa.totpLastCounter !== undefined &&
+      cocokCounter <= mfa.totpLastCounter;
+    if (cocokCounter === null || replayed) {
+      const gagal = (mfa.totpGagal ?? 0) + 1;
+      const terkunci = gagal >= TOTP_MAKS_GAGAL;
+      await ctx.db.patch(mfa._id, {
+        totpGagal: terkunci ? 0 : gagal,
+        ...(terkunci ? { totpTerkunciSampai: sekarang + TOTP_KUNCI_MS } : {}),
+      });
+      await catatLogin(ctx, {
+        userId: user._id,
+        status: "gagal",
+        metode: "totp",
+        ip: "aplikasi",
+        userAgent: "panel admin",
+        keterangan: terkunci
+          ? `Kode TOTP salah ${TOTP_MAKS_GAGAL}x saat menonaktifkan 2FA - dikunci 15 menit`
+          : replayed
+            ? "Kode TOTP sudah terpakai saat menonaktifkan 2FA"
+            : "Kode TOTP salah saat menonaktifkan 2FA",
+      });
+      return {
+        ok: false as const,
+        pesan: terkunci
+          ? "Terlalu banyak kode TOTP salah. Verifikasi dikunci 15 menit."
+          : replayed
+            ? "Kode TOTP sudah terpakai - tunggu kode berikutnya."
+            : "Kode TOTP salah - 2FA tetap aktif.",
+      };
+    }
     await ctx.db.patch(mfa._id, {
       totpSecret: undefined,
       totpPendingSecret: undefined,
       totpLastCounter: undefined,
       totpVerifiedAuthSessionIds: undefined,
+      recoveryCodeHashes: undefined,
+      totpGagal: undefined,
+      totpTerkunciSampai: undefined,
     });
-    // 2FA mati → seluruh perangkat dipercaya ikut dicabut.
+    // 2FA mati -> seluruh perangkat dipercaya ikut dicabut.
     const perangkat = await ctx.db
       .query("trustedDevices")
       .withIndex("by_user", (q) => q.eq("userId", user._id))
@@ -683,7 +812,160 @@ export const disableTotp = mutation({
       target: "mfaSettings",
       waktu: Date.now(),
     });
-    return { ok: true };
+    return { ok: true as const };
+  },
+});
+
+
+/**
+ * Buat ulang 8 kode pemulihan TOTP (butuh kode authenticator yang sah).
+ *
+ * Kode lama langsung tidak berlaku. Kode mentah dikembalikan SEKALI di sini;
+ * server hanya menyimpan hash-nya. Anti-replay memakai counter TOTP yang sama
+ * supaya kode yang sudah dipakai tidak bisa dipakai lagi.
+ */
+export const buatKodePemulihan = mutation({
+  args: { kode: v.string() },
+  handler: async (ctx, { kode }) => {
+    const { user } = await requireAdminSession(ctx);
+    const mfa = await getMfa(ctx, user._id);
+    if (mfa?.totpSecret === undefined) throw new Error("Aktifkan TOTP terlebih dahulu.");
+    const sekarang = Date.now();
+    if ((mfa.totpTerkunciSampai ?? 0) > sekarang) {
+      const sisa = Math.ceil(((mfa.totpTerkunciSampai ?? 0) - sekarang) / 60_000);
+      throw new Error(
+        `Terlalu banyak kode TOTP salah. Verifikasi dikunci; coba lagi dalam ${sisa} menit.`,
+      );
+    }
+    const cocokKodeCounter = await verifyTotpCodeCounter(mfa.totpSecret, kode);
+    if (cocokKodeCounter === null) {
+      const gagal = (mfa.totpGagal ?? 0) + 1;
+      const terkunci = gagal >= TOTP_MAKS_GAGAL;
+      await ctx.db.patch(mfa._id, {
+        totpGagal: terkunci ? 0 : gagal,
+        ...(terkunci ? { totpTerkunciSampai: sekarang + TOTP_KUNCI_MS } : {}),
+      });
+      return {
+        ok: false as const,
+        pesan: terkunci
+          ? "Terlalu banyak kode TOTP salah. Verifikasi dikunci 15 menit."
+          : "Kode TOTP salah.",
+      };
+    }
+    if (mfa.totpLastCounter !== undefined && cocokKodeCounter <= mfa.totpLastCounter) {
+      return {
+        ok: false as const,
+        pesan: "Kode TOTP sudah terpakai - tunggu kode berikutnya.",
+      };
+    }
+    const kodePemulihan = buatKodePemulihanMentah();
+    await ctx.db.patch(mfa._id, {
+      recoveryCodeHashes: await hashDaftarKodePemulihan(kodePemulihan),
+      totpLastCounter: cocokKodeCounter,
+      totpGagal: 0,
+      totpTerkunciSampai: 0,
+    });
+    await ctx.db.insert("auditLog", {
+      aktorUserId: user._id,
+      aktorLabel: user.email ?? user.name ?? "admin",
+      aksi: "mfa_kode_pemulihan_dibuat_ulang",
+      target: "mfaSettings",
+      detail: `Super Admin membuat ulang ${kodePemulihan.length} kode pemulihan TOTP`,
+      waktu: Date.now(),
+    });
+    return { ok: true as const, kodePemulihan };
+  },
+});
+
+/**
+ * Pakai satu kode pemulihan TOTP (sekali pakai) sebagai pengganti kode
+ * authenticator saat gate TOTP.
+ *
+ * Dipakai ketika authenticator hilang: sesi ini ditandai terverifikasi TOTP
+ * sehingga admin dapat masuk panel lalu mengganti authenticator lewat
+ * `startTotpSetup` + `confirmTotpSetup`. Setelah berhasil kode dihapus dari
+ * daftar hash. Percobaan salah dibatasi counter yang sama dengan TOTP.
+ */
+export const pakaiKodePemulihan = mutation({
+  args: { kode: v.string(), perangkat: v.string(), ip: v.string() },
+  handler: async (ctx, { kode, perangkat, ip }) => {
+    const user = await requireAdmin(ctx);
+    const authSessionId = await getCurrentAuthSessionId(ctx, user._id);
+    if (authSessionId === null) {
+      throw new Error("Sesi autentikasi tidak valid. Silakan masuk kembali.");
+    }
+    const mfa = await getMfa(ctx, user._id);
+    const hashes = mfa?.recoveryCodeHashes ?? [];
+    if (mfa === null || hashes.length === 0) {
+      throw new Error(
+        "Kode pemulihan belum dibuat. Masuk dengan kode authenticator lalu buat kode pemulihan di panel keamanan.",
+      );
+    }
+    const sekarang = Date.now();
+    if ((mfa.totpTerkunciSampai ?? 0) > sekarang) {
+      const sisa = Math.ceil(((mfa.totpTerkunciSampai ?? 0) - sekarang) / 60_000);
+      throw new Error(
+        `Terlalu banyak percobaan. Verifikasi dikunci; coba lagi dalam ${sisa} menit.`,
+      );
+    }
+    const normal = normalKodePemulihan(kode);
+    // Kode valid selalu 10 karakter setelah normalisasi. Kode lebih pendek
+    // langsung dianggap salah tanpa hashing.
+    const hash =
+      normal.length === PANJANG_KODE_PEMULIHAN ? await hashKodePemulihan(normal) : "";
+    const indeksCocok = hash === "" ? -1 : hashes.findIndex((h) => samaWaktuKonstan(h, hash));
+    if (indeksCocok < 0) {
+      const gagal = (mfa.totpGagal ?? 0) + 1;
+      const terkunci = gagal >= TOTP_MAKS_GAGAL;
+      await ctx.db.patch(mfa._id, {
+        totpGagal: terkunci ? 0 : gagal,
+        ...(terkunci ? { totpTerkunciSampai: sekarang + TOTP_KUNCI_MS } : {}),
+      });
+      await catatLogin(ctx, {
+        userId: user._id,
+        status: "gagal",
+        metode: "totp_pemulihan",
+        ip,
+        userAgent: perangkat,
+        keterangan: terkunci
+          ? `Kode pemulihan salah ${TOTP_MAKS_GAGAL}x - verifikasi dikunci 15 menit.`
+          : "Kode pemulihan salah",
+      });
+      return {
+        ok: false as const,
+        sisa: hashes.length,
+        pesan: terkunci
+          ? "Terlalu banyak kode salah. Verifikasi dikunci 15 menit."
+          : "Kode pemulihan tidak dikenal atau sudah terpakai.",
+      };
+    }
+    const sisaHash = hashes.filter((_, idx) => idx !== indeksCocok);
+    await ctx.db.patch(mfa._id, {
+      recoveryCodeHashes: sisaHash,
+      totpGagal: 0,
+      totpTerkunciSampai: 0,
+      totpVerifiedAuthSessionIds: addVerifiedAuthSession(
+        mfa.totpVerifiedAuthSessionIds,
+        authSessionId,
+      ),
+    });
+    await ctx.db.insert("auditLog", {
+      aktorUserId: user._id,
+      aktorLabel: user.email ?? user.name ?? "admin",
+      aksi: "mfa_kode_pemulihan_dipakai",
+      target: "mfaSettings",
+      detail: `Satu kode pemulihan TOTP dipakai; sisa ${sisaHash.length} kode. Segera ganti authenticator.`,
+      waktu: Date.now(),
+    });
+    await catatLogin(ctx, {
+      userId: user._id,
+      status: "berhasil",
+      metode: "totp_pemulihan",
+      ip,
+      userAgent: perangkat,
+      keterangan: `Kode pemulihan dipakai (sisa ${sisaHash.length})`,
+    });
+    return { ok: true as const, sisa: sisaHash.length };
   },
 });
 
@@ -919,6 +1201,92 @@ export const revokeOtherSessions = mutation({
       }
     }
     return { ok: true };
+  },
+});
+
+/**
+ * Keluarkan SEMUA perangkat lain (logout paksa) dan cabut token perangkat
+ * tepercaya lain. Sesi saat ini tetap hidup.
+ *
+ * Berbeda dari `revokeOtherSessions` (hanya menandai baris `sessions` untuk
+ * heartbeat web), di sini sesi Convex Auth di perangkat lain benar-benar
+ * dihapus lewat `invalidateSessions` sehingga token/cookie lamanya tidak bisa
+ * dipakai lagi. Sesi Auth saat ini dikecualikan.
+ *
+ * `tokenPerangkat` (opsional) adalah token "ingat perangkat ini" milik
+ * perangkat yang sedang dipakai - token itu tidak dicabut. Tanpa itu semua
+ * token perangkat dicabut.
+ */
+export const keluarkanSemuaPerangkat = mutation({
+  args: {
+    sessionId: v.optional(v.string()),
+    tokenPerangkat: v.optional(v.string()),
+  },
+  handler: async (ctx, { sessionId, tokenPerangkat }) => {
+    const user = await getUser(ctx);
+    if (user === null) throw new Error("Harus masuk terlebih dahulu.");
+    const userId = user._id;
+    const now = Date.now();
+    const authSessionId = await getCurrentAuthSessionId(ctx, userId);
+
+    // 1) Baris `sessions` (heartbeat sesi tunggal web).
+    const semua = await ctx.db
+      .query("sessions")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .collect();
+    let sesiDiakhiri = 0;
+    for (const s of semua) {
+      if (s.waktuBerakhir === undefined && (sessionId === undefined || s.sessionId !== sessionId)) {
+        await ctx.db.patch(s._id, { waktuBerakhir: now });
+        sesiDiakhiri += 1;
+      }
+    }
+
+    // 2) Token perangkat tepercaya (kecuali token perangkat ini).
+    const token = tokenPerangkat?.trim();
+    const hashIni = token ? await hashTokenPerangkat(token) : null;
+    const perangkat = await ctx.db
+      .query("trustedDevices")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .collect();
+    let perangkatDicabut = 0;
+    for (const d of perangkat) {
+      if (d.dicabutPada === undefined && (hashIni === null || d.tokenHash !== hashIni)) {
+        await ctx.db.patch(d._id, { dicabutPada: now });
+        perangkatDicabut += 1;
+      }
+    }
+
+    // 3) Sesi Convex Auth di perangkat lain - satu-satunya cara memutus
+    // token/cookie yang masih berlaku.
+    const authSessions = await ctx.db
+      .query("authSessions")
+      .withIndex("userId", (q) => q.eq("userId", userId))
+      .collect();
+    let sesiAuthDicabut = 0;
+    for (const s of authSessions) {
+      if (s._id === authSessionId || s.expirationTime <= now) continue;
+      // Hapus refresh token sesi ini lebih dulu, lalu sesinya - sama seperti
+      // `deleteSession` di @convex-dev/auth. (`invalidateSessions` hanya
+      // tersedia untuk ActionCtx, sedangkan mutation ini memakai ctx.db.)
+      const refreshTokens = await ctx.db
+        .query("authRefreshTokens")
+        .withIndex("sessionIdAndParentRefreshTokenId", (q) => q.eq("sessionId", s._id))
+        .collect();
+      for (const token of refreshTokens) await ctx.db.delete(token._id);
+      await ctx.db.delete(s._id);
+      sesiAuthDicabut += 1;
+    }
+
+    await ctx.db.insert("auditLog", {
+      aktorUserId: userId,
+      aktorLabel: user.email ?? user.name ?? "pengguna",
+      aksi: "keluarkan_semua_perangkat",
+      target: "authSessions",
+      detail: `Logout paksa: ${sesiDiakhiri} sesi web, ${sesiAuthDicabut} sesi Auth, ${perangkatDicabut} perangkat tepercaya dicabut.`,
+      waktu: now,
+    });
+    return { ok: true, sesiDiakhiri, sesiAuthDicabut, perangkatDicabut };
   },
 });
 

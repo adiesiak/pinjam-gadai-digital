@@ -42,6 +42,7 @@ import { OFFSET_WIB_MS, awalHariWIB } from "../lib/waktu";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { internal } from "./_generated/api";
 import { formatRupiah } from "../lib/money";
+import { samarkanNilaiKuitansi } from "../lib/kuitansiPublik";
 import type { Id } from "./_generated/dataModel";
 import {
   internalMutation,
@@ -1787,10 +1788,14 @@ export const terapkanStatus = internalMutation({
       const rincian: Array<{ label: string; nilai: string }> = [
         { label: "Pesanan", nilai: pesanan.kodePesanan },
         { label: "Produk", nilai: pesanan.namaProduk },
-        { label: "Nomor tujuan", nilai: pesanan.nomorTujuan },
+        // Nomor tujuan & nomor seri adalah rahasia/kredensial: kuitansi
+        // diverifikasi di halaman PUBLIK dengan nomor berurutan, jadi yang
+        // disimpan hanya versi tersamar. Nilai utuh hanya lewat jalur
+        // berautentikasi milik pembeli (pesananSaya / bukaSn).
+        { label: "Nomor tujuan", nilai: samarkanNilaiKuitansi(pesanan.nomorTujuan) },
       ];
       if (pesanan.sn !== undefined && pesanan.sn.trim() !== "") {
-        rincian.push({ label: "Nomor seri", nilai: pesanan.sn.trim() });
+        rincian.push({ label: "Nomor seri", nilai: samarkanNilaiKuitansi(pesanan.sn.trim()) });
       }
       if (pesanan.biayaAdmin !== undefined) {
         rincian.push({ label: "Biaya admin", nilai: formatRupiah(pesanan.biayaAdmin) });

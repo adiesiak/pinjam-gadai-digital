@@ -110,17 +110,28 @@ export async function totpNow(secret: string, atMs: number = Date.now()): Promis
  * Verifikasi kode dengan window ±1 step (toleransi drift ±30 detik).
  * Tanpa window, satu ketidakselarasan jam akan mengunci admin selamanya.
  */
+export async function verifyTotpCodeCounter(
+  secret: string,
+  code: string,
+  atMs: number = Date.now(),
+): Promise<number | null> {
+  const clean = code.replace(/\s/g, "");
+  if (!/^\d{6}$/.test(clean)) return null;
+  const counter = Math.floor(atMs / 30_000);
+  for (const step of [counter, counter - 1, counter + 1]) {
+    if (step < 0) continue;
+    if ((await totpAt(secret, step)) === clean) return step;
+  }
+  return null;
+}
+
 export async function verifyTotpCode(
   secret: string,
   code: string,
   atMs: number = Date.now(),
 ): Promise<boolean> {
-  const clean = code.replace(/\s/g, "");
-  if (!/^\d{6}$/.test(clean)) return false;
-  const counter = Math.floor(atMs / 30_000);
-  for (const step of [counter, counter - 1, counter + 1]) {
-    if (step < 0) continue;
-    if ((await totpAt(secret, step)) === clean) return true;
-  }
-  return false;
+  // Anti-replay yang benar butuh counter YANG COCOK (bisa counter +1 dari
+  // toleransi drift). Lihat `verifyTotpCodeCounter`; fungsi ini hanya
+  // pembungkus boolean untuk pemakai lama.
+  return (await verifyTotpCodeCounter(secret, code, atMs)) !== null;
 }

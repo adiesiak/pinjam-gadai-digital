@@ -28,6 +28,9 @@ android/capacitor-cordova-android-plugins/
 
 # Berkas backup lokal
 *.bak
+
+# Token QA admin (JWT sesi) — pernah tidak sengaja ter-commit; jangan diulang.
+scripts/.qa-admin-token
 *.bak.*
 
 # Metadata deploy Vercel (berisi ID project; bukan rahasia, tapi tidak perlu)

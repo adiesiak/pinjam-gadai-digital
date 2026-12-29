@@ -23,7 +23,7 @@ import { describe, expect, it } from "vitest";
 
 import { api } from "./_generated/api";
 import schema, { ROLES } from "./schema";
-import { buatPengguna } from "./test.helpers";
+import { buatPengguna, siapkanPengguna } from "./test.helpers";
 import { modules } from "./test.setup";
 
 type Konteks = ReturnType<typeof convexTest>;
@@ -149,7 +149,10 @@ describe("daftar hitam — gerbang akses", () => {
   it("admin boleh mencari tanpa pengajuan akses", async () => {
     const t = convexTest(schema, modules);
     await siapkanDaftar(t);
-    const admin = await buatPengguna(t, "Admin Uji", { role: ROLES.ADMIN });
+  const admin = await siapkanPengguna(t, "Admin Uji", {
+    email: "admin-cari-hitam@pindai.test",
+    role: ROLES.ADMIN,
+  });
 
     const hasil = await admin.sesi.query(api.daftarHitam.cari, { kata: "Surya" });
     expect(hasil.baris).toHaveLength(1);
@@ -160,7 +163,10 @@ describe("daftar hitam — verifikasi laporan", () => {
   it("entri tanpa bukti tidak bisa diverifikasi", async () => {
     const t = convexTest(schema, modules);
     await siapkanDaftar(t, false);
-    const admin = await buatPengguna(t, "Admin Uji", { role: ROLES.ADMIN });
+  const admin = await siapkanPengguna(t, "Admin Uji", {
+    email: "admin-verif-bukti@pindai.test",
+    role: ROLES.ADMIN,
+  });
     const entri = await t.run((ctx) => ctx.db.query("daftarHitam").first());
 
     await expect(
@@ -175,7 +181,10 @@ describe("daftar hitam — verifikasi laporan", () => {
   it("penolakan wajib beralasan minimal 10 karakter", async () => {
     const t = convexTest(schema, modules);
     await siapkanDaftar(t);
-    const admin = await buatPengguna(t, "Admin Uji", { role: ROLES.ADMIN });
+  const admin = await siapkanPengguna(t, "Admin Uji", {
+    email: "admin-verif-catatan@pindai.test",
+    role: ROLES.ADMIN,
+  });
     const entri = await t.run((ctx) => ctx.db.query("daftarHitam").first());
 
     await expect(

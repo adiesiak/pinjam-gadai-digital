@@ -59,8 +59,7 @@ export const _periksaKiriman = internalMutation({
     for (const u of users) {
       if (u.nomorWhatsApp !== undefined) nomorAda.add(normalisasi(u.nomorWhatsApp));
     }
-    const refAda = new Set(loans.map((l) => l.nomorReferensi));
-
+    
     const rincian = args.pinjaman.map((p) => {
       const nomor = normalisasi(p.nomor);
       const beda: string[] = [];

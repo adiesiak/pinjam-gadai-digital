@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "convex/react";
+import { useAction, useMutation, useQuery } from "convex/react";
 import { IdCard, ShieldCheck } from "lucide-react";
 
 import { Skeleton } from "@/components/ui/skeleton";
@@ -30,6 +30,7 @@ export function DataDiriSection() {
   const data = useQuery(api.profilNasabah.dataDiriSaya);
   const simpan = useMutation(api.profilNasabah.simpanDataDiriSaya);
   const buatUrl = useMutation(api.profilNasabah.generateUploadUrlDataDiriSaya);
+  const periksaIsi = useAction(api.berkasIdentitas.periksaIsiBerkasKyc);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,6 +44,9 @@ export function DataDiriSection() {
     });
     const json = (await res.json()) as { storageId?: Id<"_storage"> };
     if (!res.ok || !json.storageId) throw new Error("Foto KTP gagal diunggah. Coba lagi.");
+    // Periksa isi + catat pemilik berkas atas nama akun ini, supaya server
+    // dapat menolak foto/storage id milik orang lain saat disimpan.
+    await periksaIsi({ id: json.storageId, label: "Foto KTP" });
     return json.storageId;
   };
 

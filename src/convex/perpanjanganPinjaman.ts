@@ -12,7 +12,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { tautanBerkas } from "./berkas";
 import { mutation, query, type MutationCtx } from "./_generated/server";
-import { requireAdminRole, requireAdminSession } from "./adminAuthz";
+import { requireAdminSession } from "./adminAuthz";
 import { pastikanAngsuran } from "./angsuranJadwal";
 import {
   AKUN_PLATFORM_DIRECT_REVENUE,
@@ -83,7 +83,7 @@ function pastikanRencanaMasihBerlaku(
 export const daftarPembayaranPinjaman = query({
   args: {},
   handler: async (ctx) => {
-    await requireAdminRole(ctx);
+    await requireAdminSession(ctx);
     const rows = await ctx.db
       .query("manualPaymentReceipts")
       .withIndex("by_status", (q) => q.eq("status", "menunggu_pencocokan"))
@@ -267,7 +267,7 @@ export const infoPelunasanManual = query({
     tanggal: v.optional(v.number()),
   },
   handler: async (ctx, { loanId, tanggal }) => {
-    await requireAdminRole(ctx);
+    await requireAdminSession(ctx);
     const loan = await ctx.db.get(loanId);
     if (loan === null) return null;
     const jalur = loan.tenorBulan === undefined ? "harian" : "bulanan";

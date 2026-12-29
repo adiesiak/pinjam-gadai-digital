@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { requireAdminRole } from "./adminAuthz";
+import { requireAdminSession } from "./adminAuthz";
 
 /**
  * Laporan galat aplikasi Android (crash / error tak tertangani).
@@ -72,7 +72,7 @@ export const kirim = mutation({
 export const daftar = query({
   args: { batas: v.optional(v.number()) },
   handler: async (ctx, { batas }) => {
-    await requireAdminRole(ctx);
+    await requireAdminSession(ctx);
     const ambil = Math.min(Math.max(batas ?? 50, 1), 200);
     const rows = await ctx.db
       .query("galatAplikasi")
@@ -105,7 +105,7 @@ export const daftar = query({
 export const tandaiDitinjau = mutation({
   args: { id: v.id("galatAplikasi") },
   handler: async (ctx, { id }) => {
-    const { userId } = await requireAdminRole(ctx);
+    const { userId } = await requireAdminSession(ctx);
     await ctx.db.patch(id, { ditinjauPada: Date.now(), ditinjauOleh: userId });
     return { ok: true };
   },
@@ -114,7 +114,7 @@ export const tandaiDitinjau = mutation({
 export const balas = mutation({
   args: { id: v.id("galatAplikasi"), catatan: v.string() },
   handler: async (ctx, { id, catatan }) => {
-    const { userId } = await requireAdminRole(ctx);
+    const { userId } = await requireAdminSession(ctx);
     const teks = catatan.trim();
     if (teks.length < 5) throw new Error("Catatan minimal 5 karakter.");
     const row = await ctx.db.get(id);
@@ -145,7 +145,7 @@ export const tandaiBanyak = mutation({
     status: v.union(v.literal("ditinjau"), v.literal("selesai")),
   },
   handler: async (ctx, { ids, status }) => {
-    const { userId } = await requireAdminRole(ctx);
+    const { userId } = await requireAdminSession(ctx);
     if (ids.length === 0) throw new Error("Tidak ada laporan yang dipilih.");
     if (ids.length > 100) throw new Error("Maksimal 100 laporan sekaligus.");
     const sekarang = Date.now();
@@ -168,7 +168,7 @@ export const tandaiBanyak = mutation({
 export const ringkasanGalat = query({
   args: {},
   handler: async (ctx) => {
-    await requireAdminRole(ctx);
+    await requireAdminSession(ctx);
     const rows = await ctx.db.query("galatAplikasi").collect();
     const hitung = (s: string) => rows.filter((r) => (r.status ?? "baru") === s).length;
     return {

@@ -129,6 +129,19 @@ const BATAS_PENGADUAN_TERBUKA = 3;
 const BATAS_PESAN_NASABAH_10_MENIT = 10;
 const JENDELA_PESAN_MS = 10 * 60 * 1000;
 const SEHARI_MS = 24 * 60 * 60 * 1000;
+const SEJAM_MS = 60 * 60 * 1000;
+
+/**
+ * Penjaga terakhir antrean admin: maks. pengaduan baru per jam LINTAS akun.
+ *
+ * Batas per akun tidak cukup karena seorang pelaku bisa membuat banyak akun.
+ * Mutation Convex tidak mengekspos IP klien (hanya HTTP action), dan ID
+ * perangkat dari klien bisa dipalsukan, jadi satu-satunya penjaga yang dapat
+ * ditegakkan server adalah kuota global. Ambangnya sengaja longgar (40/jam)
+ * karena kuota global juga bisa dihabiskan untuk menolak pengguna sah; yang
+ * ditolak hanya pembuatan baru, pengaduan yang sudah ada tetap bisa dibalas.
+ */
+const BATAS_PENGADUAN_GLOBAL_PER_JAM = 40;
 
 /** Normalisasi isi pengaduan untuk deteksi kiriman ganda. */
 function normalIsiPengaduan(teks: string): string {
@@ -1780,6 +1793,17 @@ export const bukaPengaduanSaya = mutation({
       throw new Error(
         "Pengaduan dengan isi yang sama sudah dikirim dalam 24 jam terakhir. " +
           "Lihat pengaduan Anda atau tambahkan keterangan pada utas yang sama.",
+      );
+    }
+
+    // Batas global per jam: melindungi antrean admin dari banjir lintas akun.
+    const satuJam = await ctx.db
+      .query("pengaduanNasabah")
+      .withIndex("by_dibuatPada", (q) => q.gte("dibuatPada", now - SEJAM_MS))
+      .take(BATAS_PENGADUAN_GLOBAL_PER_JAM);
+    if (satuJam.length >= BATAS_PENGADUAN_GLOBAL_PER_JAM) {
+      throw new Error(
+        "Antrean pengaduan sedang padat. Coba lagi dalam beberapa menit.",
       );
     }
 

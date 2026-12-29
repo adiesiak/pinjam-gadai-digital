@@ -1161,8 +1161,15 @@ const schema = defineSchema(
       totpGagal: v.optional(v.number()),
       /** Kunci verifikasi TOTP sampai waktu ini setelah percobaan habis. */
       totpTerkunciSampai: v.optional(v.number()),
-      /** Convex Auth session IDs that completed the TOTP gate (never client IDs). */
-      totpVerifiedAuthSessionIds: v.optional(v.array(v.string())),
+    /** Convex Auth session IDs that completed the TOTP gate (never client IDs). */
+    totpVerifiedAuthSessionIds: v.optional(v.array(v.string())),
+    /**
+     * SHA-256 hex dari kode pemulihan TOTP yang BELUM terpakai (sekali pakai).
+     * Dibuat saat aktivasi / pembuatan ulang; kode mentah hanya dikembalikan
+     * sekali ke admin. Kode pemulihan melewati gate TOTP seperti kode
+     * authenticator, lalu admin dapat mengganti authenticator.
+     */
+    recoveryCodeHashes: v.optional(v.array(v.string())),
       /**
        * WARISAN — JANGAN DIPAKAI. Dulu kode OTP WA disimpan PLAINTEXT di tiga
        * kolom ini. Sejak OTP pindah ke `waOtpChallenges` (hash ber-salt, terikat
@@ -3823,7 +3830,8 @@ const schema = defineSchema(
     })
       .index("by_status", ["status"])
       .index("by_user", ["userId"])
-      .index("by_loan", ["loanId"]),
+      .index("by_loan", ["loanId"])
+      .index("by_dibuatPada", ["dibuatPada"]),
 
     /**
      * PESAN dalam utas pengaduan nasabah (helpdesk) — append-only.

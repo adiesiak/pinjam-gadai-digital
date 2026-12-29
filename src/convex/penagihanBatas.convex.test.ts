@@ -163,4 +163,48 @@ describe("batas laju pengaduan nasabah", () => {
       }),
     ).rejects.toThrow(/Terlalu banyak balasan/);
   });
+
+  it("membatasi pengaduan baru lintas akun (40 per jam)", async () => {
+    const t = buatKontek();
+    const nasabah = await siapkanPengguna(t, "nasabah-batas-global", {
+      email: "nasabah-batas-global@pindai.test",
+      role: "peminjam",
+    });
+    // Isi kuota jam ini dengan 40 pengaduan (dibuat langsung, bukan lewat
+    // mutasi, supaya tes cepat dan tidak bergantung batas per akun).
+    await t.run(async (ctx) => {
+      const now = Date.now();
+      for (let i = 0; i < 40; i += 1) {
+        await ctx.db.insert("pengaduanNasabah", {
+          kanal: "sistem",
+          kategori: "lainnya",
+          isi: `Pengaduan pengisi kuota ${i + 1}`,
+          status: "baru",
+          dibuatPada: now,
+          diperbaruiPada: now,
+        });
+      }
+    });
+    await expect(
+      nasabah.sesi.mutation(api.penagihan.bukaPengaduanSaya, {
+        kategori: "lainnya",
+        isi: ISI,
+      }),
+    ).rejects.toThrow(/Antrean pengaduan sedang padat/);
+
+    // Pengaduan yang lebih tua dari 1 jam tidak dihitung: geser semua baris
+    // keluar jendela, lalu pengguna bisa mengirim lagi.
+    await t.run(async (ctx) => {
+      const rows = await ctx.db.query("pengaduanNasabah").collect();
+      const lama = Date.now() - 2 * 60 * 60 * 1000;
+      for (const r of rows) {
+        await ctx.db.patch(r._id, { dibuatPada: lama });
+      }
+    });
+    const hasil = await nasabah.sesi.mutation(api.penagihan.bukaPengaduanSaya, {
+      kategori: "lainnya",
+      isi: ISI,
+    });
+    expect(hasil.ok).toBe(true);
+  });
 });

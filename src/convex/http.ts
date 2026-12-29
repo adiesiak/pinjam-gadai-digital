@@ -118,6 +118,48 @@ function angkaMasuk(isi: Record<string, unknown>, kunci: string): number | null 
   return typeof nilai === "number" && Number.isFinite(nilai) ? nilai : null;
 }
 
+/**
+ * Baca body teks dengan batas BYTE yang ditegakkan SEBELUM/DImemori penuh.
+ *
+ * `request.text()` membaca seluruh body ke memori lebih dulu, jadi batas yang
+ * diperiksa setelahnya tidak melindungi dari body raksasa. Helper ini menolak
+ * lewat Content-Length bila ada, lalu membaca stream potong per potong dan
+ * berhenti begitu melewati batas. Panjang dihitung dalam byte UTF-8, bukan
+ * jumlah karakter UTF-16 (`mentah.length` bisa beberapa kali lebih kecil untuk
+ * karakter multi-byte).
+ *
+ * Mengembalikan null bila terlalu besar.
+ */
+async function bacaTeksBerbatas(request: Request, maxByte: number): Promise<string | null> {
+  const panjang = request.headers.get("content-length");
+  if (panjang !== null) {
+    const angka = Number(panjang);
+    if (Number.isFinite(angka) && angka > maxByte) return null;
+  }
+  if (request.body === null) return "";
+  const pembaca = request.body.getReader();
+  const potongan: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await pembaca.read();
+    if (done) break;
+    if (value === undefined) continue;
+    total += value.byteLength;
+    if (total > maxByte) {
+      await pembaca.cancel().catch(() => undefined);
+      return null;
+    }
+    potongan.push(value);
+  }
+  const gabungan = new Uint8Array(total);
+  let posisi = 0;
+  for (const bagian of potongan) {
+    gabungan.set(bagian, posisi);
+    posisi += bagian.byteLength;
+  }
+  return new TextDecoder().decode(gabungan);
+}
+
 http.route({
   path: "/lokasi/heartbeat",
   method: "OPTIONS",
@@ -128,8 +170,8 @@ http.route({
   path: "/lokasi/heartbeat",
   method: "POST",
   handler: httpAction(async (ctx, request) => {
-    const mentah = await request.text();
-    if (mentah.length > MAX_BODY_BYTE) {
+    const mentah = await bacaTeksBerbatas(request, MAX_BODY_BYTE);
+    if (mentah === null) {
       return balas(413, { ok: false, error: "Body terlalu besar." });
     }
 
@@ -306,7 +348,9 @@ http.route({
   path: "/api/cek-status/url-unggah",
   method: "POST",
   handler: httpAction(async (ctx, request) => {
-    const isi = uraiObjek(await request.text());
+    const mentahCek = await bacaTeksBerbatas(request, MAX_BODY_CEK_STATUS);
+    if (mentahCek === null) return balas(413, { ok: false, error: "Body terlalu besar." });
+    const isi = uraiObjek(mentahCek);
     if (isi === null) return balas(400, { ok: false, error: "Body harus berupa objek JSON yang wajar." });
     const token = typeof isi.token === "string" ? isi.token : "";
     try {
@@ -324,7 +368,9 @@ http.route({
   path: "/api/cek-status/titik",
   method: "POST",
   handler: httpAction(async (ctx, request) => {
-    const isi = uraiObjek(await request.text());
+    const mentahCek = await bacaTeksBerbatas(request, MAX_BODY_CEK_STATUS);
+    if (mentahCek === null) return balas(413, { ok: false, error: "Body terlalu besar." });
+    const isi = uraiObjek(mentahCek);
     if (isi === null) return balas(400, { ok: false, error: "Body harus berupa objek JSON yang wajar." });
     const token = typeof isi.token === "string" ? isi.token : "";
     const lat = angkaMasuk(isi, "lat");
@@ -357,7 +403,9 @@ http.route({
   path: "/api/cek-status/verifikasi",
   method: "POST",
   handler: httpAction(async (ctx, request) => {
-    const isi = uraiObjek(await request.text());
+    const mentahCek = await bacaTeksBerbatas(request, MAX_BODY_CEK_STATUS);
+    if (mentahCek === null) return balas(413, { ok: false, error: "Body terlalu besar." });
+    const isi = uraiObjek(mentahCek);
     if (isi === null) return balas(400, { ok: false, error: "Body harus berupa objek JSON yang wajar." });
     const token = typeof isi.token === "string" ? isi.token : "";
     const fileId = typeof isi.fileId === "string" ? isi.fileId : "";
@@ -483,8 +531,8 @@ http.route({
   path: "/ppob/webhook",
   method: "POST",
   handler: httpAction(async (ctx, request) => {
-    const mentah = await request.text();
-    if (mentah.length > 16_384) {
+    const mentah = await bacaTeksBerbatas(request, 16_384);
+    if (mentah === null) {
       return balas(413, { ok: false, error: "Body terlalu besar." });
     }
 
@@ -598,8 +646,8 @@ function tolakKunci(v: { siap: boolean; cocok: boolean }): Response | null {
 async function bodyJson(
   request: Request,
 ): Promise<Record<string, unknown> | Response> {
-  const mentah = await request.text();
-  if (mentah.length > 262_144) {
+  const mentah = await bacaTeksBerbatas(request, 262_144);
+  if (mentah === null) {
     return balas(413, { ok: false, error: "Body terlalu besar." });
   }
   try {

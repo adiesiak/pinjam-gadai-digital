@@ -5,7 +5,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { tautanBerkas } from "./berkas";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
-import { requireAdminRole, requireAdminSession } from "./adminAuthz";
+import { requireAdminSession } from "./adminAuthz";
 import { opsionalAlasan, wajibAlasanPenolakan } from "./alasanPenolakan";
 import { pastikanAngsuran } from "./angsuranJadwal";
 import { bagiMargin } from "../lib/kebijakanPinjaman";
@@ -515,7 +515,7 @@ async function selesaikanBilaLunas(
 export const daftarBuktiAngsuran = query({
   args: {},
   handler: async (ctx) => {
-    await requireAdminRole(ctx);
+    await requireAdminSession(ctx);
     const tarif = await tarifDendaBerlaku(ctx);
     const receipts = await ctx.db
       .query("manualPaymentReceipts")

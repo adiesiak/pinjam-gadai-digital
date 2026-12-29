@@ -1,12 +1,14 @@
 import { query } from "./_generated/server";
 
 /**
- * Cuplikan daftar hitam TANPA sesi.
+ * Ringkasan daftar hitam TANPA sesi - hanya ANGKA AGREGAT.
  *
- * Dipakai untuk memeriksa bahwa data benar-benar terisi dari luar aplikasi
- * (mis. saat uji rilis), dan bisa dipakai halaman publik nanti. Yang
- * dikembalikan hanya nama, jenis, nominal, dan status — tanpa identitas,
- * alamat, atau kontak yang bersifat pribadi.
+ * Sebelumnya query ini mengembalikan `contoh` berisi nama lengkap, jenis
+ * utang, nominal, dan status delapan baris pertama. Daftar hitam adalah data
+ * reputasional sensitif; modul induknya sendiri melarang data itu
+ * dipublikasikan. Karena itu detail per orang dihapus: yang tersisa hanya
+ * jumlah total/terverifikasi untuk keperluan pemeriksaan kesehatan data.
+ * Data per orang hanya lewat endpoint berizin admin (`daftarHitam.*`).
  */
 export const cuplikan = query({
   args: {},
@@ -16,14 +18,6 @@ export const cuplikan = query({
       total: rows.length,
       terverifikasi: rows.filter((r) => r.terverifikasi).length,
       semuaBerbukti: rows.every((r) => r.buktiIds.length > 0),
-      contoh: rows.slice(0, 8).map((r) => ({
-        nama: r.namaLengkap,
-        jenis: r.jenis,
-        jumlah: r.jumlah ?? 0,
-        status: r.status,
-        terverifikasi: r.terverifikasi,
-        jumlahBukti: r.buktiIds.length,
-      })),
     };
   },
 });

@@ -639,6 +639,7 @@ describe("otorisasi MFA backend", () => {
     await expect(admin.query(api.security.myTotpStatus, {})).resolves.toEqual({
       aktif: false,
       setupBerlangsung: false,
+      jumlahKodePemulihan: 0,
     });
   });
 
@@ -727,7 +728,7 @@ describe("otorisasi MFA backend", () => {
     const kode = await totpNow(setup.secret);
     await expect(
       firstAdmin.mutation(api.security.confirmTotpSetup, { kode }),
-    ).resolves.toEqual({ ok: true });
+    ).resolves.toMatchObject({ ok: true });
     await expect(firstAdmin.query(api.security.totpGateStatus, {})).resolves.toMatchObject({
       isAdmin: true,
       aktif: true,
@@ -765,12 +766,22 @@ describe("otorisasi MFA backend", () => {
       admin.mutation(api.security.confirmTotpSetup, {
         kode: await totpNow(rotasi.secret),
       }),
-    ).resolves.toEqual({ ok: true });
+    ).resolves.toMatchObject({ ok: true });
+    // Rotasi authenticator memutus bukti sesi lain; hanya sesi yang sedang
+    // dipakai yang tetap terverifikasi.
     await expect(adminSesiLain.query(api.security.totpGateStatus, {})).resolves.toMatchObject({
       aktif: true,
-      verified: true,
+      verified: false,
     });
 
+    // Simulasikan jendela TOTP berikutnya: kode yang dipakai saat konfirmasi
+    // tidak boleh dipakai ulang (anti-replay).
+    await t.run(async (ctx) => {
+      const m = await ctx.db.query("mfaSettings").first();
+      if (m !== null) {
+        await ctx.db.patch(m._id, { totpLastCounter: Math.floor(Date.now() / 30_000) - 1 });
+      }
+    });
     await expect(
       admin.mutation(api.security.disableTotp, {
         kode: await totpNow(rotasi.secret),
@@ -786,7 +797,7 @@ describe("otorisasi MFA backend", () => {
       admin.mutation(api.security.confirmTotpSetup, {
         kode: await totpNow(setup.secret),
       }),
-    ).resolves.toEqual({ ok: true });
+    ).resolves.toMatchObject({ ok: true });
     await expect(admin.query(api.security.totpGateStatus, {})).resolves.toMatchObject({
       aktif: true,
       verified: true,

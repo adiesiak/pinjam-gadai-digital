@@ -15,13 +15,25 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, query } from "./_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
+import { samarkanRincianKuitansi } from "../lib/kuitansiPublik";
 
 const VERSI_FORMAT = "kuitansi-1";
-const RAHASIA_BAWAAN = "pindai-kuitansi-v1";
 
-/** Rahasia penanda tangan; jatuh ke nilai bawaan bila env belum diisi. */
+/**
+ * Rahasia penanda tangan WAJIB dari environment.
+ *
+ * Dulu ada nilai bawaan hardcoded di source; siapa pun yang membaca repo bisa
+ * menghitung HMAC yang "sah". Sekarang fail-closed: tanpa rahasia yang cukup
+ * panjang, kuitansi tidak diterbitkan/diverifikasi.
+ */
 function rahasia(): string {
-  return process.env.KUITANSI_SECRET ?? RAHASIA_BAWAAN;
+  const nilai = process.env.KUITANSI_SECRET;
+  if (nilai === undefined || nilai.trim().length < 32) {
+    throw new Error(
+      "KUITANSI_SECRET belum diatur (minimal 32 karakter). Kuitansi tidak dapat ditandatangani.",
+    );
+  }
+  return nilai;
 }
 
 /** HMAC-SHA256 heksadesimal dari isi kuitansi. */
@@ -172,7 +184,9 @@ export const periksa = query({
       jumlah: row.jumlah,
       dibayarPada: row.dibayarPada,
       diterbitkanPada: row.diterbitkanPada,
-      rincian: row.rincian,
+      // Rincian publik SELALU disamarkan saat dibaca, termasuk baris lama
+      // yang terlanjur menyimpan nomor tujuan / nomor seri utuh.
+      rincian: samarkanRincianKuitansi(row.rincian),
       sah: harapan === row.sidikJari,
     };
   },

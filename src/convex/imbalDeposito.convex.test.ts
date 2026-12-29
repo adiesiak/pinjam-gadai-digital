@@ -31,7 +31,6 @@ import {
   AKUN_DANA_CLEARING,
   AKUN_PLATFORM_SPREAD,
   appendJournal,
-  akunDompetDana,
 } from "./ledger";
 import schema from "./schema";
 import { modules } from "./test.setup";
