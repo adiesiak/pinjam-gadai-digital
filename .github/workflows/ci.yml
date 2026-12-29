@@ -1,0 +1,116 @@
+# CI PINDAI Web (Convex + React/Vite + Bun)
+#
+# Tujuan: menjaga `main` dan pull request tetap sehat sebelum deploy Vercel/Convex.
+# Alur: install dari bun.lock (frozen) -> cek tipe -> lint -> test.
+#
+# Catatan keputusan (dibaca sebelum mengubah workflow):
+# - TIDAK ada langkah deploy dan TIDAK ada secret produksi. `convex deploy`
+#   (butuh CONVEX_DEPLOY_KEY) hanya dijalankan manual lewat `bun run deploy`
+#   atau oleh Vercel; CI ini tidak pernah menyentuh deployment Convex.
+# - `bun run test` TIDAK membutuhkan Android SDK, aapt2, atau
+#   PINDAI_ANDROID_DIR. Skrip `scripts/qa-rilis-apk.ts` (bagian dari
+#   `bun run test`) hanya membandingkan public/version.json dengan
+#   public/pindai.apk yang sudah di-commit (sekitar 22 MB) memakai validator
+#   yang sama dengan halaman /aplikasi. Skrip rilis
+#   `scripts/rilis-pindai-android.ts` (butuh repo Android, Gradle,
+#   ANDROID_HOME/aapt2, dan PINDAI_ANDROID_DIR) tidak dipanggil oleh
+#   `bun run test`; karena itu tidak dijalankan di CI. Jangan menambahkan
+#   `bun run rilis:apk` ke workflow ini.
+# - `bun run test` juga menjalankan `bunx vitest run` TANPA filter, yaitu
+#   seluruh src/convex/**/*.convex.test.ts. Tes integrasi itu memakai
+#   convex-test in-memory (bukan deployment Convex sungguhan) dan mengisi
+#   sendiri env rahasia uji lewat src/convex/test.setup.ts / berkas tes,
+#   jadi tidak perlu secret repo. Periksa ulang bila suatu saat ada tes
+#   Convex baru yang membaca env produksi.
+# - Build produksi (`vite build`) tidak dijalankan di sini karena Vercel
+#   sudah menjalankan `bun run build` saat deploy (lihat vercel.json).
+#   Typecheck + test adalah gerbang utama; ini menghindari build ganda dan
+#   menghemat menit CI. Tambahkan langkah `bun run build` bila ingin
+#   memverifikasi bundel Vite di setiap PR.
+#
+# Bun: repo memakai lockfile teks `bun.lock` (lockfileVersion 1). Versi Bun
+# dipatok ke 1.4.4, sama dengan toolchain lokal yang menghasilkan lockfile.
+# package.json belum punya field `packageManager`; naikkan angka di
+# `bun-version` saat upgrade Bun. Node bawaan ubuntu-latest tetap tersedia
+# untuk binari ber-shebang node (mis. `tsc`), tetapi CI ini tidak memakai
+# skrip `deploy` (Node + convex CLI).
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-web-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  # Samakan zona waktu dengan mesin pengembangan (WIB, UTC+7) supaya tes
+  # tanggal/jatuh tempo tidak bergantung pada TZ bawaan runner (UTC).
+  TZ: Asia/Jakarta
+
+jobs:
+  kualitas:
+    name: Typecheck, lint, dan test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Pasang Bun 1.4.4
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.4"
+
+      # Cache hanya cache instalasi Bun (~/.bun/install/cache), bukan
+      # node_modules, supaya tidak ada binari native platform lain yang
+      # terbawa. Key mengikuti bun.lock; restore-keys memberi cache parsial
+      # saat lockfile berubah.
+      - name: Cache instalasi Bun
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
+      - name: Install dependensi (frozen lockfile)
+        run: bun install --frozen-lockfile
+
+      - name: Cek tipe frontend (tsc -b)
+        run: bunx tsc -b
+
+      - name: Cek tipe Convex (tsconfig.convex.json)
+        run: bunx tsc -p tsconfig.convex.json --noEmit
+
+      # `bun run lint` = `eslint .` (flat config; dist dan
+      # src/convex/_generated diabaikan). Workflow ini dibuat tanpa
+      # menjalankan eslint penuh di mesin lokal (RAM terbatas), jadi bila
+      # run pertama menemukan error lama yang tidak terkait PR, jadikan
+      # langkah ini non-blocking sementara dengan `continue-on-error: true`
+      # lalu bersihkan baseline-nya dan hapus lagi flag tersebut.
+      - name: Lint (ESLint)
+        run: bun run lint
+
+      # `bun run test` menjalankan sekitar 216 berkas bun (unit test, render
+      # test, dan skrip QA) lalu `bunx vitest run` untuk seluruh
+      # src/convex/**/*.convex.test.ts. Tidak butuh env produksi maupun
+      # Android SDK (lihat catatan keputusan di atas).
+      - name: Test (bun run test)
+        run: bun run test
+
+      # Opsional dan TIDAK memblokir: `bun audit` tersedia di Bun 1.4.4
+      # (terverifikasi lewat `bun audit --help`), tetapi hasilnya bergantung
+      # pada registry npm dan advisory yang bisa berubah tanpa perubahan
+      # kode. Perlakukan sebagai informasi; Dependabot
+      # (lihat .github/dependabot.yml) tetap jalur utama penanganan CVE.
+      - name: Audit dependensi (informasional)
+        continue-on-error: true
+        run: bun audit
