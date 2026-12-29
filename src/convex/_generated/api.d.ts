@@ -116,6 +116,7 @@ import type * as pratinjau from "../pratinjau.js";
 import type * as profilNasabah from "../profilNasabah.js";
 import type * as promoBunga from "../promoBunga.js";
 import type * as promoPinjaman from "../promoPinjaman.js";
+import type * as promosiNotifikasi from "../promosiNotifikasi.js";
 import type * as referral from "../referral.js";
 import type * as restrukturisasi from "../restrukturisasi.js";
 import type * as retensi from "../retensi.js";
@@ -253,6 +254,7 @@ declare const fullApi: ApiFromModules<{
   profilNasabah: typeof profilNasabah;
   promoBunga: typeof promoBunga;
   promoPinjaman: typeof promoPinjaman;
+  promosiNotifikasi: typeof promosiNotifikasi;
   referral: typeof referral;
   restrukturisasi: typeof restrukturisasi;
   retensi: typeof retensi;

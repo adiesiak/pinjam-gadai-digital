@@ -13,6 +13,8 @@ import { JENIS_PROMO_BUNGA, jenisPromoBunga } from "../lib/promoBunga";
 import { ADMIN_ROUTE } from "../lib/routes";
 import { requireAdminSession } from "./adminAuthz";
 import { pinjamanLunasMilikPendana } from "./penyediaDana";
+import { kampanyeAktifUntukPengguna } from "./promosiNotifikasi";
+import { BATAS_KAMPANYE_BELUM_DIBACA } from "../lib/promosiNotifikasi";
 
 /**
  * Pusat notifikasi in-app PINDAI.
@@ -120,6 +122,7 @@ type ItemInternal = Omit<NotifikasiItem, "kategori"> & {
     | "voucher"
     | "undian"
     | "promo"
+    | "kampanye"
     | "admin";
   /** Id baris sumber, bila sumbernya berbaris (pengingat/lokasi/bukti). */
   ref: string | null;
@@ -152,6 +155,7 @@ function kategoriUntuk(sumber: ItemInternal["sumber"]): KategoriNotifikasi {
       return "pengajuan";
     case "voucher":
     case "promo":
+    case "kampanye":
       return "promo";
     case "admin":
       return "admin";
@@ -690,6 +694,37 @@ export async function susunNotifikasi(
       ringkasan: `${p.deskripsi.trim()} · berlaku sampai ${formatTanggalWIB(p.selesai)}.`.trim(),
       waktu: p.mulai,
       tautan: "/dashboard?tab=form",
+      dibaca: false,
+    });
+  }
+
+  // ===== Sumber 7c: kampanye promosi lewat notifikasi (dibuat admin) =====
+  //
+  // Kampanye aktif + sedang berjalan + cocok audiens. Kunci stabil per baris
+  // (`promosi:<id>`) sehingga dibaca/ditandai lewat jalur `notifikasiBaca`
+  // yang sama. Anti-spam: hanya `BATAS_KAMPANYE_BELUM_DIBACA` kampanye yang
+  // belum dibaca boleh tampil bersamaan; sisanya menunggu sampai yang lama
+  // dibaca (atau kampanye lama berakhir).
+  const kampanye = await kampanyeAktifUntukPengguna(ctx, userId);
+  let kampanyeBelumDibaca = 0;
+  for (const k of kampanye) {
+    const sudah = await ctx.db
+      .query("notifikasiBaca")
+      .withIndex("by_user_kunci", (q) => q.eq("userId", userId).eq("kunci", `promosi:${k._id}`))
+      .first();
+    if (sudah === null) {
+      if (kampanyeBelumDibaca >= BATAS_KAMPANYE_BELUM_DIBACA) continue;
+      kampanyeBelumDibaca += 1;
+    }
+    item.push({
+      kunci: `promosi:${k._id}`,
+      sumber: "kampanye",
+      ref: k._id,
+      jenis: "info",
+      judul: k.judul,
+      ringkasan: k.isi,
+      waktu: k.mulaiPada,
+      tautan: k.tautan,
       dibaca: false,
     });
   }

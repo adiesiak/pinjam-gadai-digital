@@ -3433,6 +3433,8 @@ const schema = defineSchema(
   })
   .index("by_user", ["userId"])
   .index("by_user_kunci", ["userId", "kunci"])
+  // Statistik dibaca kampanye promosi: hitung per kunci tanpa memindai tabel.
+  .index("by_kunci", ["kunci"])
   // Retensi baris baca: cari yang lebih tua dari ambang, bukan memindai tabel.
   .index("by_dibacaPada", ["dibacaPada"]),
 
@@ -4809,6 +4811,26 @@ const schema = defineSchema(
    * ber-nomor yang diterbitkan sekali, menyimpan sidik jari isinya, dan bisa
    * diperiksa publik lewat halaman verifikasi (`/kuitansi/<nomor>`).
    */
+    promosiNotifikasi: defineTable({
+      judul: v.string(),
+      isi: v.string(),
+      /** Jalur internal yang dibuka saat notifikasi diketuk. */
+      tautan: v.string(),
+      /** "semua" | "peminjam" | "prospek" | "pendana". */
+      audiens: v.string(),
+      /** 1-5; tertinggi tampil lebih dulu di daftar notifikasi. */
+      prioritas: v.number(),
+      mulaiPada: v.number(),
+      berakhirPada: v.number(),
+      /** false = draf/dijeda: tidak dikirim ke siapa pun. */
+      aktif: v.boolean(),
+      dibuatOleh: v.string(),
+      dibuatPada: v.number(),
+      diperbaruiPada: v.number(),
+    })
+      .index("by_aktif", ["aktif"])
+      .index("by_mulai", ["mulaiPada"]),
+
     kuitansi: defineTable({
       nomor: v.string(),
       userId: v.id("users"),

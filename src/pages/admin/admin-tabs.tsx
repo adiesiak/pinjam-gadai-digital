@@ -53,6 +53,7 @@ import {
   type GrupSidebar,
 } from "@/components/admin/admin-sidebar";
 import { KycPanel } from "@/components/admin/KycPanel";
+import { PromosiNotifikasiPanel } from "@/components/admin/PromosiNotifikasiPanel";
 import { PenyediaOverviewAdmin } from "@/components/admin/overview-admin";
 import { DpdTab, LelangTab, LoanAllocationQueueTab } from "@/components/admin/OperationsTabs";
 import { SyariahPanel } from "@/components/admin/SyariahPanel";
@@ -656,7 +657,12 @@ export function AdminTabs({
     landing: <PanelLanding />,
     banner: <PanelBannerPromo />,
     pendana: <PanelPendana />,
-    pengumuman: <PanelPengumuman />,
+    pengumuman: (
+      <div className="space-y-4">
+        <PanelPengumuman />
+        <PromosiNotifikasiPanel />
+      </div>
+    ),
     promo: <PanelPromo />,
     "editor-promo": <PanelEditorPromo />,
     voucher: <PanelVoucher />,
