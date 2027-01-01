@@ -1,9 +1,9 @@
 {
-  "versionCode": 404,
-  "versionName": "9.38.0",
+  "versionCode": 405,
+  "versionName": "9.39.0",
   "minVersionCode": 337,
   "apkUrl": "/pindai.apk",
-  "ukuranByte": 22700412,
-  "sha256": "F36D6DAFD0E79CE2621DEB3B0C2F08BD5BED4EB830D5A878F12EE3CE320CC87A",
-  "catatan": "Desain: audit visual nyata + teks minimum 12px & target sentuh 44px untuk semua permukaan, peta perjalanan pinjaman & penanda kepercayaan di beranda, langkah verifikasi pembayaran manual, keputusan mode gelap lintas platform, perbaikan tanggal terpotong."
+  "ukuranByte": 22700528,
+  "sha256": "D7408F4A21A269290B3D796E78B0B0255A941FA5CC6B89AE048DC0A08D107687",
+  "catatan": "Denda baru: 1%/hari untuk 7 hari pertama, 2%/hari mulai hari ke-8 sampai batas 100% dari pokok. Rincian denda tampil di formulir pengajuan sebelum kirim, dan pendana melihat 12 poin risiko lengkap di lembar persetujuan. Selaras dengan website."
 }
