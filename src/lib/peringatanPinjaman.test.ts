@@ -30,7 +30,12 @@ const semua = daftar.join(" ");
 const ringkas = ringkasKonsekuensi(TARIF);
 
 cek("denda harian memakai koma desimal", semua.includes("0,5% per hari"));
-cek("batas denda ikut tarif", semua.includes("dibatasi 10% dari pokok"));
+cek("batas denda ikut tarif", semua.includes("sampai batas 10% dari pokok"));
+cek(
+  "tier kedua 2% per hari disebut untuk hari ke-8 sampai ke-21",
+  semua.includes("2% per hari untuk hari ke-8 sampai ke-21") &&
+    semua.includes("tetap 2% per hari setelahnya"),
+);
 cek("menyebut masa tenggang", semua.includes("Tidak ada masa tenggang"));
 cek(
   `ambang somasi sama dengan mesin somasi (hari ke-${MIN_HARI_SOMASI})`,
@@ -42,7 +47,7 @@ cek("menawarkan restrukturisasi sebelum jatuh tempo", semua.includes("restruktur
 
 // Tarif lain harus benar-benar dipakai, bukan versi yang tertulis tetap.
 const lain = konsekuensiKeterlambatan({ perHari: 1, maks: 20 }).join(" ");
-cek("tarif 1%/20% terbaca", lain.includes("1% per hari") && lain.includes("dibatasi 20% dari pokok"));
+cek("tarif 1%/20% terbaca", lain.includes("1% per hari") && lain.includes("sampai batas 20% dari pokok"));
 
 cek("ringkasan memuat denda", ringkas.includes("0,5% per hari"));
 cek("ringkasan memuat somasi", ringkas.includes(`somasi mulai hari ke-${MIN_HARI_SOMASI}`));
