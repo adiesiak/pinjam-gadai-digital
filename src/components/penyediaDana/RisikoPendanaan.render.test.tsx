@@ -44,8 +44,8 @@ const panel = renderToStaticMarkup(
 // Versi 2: istilah biaya 5% berubah dari "potongan admin" menjadi "biaya
 // platform (layanan)", jadi persetujuan versi lama tidak lagi mewakili teksnya.
 cek(
-  "1a versi teks risiko naik ke 4 mengikuti aturan sekarang (deposito, siklus 30 hari, penarikan)",
-  RISK_TEXT_VERSION === 4,
+  "1a versi teks risiko naik ke 5 mengikuti aturan sekarang (tenor deposito, imbal per jenis pinjaman, pembayaran manual, denda)",
+  RISK_TEXT_VERSION === 5,
 );
 cek(
   "1b banner memuat kalimat lengkap yang disetujui pendana",
@@ -89,6 +89,48 @@ cek(
 );
 cek("2g tanpa NaN", !panel.includes("NaN") && !banner.includes("NaN"));
 cek("2h tanpa undefined", !panel.includes("undefined") && !banner.includes("undefined"));
+
+// Aturan pemilik 1 Jan 2027 yang harus terbaca di panel.
+cek(
+  "2p tenor deposito yang tersedia 1, 3, 6, 9, dan 12 bulan",
+  panel.includes("1, 3, 6, 9, dan 12 bulan"),
+);
+cek(
+  "2q imbal cair 30 hari setelah dana dialokasikan",
+  panel.includes("30 hari setelah dana dialokasikan"),
+);
+cek(
+  "2r pembayaran telat baru cair 14 hari setelah jatuh tempo",
+  panel.includes("14 hari setelah jatuh tempo"),
+);
+cek(
+  "2s denda harian 1% untuk 7 hari pertama dan 2% untuk hari ke-8 sampai ke-21",
+  panel.includes("denda harian 1% untuk 7 hari pertama") &&
+    panel.includes("2% untuk hari ke-8 sampai ke-21"),
+);
+cek(
+  "2t tarif imbal mengikuti jenis pinjaman (pribadi 23,5%, konvensional OJK, syariah)",
+  panel.includes("23,5% untuk pinjaman pribadi") &&
+    panel.includes("aturan bunga OJK maksimal") &&
+    panel.includes("aturan syariah maksimalnya"),
+);
+cek(
+  "2u pembayaran imbal dilakukan manual oleh admin",
+  panel.includes("Pembayaran imbal dilakukan manual oleh admin"),
+);
+cek(
+  "2v cara cair bulanan atau di akhir tenor disebut",
+  panel.includes("bulanan atau di akhir tenor"),
+);
+cek(
+  "2w saldo terkunci selama masa deposit dan setoran tambahan dihitung terpisah",
+  panel.includes("saldo terkunci selama masih dalam masa deposit") &&
+    panel.includes("dihitung dengan hitungan sendiri-sendiri"),
+);
+cek(
+  "2x angka 21,67% / pembagian 47:13 tidak lagi dibebankan ke pendana",
+  !panel.includes("21,67%") && !panel.includes("47 : 13"),
+);
 
 // ===== 2b. Panel terlipat secara bawaan =====
 // Dua belas judul poin yang selalu terbuka menghabiskan setengah layar sebelum
