@@ -1,9 +1,9 @@
 {
-  "versionCode": 405,
-  "versionName": "9.39.0",
+  "versionCode": 406,
+  "versionName": "9.40.0",
   "minVersionCode": 337,
   "apkUrl": "/pindai.apk",
-  "ukuranByte": 22700528,
-  "sha256": "D7408F4A21A269290B3D796E78B0B0255A941FA5CC6B89AE048DC0A08D107687",
-  "catatan": "Denda baru: 1%/hari untuk 7 hari pertama, 2%/hari mulai hari ke-8 sampai batas 100% dari pokok. Rincian denda tampil di formulir pengajuan sebelum kirim, dan pendana melihat 12 poin risiko lengkap di lembar persetujuan. Selaras dengan website."
+  "ukuranByte": 22700532,
+  "sha256": "281643544071A4DC62D450C0EF593E50136FCE3A740E0336C5ECCBE86F80DBF2",
+  "catatan": "Panel deposito di ruang pendana kini menampilkan tenor, tarif per siklus, cara cair, hari alokasi, jatuh tempo, proyeksi imbal, dan jadwal imbal per tanggal. Melanjutkan denda 1%/2% dan 12 poin risiko pendana dari versi 9.39.0. Selaras dengan website."
 }
