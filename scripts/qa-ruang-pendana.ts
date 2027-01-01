@@ -516,7 +516,7 @@ cek(
   "kartu membaca nomor dari akun, bukan dari isian yang diketik ulang",
 );
 cek(
-  /isPendana\s*&&\s*!pendanaDepositoSaja\s*&&\s*\(\s*<BatasBagian nama="laporan portofolio">/.test(
+  /isPendana\s*&&\s*!pendanaDepositoSaja(?:\s*&&\s*tampilLengkap)?\s*&&\s*\(\s*<BatasBagian nama="laporan portofolio">/.test(
     halaman,
   ),
   "kartu laporan hanya untuk akun pemilik portofolio non-deposito-saja, bukan admin atau pemantau",
@@ -876,43 +876,43 @@ cek(
 {
   const pola = [
     [
-      /\{!pendanaDepositoSaja && \(\s*<div id="kesehatan"/,
+      /\{!pendanaDepositoSaja(?:\s*&&\s*tampilLengkap)? && \(\s*<div id="kesehatan"/,
       "kesehatan portofolio pinjaman",
     ],
     [
-      /\{!pendanaDepositoSaja && \(\s*<div id="keuntungan"/,
+      /\{!pendanaDepositoSaja(?:\s*&&\s*tampilLengkap)? && \(\s*<div id="keuntungan"/,
       "ringkasan keuntungan pinjaman",
     ],
     [
-      /\{!pendanaDepositoSaja && \(\s*<AturanPerhitungan peran=/,
+      /\{!pendanaDepositoSaja(?:\s*&&\s*tampilLengkap)? && \(\s*<AturanPerhitungan peran=/,
       "aturan hitung pinjaman",
     ],
     [
-      /\{isPendana && !pendanaDepositoSaja && \(\s*<BatasBagian nama="kartu siklus">/,
+      /\{isPendana && !pendanaDepositoSaja(?:\s*&&\s*tampilLengkap)? && \(\s*<BatasBagian nama="kartu siklus">/,
       "kartu siklus pinjaman",
     ],
     [
-      /\{isPendana && !pendanaDepositoSaja && \([\s\S]{0,1000}<KalkulatorImbalPendana \/>/,
+      /\{isPendana && !pendanaDepositoSaja(?:\s*&&\s*tampilLengkap)? && \([\s\S]{0,1000}<KalkulatorImbalPendana \/>/,
       "simulasi penempatan pinjaman",
     ],
     [
-      /\{isPendana && !pendanaDepositoSaja && \([\s\S]{0,1200}<PortofolioPendanaanSection \/>/,
+      /\{isPendana && !pendanaDepositoSaja(?:\s*&&\s*tampilLengkap)? && \([\s\S]{0,1200}<PortofolioPendanaanSection \/>/,
       "portofolio per alokasi pinjaman",
     ],
     [
-      /\{isPendana && !pendanaDepositoSaja && \(\s*<BatasBagian nama="laporan portofolio">/,
+      /\{isPendana && !pendanaDepositoSaja(?:\s*&&\s*tampilLengkap)? && \(\s*<BatasBagian nama="laporan portofolio">/,
       "laporan portofolio pinjaman",
     ],
     [
-      /\{!pendanaDepositoSaja && \(\s*<PengingatJatuhTempoPendana/,
+      /\{!pendanaDepositoSaja(?:\s*&&\s*tampilLengkap)? && \(\s*<PengingatJatuhTempoPendana/,
       "pengingat jatuh tempo pinjaman",
     ],
     [
-      /\{isPendana && !pendanaDepositoSaja && \(\s*<BatasBagian nama="siklus pencairan">/,
+      /\{isPendana && !pendanaDepositoSaja(?:\s*&&\s*tampilLengkap)? && \(\s*<BatasBagian nama="siklus pencairan">/,
       "catatan siklus pencairan pinjaman",
     ],
     [
-      /\{!pendanaDepositoSaja && \(\s*<details[\s\S]{0,700}>\s*Cara membaca ruang ini/,
+      /\{!pendanaDepositoSaja(?:\s*&&\s*tampilLengkap)? && \(\s*<details[\s\S]{0,700}>\s*Cara membaca ruang ini/,
       "panduan membaca catatan pinjaman",
     ],
   ] as const;
@@ -920,13 +920,13 @@ cek(
     cek(polaSumber.test(halaman), `${label} disembunyikan untuk pendana deposito-saja`);
   }
   cek(
-    /pendanaDepositoSaja\s*\?\s*\[\]\s*:\s*\[\{ id: "kesehatan", nomor: 2, teks: "Kesehatan" \}\]/.test(
+    /\(pendanaDepositoSaja(?:\s*\|\|\s*!tampilLengkap)?\s*\?\s*\[\]\s*:\s*\[\{ id: "kesehatan", nomor: 2, teks: "Kesehatan" \}\]/.test(
       halaman,
     ) &&
-      /pendanaDepositoSaja\s*\?\s*\[\]\s*:\s*\[\{ id: "aturan-perhitungan", nomor: 5, teks: "Aturan hitung" \}\]/.test(
+      /\(pendanaDepositoSaja(?:\s*\|\|\s*!tampilLengkap)?\s*\?\s*\[\]\s*:\s*\[\{ id: "aturan-perhitungan", nomor: 5, teks: "Aturan hitung" \}\]/.test(
         halaman,
       ) &&
-      /pendanaDepositoSaja\s*\?\s*\[\]\s*:\s*\[\{ id: "keuntungan", nomor: 6, teks: "Keuntungan" \}\]/.test(
+      /\(pendanaDepositoSaja(?:\s*\|\|\s*!tampilLengkap)?\s*\?\s*\[\]\s*:\s*\[\{ id: "keuntungan", nomor: 6, teks: "Keuntungan" \}\]/.test(
         halaman,
       ),
     "tautan jangkar 2, 5, dan 6 tidak ditampilkan untuk pendana deposito-saja",
@@ -947,6 +947,76 @@ cek(
       halaman.includes("<BagianLaporan />") &&
       halaman.includes("<AturanPerhitungan peran={isPendana ? \"pendana\" : \"pengelola\"} />"),
     "komponen pinjaman tetap tersedia untuk pengelola dan pendana campuran",
+  );
+}
+
+// 14. Mode ringkas ruang penyedia dana: bawaan ringkas; analisis panjang
+// (kesehatan, aturan hitung, rincian keuntungan, kalkulator, laporan) hanya
+// dirender saat mode lengkap dipilih, sedangkan risiko, persetujuan, dan
+// daftar pinjaman tetap tampil. Tautan jangkar bagian tersembunyi ikut hilang.
+{
+  cek(
+    halaman.includes("const [modeRingkas, setModeRingkas] = useState(true);") &&
+      halaman.includes("const tampilLengkap = !modeRingkas;"),
+    "mode ringkas menjadi bawaan ruang penyedia dana",
+  );
+  const tersembunyi = [
+    [
+      /\{!pendanaDepositoSaja && tampilLengkap && \(\s*<div id="kesehatan"/,
+      "kesehatan portofolio",
+    ],
+    [
+      /\{!pendanaDepositoSaja && tampilLengkap && \(\s*<AturanPerhitungan peran=/,
+      "aturan hitung",
+    ],
+    [
+      /\{!pendanaDepositoSaja && tampilLengkap && \(\s*<div id="keuntungan"/,
+      "ringkasan keuntungan",
+    ],
+    [
+      /\{isPendana && !pendanaDepositoSaja && tampilLengkap && \([\s\S]{0,1000}<KalkulatorImbalPendana \/>/,
+      "kalkulator penempatan",
+    ],
+    [
+      /\{isPendana && !pendanaDepositoSaja && tampilLengkap && \([\s\S]{0,1200}<PortofolioPendanaanSection \/>/,
+      "portofolio per alokasi",
+    ],
+    [
+      /\{isPendana && !pendanaDepositoSaja && tampilLengkap && \(\s*<BatasBagian nama="laporan portofolio">/,
+      "laporan portofolio",
+    ],
+  ] as const;
+  for (const [polaSumber, label] of tersembunyi) {
+    cek(
+      polaSumber.test(halaman),
+      `${label} hanya dirender di mode lengkap`,
+    );
+  }
+  cek(
+    halaman.includes("<PanelRisikoPendanaan />") &&
+      halaman.includes("<BagianPersetujuan aktif={bolehLihat} />") &&
+      /\{!pendanaDepositoSaja && \(\s*<>[\s\S]{0,200}<KepalaFolio\s+nomor=\{8\}/.test(
+        halaman,
+      ),
+    "risiko, persetujuan, dan daftar pinjaman tetap tampil di mode ringkas",
+  );
+  cek(
+    /pendanaDepositoSaja \|\| !tampilLengkap\s*\?\s*\[\]\s*:\s*\[\{ id: "kesehatan"/.test(
+      halaman,
+    ) &&
+      /pendanaDepositoSaja \|\| !tampilLengkap\s*\?\s*\[\]\s*:\s*\[\{ id: "aturan-perhitungan"/.test(
+        halaman,
+      ) &&
+      /pendanaDepositoSaja \|\| !tampilLengkap\s*\?\s*\[\]\s*:\s*\[\{ id: "keuntungan"/.test(
+        halaman,
+      ),
+    "tautan jangkar 2, 5, dan 6 juga hilang di mode ringkas",
+  );
+  cek(
+    halaman.includes("Tampilkan analisis & aturan lengkap") &&
+      halaman.includes("Kembali ke mode ringkas") &&
+      halaman.includes("Mode ringkas: kesehatan portofolio"),
+    "tombol mode ringkas berlabel jelas dan menjelaskan apa yang disembunyikan",
   );
 }
 

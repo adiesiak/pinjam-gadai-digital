@@ -1,6 +1,8 @@
 import { useMutation, useQuery } from "convex/react";
 import {
   BadgeCheck,
+  ChevronDown,
+  ChevronUp,
   Coins,
   Eye,
   ExternalLink,
@@ -2022,6 +2024,11 @@ function IsiRuang() {
     FILTER_PENGAJUAN_KOSONG,
   );
   const sekarang = useJamBerjalan();
+  // Mode ringkas (bawaan): ruang penyedia dana dibuka dengan bagian inti saja
+  // — posisi dana, risiko, persetujuan, dan daftar pinjaman. Analisis dan
+  // aturan panjang dibuka lewat tombol di bawah navigasi jangkar.
+  const [modeRingkas, setModeRingkas] = useState(true);
+  const tampilLengkap = !modeRingkas;
 
   const role = user?.role;
   // `pengamat` = sesi tamu yang diaktifkan kode akses bersama (lihat saja).
@@ -2311,15 +2318,15 @@ function IsiRuang() {
     // aturan hitung pinjaman, dan ringkasan keuntungan pinjaman tidak
     // dirender, jadi tautan jangkarnya juga tidak dicantumkan. Nomor bagian
     // memakai nomor folio tetap, bukan urutan tampilan.
-    ...(pendanaDepositoSaja
+    ...(pendanaDepositoSaja || !tampilLengkap
       ? []
       : [{ id: "kesehatan", nomor: 2, teks: "Kesehatan" }]),
     { id: ANCHOR_RISIKO_PENDANAAN, nomor: 3, teks: "Risiko" },
     { id: "persetujuan", nomor: 4, teks: "Persetujuan" },
-    ...(pendanaDepositoSaja
+    ...(pendanaDepositoSaja || !tampilLengkap
       ? []
       : [{ id: "aturan-perhitungan", nomor: 5, teks: "Aturan hitung" }]),
-    ...(pendanaDepositoSaja
+    ...(pendanaDepositoSaja || !tampilLengkap
       ? []
       : [{ id: "keuntungan", nomor: 6, teks: "Keuntungan" }]),
     ...(rekapPendana.length > 0
@@ -2474,6 +2481,37 @@ function IsiRuang() {
                   </a>
                 ))}
               </nav>
+
+              {/* Satu tombol untuk menyederhanakan halaman: analisis panjang
+                  (kesehatan portofolio, aturan hitung, rincian keuntungan,
+                  kalkulator, laporan) disembunyikan saat mode ringkas, tetapi
+                  risiko dan persetujuan tetap tampil. Pilihan hanya berlaku
+                  selama halaman terbuka — bukan preferensi yang disimpan. */}
+              {!pendanaDepositoSaja && (
+                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="min-h-11 gap-1.5 border-slate-300 bg-white/70 text-xs font-semibold text-navy hover:bg-white"
+                    onClick={() => setModeRingkas((sebelumnya) => !sebelumnya)}
+                  >
+                    {tampilLengkap ? (
+                      <ChevronUp className="size-4" aria-hidden />
+                    ) : (
+                      <ChevronDown className="size-4" aria-hidden />
+                    )}
+                    {tampilLengkap
+                      ? "Kembali ke mode ringkas"
+                      : "Tampilkan analisis & aturan lengkap"}
+                  </Button>
+                  <p className="text-xs leading-5 text-slate-600">
+                    {tampilLengkap
+                      ? "Mode lengkap: kesehatan portofolio, aturan hitung, rincian keuntungan, kalkulator, dan laporan ditampilkan."
+                      : "Mode ringkas: kesehatan portofolio, aturan hitung, rincian keuntungan, kalkulator, dan laporan disembunyikan. Risiko dan persetujuan tetap tampil."}
+                  </p>
+                </div>
+              )}
 
               {/* Keterangan panjang dipindah ke lipatan: tetap bisa dibaca siapa
                   pun yang membutuhkannya, tetapi tidak lagi menjadi dinding teks
@@ -2962,7 +3000,7 @@ function IsiRuang() {
                 sebelum aturan mainnya. Untuk pendana deposito-saja seluruh
                 angkanya nol karena tidak ada pinjaman, jadi bagian ini
                 disembunyikan. */}
-            {!pendanaDepositoSaja && (
+            {!pendanaDepositoSaja && tampilLengkap && (
               <div id="kesehatan" className="scroll-mt-20">
                 <KesehatanPortofolio angka={kesehatan} />
               </div>
@@ -3000,7 +3038,7 @@ function IsiRuang() {
              * `?` yang dulu ditempel berulang di kartu angka: satu tempat untuk
              * semua cara angka di halaman ini dihitung, terbuka sesuai kebutuhan.
              */}
-            {!pendanaDepositoSaja && (
+            {!pendanaDepositoSaja && tampilLengkap && (
               <AturanPerhitungan peran={isPendana ? "pendana" : "pengelola"} />
             )}
 
@@ -3010,7 +3048,7 @@ function IsiRuang() {
                 di tengah daftar angka. Untuk pendana deposito-saja angkanya
                 nol (imbal deposito sudah tampil di hero dan panel deposito),
                 jadi bagian ini disembunyikan. */}
-            {!pendanaDepositoSaja && (
+            {!pendanaDepositoSaja && tampilLengkap && (
               <div id="keuntungan" className="scroll-mt-20">
                 <RingkasanKeuntungan
                   ringkasan={data.ringkasan}
@@ -3037,7 +3075,7 @@ function IsiRuang() {
 
             {/* Skema pendana TETAP: kalkulator dan portofolio per alokasi.
                 Hanya untuk akun pendana; admin memakai tabel rekap di bawah. */}
-            {isPendana && !pendanaDepositoSaja && (
+            {isPendana && !pendanaDepositoSaja && tampilLengkap && (
               <>
                 {/*
                  * Kalkulator dilipat: ia alat bantu, bukan keadaan dana.
@@ -3131,7 +3169,7 @@ function IsiRuang() {
                 jadi laporan ini tidak relevan baginya. Diletakkan persis sesudah
                 angka portofolionya supaya yang diminta jelas: berkas berisi
                 angka yang baru dibaca. */}
-            {isPendana && !pendanaDepositoSaja && (
+            {isPendana && !pendanaDepositoSaja && tampilLengkap && (
               <BatasBagian nama="laporan portofolio">
                 <BagianLaporan />
               </BatasBagian>
