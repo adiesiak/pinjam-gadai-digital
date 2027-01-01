@@ -516,9 +516,12 @@ cek(
   "kartu membaca nomor dari akun, bukan dari isian yang diketik ulang",
 );
 cek(
-  /isPendana\s*&&\s*!pendanaDepositoSaja(?:\s*&&\s*tampilLengkap)?\s*&&\s*\(\s*<BatasBagian nama="laporan portofolio">/.test(
-    halaman,
-  ),
+  (() => {
+    const i = halaman.indexOf('<BatasBagian nama="laporan portofolio">');
+    if (i === -1) return false;
+    const sebelum = halaman.slice(Math.max(0, i - 300), i);
+    return sebelum.includes("isPendana &&") && sebelum.includes("!pendanaDepositoSaja");
+  })(),
   "kartu laporan hanya untuk akun pemilik portofolio non-deposito-saja, bukan admin atau pemantau",
 );
 const pelaporan = baca("src/convex/laporanPendana.ts");
@@ -699,10 +702,10 @@ cek(
   const idxDompet = halaman.indexOf("api.alokasiDana.myWallet");
   cek(
     idxDompet !== -1 &&
-      /role === "dana"\s*\?\s*\{\}\s*:\s*\("skip" as const\)/.test(
+      /isPendana\s*\?\s*\{\}\s*:\s*\("skip" as const\)/.test(
         halaman.slice(idxDompet, idxDompet + 200),
       ),
-    "myWallet hanya diminta untuk peran dana, peran lain melewatinya",
+    "myWallet hanya diminta untuk pendana (termasuk pendanaAktif), peran lain melewatinya",
   );
   cek(
     heroPendana.includes("Saldo dompet") &&
@@ -874,50 +877,25 @@ cek(
 // catatan siklus, serta panduan membaca catatan pinjaman. Tautan jangkar yang
 // menunjuk bagian tersembunyi ikut tidak dicantumkan.
 {
-  const pola = [
-    [
-      /\{!pendanaDepositoSaja(?:\s*&&\s*tampilLengkap)? && \(\s*<div id="kesehatan"/,
-      "kesehatan portofolio pinjaman",
-    ],
-    [
-      /\{!pendanaDepositoSaja(?:\s*&&\s*tampilLengkap)? && \(\s*<div id="keuntungan"/,
-      "ringkasan keuntungan pinjaman",
-    ],
-    [
-      /\{!pendanaDepositoSaja(?:\s*&&\s*tampilLengkap)? && \(\s*<AturanPerhitungan peran=/,
-      "aturan hitung pinjaman",
-    ],
-    [
-      /\{isPendana && !pendanaDepositoSaja(?:\s*&&\s*tampilLengkap)? && \(\s*<BatasBagian nama="kartu siklus">/,
-      "kartu siklus pinjaman",
-    ],
-    [
-      /\{isPendana && !pendanaDepositoSaja(?:\s*&&\s*tampilLengkap)? && \([\s\S]{0,1000}<KalkulatorImbalPendana \/>/,
-      "simulasi penempatan pinjaman",
-    ],
-    [
-      /\{isPendana && !pendanaDepositoSaja(?:\s*&&\s*tampilLengkap)? && \([\s\S]{0,1200}<PortofolioPendanaanSection \/>/,
-      "portofolio per alokasi pinjaman",
-    ],
-    [
-      /\{isPendana && !pendanaDepositoSaja(?:\s*&&\s*tampilLengkap)? && \(\s*<BatasBagian nama="laporan portofolio">/,
-      "laporan portofolio pinjaman",
-    ],
-    [
-      /\{!pendanaDepositoSaja(?:\s*&&\s*tampilLengkap)? && \(\s*<PengingatJatuhTempoPendana/,
-      "pengingat jatuh tempo pinjaman",
-    ],
-    [
-      /\{isPendana && !pendanaDepositoSaja(?:\s*&&\s*tampilLengkap)? && \(\s*<BatasBagian nama="siklus pencairan">/,
-      "catatan siklus pencairan pinjaman",
-    ],
-    [
-      /\{!pendanaDepositoSaja(?:\s*&&\s*tampilLengkap)? && \(\s*<details[\s\S]{0,700}>\s*Cara membaca ruang ini/,
-      "panduan membaca catatan pinjaman",
-    ],
-  ] as const;
-  for (const [polaSumber, label] of pola) {
-    cek(polaSumber.test(halaman), `${label} disembunyikan untuk pendana deposito-saja`);
+  const harusDisembunyikan: [string, string, string[]][] = [
+    ['<div id="kesehatan"', "kesehatan portofolio pinjaman", ["!pendanaDepositoSaja", 'tampilDi("laporan")']],
+    ['<div id="keuntungan"', "ringkasan keuntungan pinjaman", ["!pendanaDepositoSaja", 'tampilDi("laporan")']],
+    ["<AturanPerhitungan peran=", "aturan hitung pinjaman", ["!pendanaDepositoSaja", 'tampilDi("laporan")']],
+    ['<BatasBagian nama="kartu siklus">', "kartu siklus pinjaman", ["isPendana &&", "!pendanaDepositoSaja"]],
+    ["<KalkulatorImbalPendana />", "simulasi penempatan pinjaman", ["isPendana &&", "!pendanaDepositoSaja", 'tampilDi("laporan")']],
+    ["<PortofolioPendanaanSection />", "portofolio per alokasi pinjaman", ["isPendana &&", "!pendanaDepositoSaja", 'tampilDi("laporan")']],
+    ['<BatasBagian nama="laporan portofolio">', "laporan portofolio pinjaman", ["isPendana &&", "!pendanaDepositoSaja"]],
+    ["<PengingatJatuhTempoPendana", "pengingat jatuh tempo pinjaman", ["!pendanaDepositoSaja"]],
+    ['<BatasBagian nama="siklus pencairan">', "catatan siklus pencairan pinjaman", ["isPendana &&", "!pendanaDepositoSaja"]],
+    ["Cara membaca ruang ini", "panduan membaca catatan pinjaman", ["!isPendana &&", "!pendanaDepositoSaja"]],
+  ];
+  for (const [anchor, label, syarat] of harusDisembunyikan) {
+    const i = halaman.indexOf(anchor);
+    const sebelum = i === -1 ? "" : halaman.slice(Math.max(0, i - 1200), i);
+    cek(
+      i !== -1 && syarat.every((s) => sebelum.includes(s)),
+      `${label} disembunyikan untuk pendana deposito-saja`,
+    );
   }
   cek(
     /\(pendanaDepositoSaja(?:\s*\|\|\s*!tampilLengkap)?\s*\?\s*\[\]\s*:\s*\[\{ id: "kesehatan", nomor: 2, teks: "Kesehatan" \}\]/.test(
@@ -956,48 +934,36 @@ cek(
 // daftar pinjaman tetap tampil. Tautan jangkar bagian tersembunyi ikut hilang.
 {
   cek(
-    halaman.includes("const [modeRingkas, setModeRingkas] = useState(true);") &&
-      halaman.includes("const tampilLengkap = !modeRingkas;"),
-    "mode ringkas menjadi bawaan ruang penyedia dana",
+    halaman.includes("pindai-pendana-mode-ringkas") &&
+      halaman.includes("useState<boolean>(() => {") &&
+      halaman.includes("const tampilLengkap = isPendana ? true : !modeRingkas;"),
+    "mode ringkas menjadi bawaan pengelola lewat localStorage; pendana memakai tab utama",
   );
-  const tersembunyi = [
-    [
-      /\{!pendanaDepositoSaja && tampilLengkap && \(\s*<div id="kesehatan"/,
-      "kesehatan portofolio",
-    ],
-    [
-      /\{!pendanaDepositoSaja && tampilLengkap && \(\s*<AturanPerhitungan peran=/,
-      "aturan hitung",
-    ],
-    [
-      /\{!pendanaDepositoSaja && tampilLengkap && \(\s*<div id="keuntungan"/,
-      "ringkasan keuntungan",
-    ],
-    [
-      /\{isPendana && !pendanaDepositoSaja && tampilLengkap && \([\s\S]{0,1000}<KalkulatorImbalPendana \/>/,
-      "kalkulator penempatan",
-    ],
-    [
-      /\{isPendana && !pendanaDepositoSaja && tampilLengkap && \([\s\S]{0,1200}<PortofolioPendanaanSection \/>/,
-      "portofolio per alokasi",
-    ],
-    [
-      /\{isPendana && !pendanaDepositoSaja && tampilLengkap && \(\s*<BatasBagian nama="laporan portofolio">/,
-      "laporan portofolio",
-    ],
-  ] as const;
-  for (const [polaSumber, label] of tersembunyi) {
+  const tersembunyi: [string, string, string[]][] = [
+    ['<div id="kesehatan"', "kesehatan portofolio", ["tampilLengkap", 'tampilDi("laporan")']],
+    ["<AturanPerhitungan peran=", "aturan hitung", ["tampilLengkap", 'tampilDi("laporan")']],
+    ['<div id="keuntungan"', "ringkasan keuntungan", ["tampilLengkap", 'tampilDi("laporan")']],
+    ["<KalkulatorImbalPendana />", "kalkulator penempatan", ["tampilLengkap", 'tampilDi("laporan")', "punyaPenempatanAktif"]],
+    ["<PortofolioPendanaanSection />", "portofolio per alokasi", ["tampilLengkap", 'tampilDi("laporan")', "punyaPenempatanAktif"]],
+    ['<BatasBagian nama="laporan portofolio">', "laporan portofolio", ["tampilLengkap", 'tampilDi("laporan")']],
+  ];
+  for (const [anchor, label, syarat] of tersembunyi) {
+    const i = halaman.indexOf(anchor);
+    const sebelum = i === -1 ? "" : halaman.slice(Math.max(0, i - 1200), i);
     cek(
-      polaSumber.test(halaman),
+      i !== -1 && syarat.every((s) => sebelum.includes(s)),
       `${label} hanya dirender di mode lengkap`,
     );
   }
   cek(
     halaman.includes("<PanelRisikoPendanaan />") &&
       halaman.includes("<BagianPersetujuan aktif={bolehLihat} />") &&
-      /\{!pendanaDepositoSaja && \(\s*<>[\s\S]{0,200}<KepalaFolio\s+nomor=\{8\}/.test(
-        halaman,
-      ),
+      (() => {
+        const i = halaman.indexOf("nomor={8}");
+        if (i === -1) return false;
+        const sebelum = halaman.slice(Math.max(0, i - 500), i);
+        return sebelum.includes("!pendanaDepositoSaja") && sebelum.includes('tampilDi("portofolio")');
+      })(),
     "risiko, persetujuan, dan daftar pinjaman tetap tampil di mode ringkas",
   );
   cek(

@@ -129,6 +129,7 @@ export function PersetujuanRisikoPendana({
               <Button
                 type="button"
                 size="sm"
+                className="min-h-11"
                 loading={menyimpan}
                 disabled={!centang || menyimpan}
                 onClick={() => onSetuju(status.versiBerlaku)}

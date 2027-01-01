@@ -24,7 +24,6 @@ function cek(syarat: boolean, label: string): void {
 
 const DASAR = {
   jumlah: 1_000_000,
-  referensi: "TRF-882301",
   tanggal: Date.UTC(2026, 9, 23),
   ukuranBukti: 400_000,
   adaBukti: true,
@@ -50,14 +49,6 @@ cek(
   "nominal di atas batas Rp500.000.000 ditolak",
 );
 cek(
-  validasiSetoran({ ...DASAR, referensi: "  ab  " }) !== null,
-  "referensi terlalu pendek ditolak",
-);
-cek(
-  validasiSetoran({ ...DASAR, referensi: "x".repeat(121) }) !== null,
-  "referensi terlalu panjang ditolak",
-);
-cek(
   validasiSetoran({ ...DASAR, tanggal: DASAR.sekarang + 10 * 60_000 }) !== null,
   "tanggal transfer di masa depan ditolak",
 );
@@ -80,6 +71,18 @@ const komponen = readFileSync(
   "utf8",
 );
 const halaman = readFileSync("src/pages/PenyediaDana.tsx", "utf8");
+const riwayat = readFileSync(
+  "src/components/penyediaDana/RiwayatSetoranPendana.tsx",
+  "utf8",
+);
+const banner = readFileSync(
+  "src/components/penyediaDana/BannerStatusSetoran.tsx",
+  "utf8",
+);
+const zeroState = readFileSync(
+  "src/components/penyediaDana/PenyediaDanaZeroState.tsx",
+  "utf8",
+);
 const pengaturan = readFileSync(
   "src/components/admin/SystemConfigPanel.tsx",
   "utf8",
@@ -117,10 +120,12 @@ cek(
   "tombol setoran terkunci saat setoran manual belum dibuka admin",
 );
 cek(
-  komponen.includes("menunggu_verifikasi") &&
-    komponen.includes("Terverifikasi") &&
-    komponen.includes("Ditolak"),
-  "tiga status setoran diterjemahkan ke bahasa layar",
+  riwayat.includes("menunggu_verifikasi") &&
+    riwayat.includes("Menunggu verifikasi") &&
+    riwayat.includes("Aktif") &&
+    riwayat.includes("Selesai") &&
+    riwayat.includes("Ditolak"),
+  "status setoran diterjemahkan ke bahasa layar di riwayat",
 );
 cek(
   /isPendana\s*&&[\s\S]{0,500}<BatasBagian nama="pengajuan penempatan">[\s\S]{0,120}<AjukanPenempatan/.test(
@@ -151,12 +156,56 @@ cek(
   "batas minimal di layar sama dengan batas server (Rp1.000.000)",
 );
 cek(
-  komponen.includes('d.metodePembayaran === "tunai"'),
-  "setoran manual tunai tampil dengan label Tunai di riwayat",
+  riwayat.includes('metode === "tunai"') && riwayat.includes('"Tunai"'),
+  "setoran manual tunai lama tetap tampil dengan label Tunai di riwayat",
 );
 cek(
   !komponen.includes("—"),
   "copy kartu bebas tanda pisah panjang",
+);
+cek(
+  !komponen.includes('"qris"') && !komponen.includes("referensiTransfer"),
+  "form tidak meminta QRIS maupun nomor referensi transfer",
+);
+cek(
+  komponen.includes("Langkah ${langkah} dari 2") &&
+    komponen.includes("Lanjut ke transfer") &&
+    komponen.includes("Ringkasan setoran"),
+  "form setoran dua langkah dengan ringkasan sebelum transfer",
+);
+cek(
+  komponen.includes("Setoran terkirim") &&
+    komponen.includes("Salin nomor referensi") &&
+    komponen.includes("Lihat riwayat setoran"),
+  "layar sukses menampilkan nomor referensi dan langkah berikutnya",
+);
+cek(
+  komponen.includes("Pratinjau bukti transfer") &&
+    komponen.includes('role="alert"') &&
+    komponen.includes("aria-invalid"),
+  "unggah bukti punya pratinjau dan galat inline yang aksesibel",
+);
+cek(
+  komponen.includes("bukan deposito perbankan") &&
+    komponen.includes("tidak dijamin LPS"),
+  "batas deposito pendana dijelaskan di dekat tombol dan formulir",
+);
+cek(
+  komponen.includes("/pendana/panduan") &&
+    zeroState.includes("/pendana/panduan") &&
+    banner.includes("menunggu verifikasi"),
+  "panduan ditautkan di zero-state, kartu, dan layar sukses",
+);
+cek(
+  /tampilkanKartu=\{tabUtama === "setoran"\}/.test(halaman) &&
+    halaman.includes("PenyediaDanaZeroState") &&
+    halaman.includes("BannerStatusSetoran"),
+  "halaman memakai tab utama, zero-state, dan banner status setoran",
+);
+cek(
+  halaman.includes("pendanaAktif === true") &&
+    halaman.includes("user?.pendanaAktif"),
+  "gerbang UI pendana mengikuti penanda pendanaAktif dari server",
 );
 cek(
   pengaturan.includes('upd("manualDepositEnabled"') &&

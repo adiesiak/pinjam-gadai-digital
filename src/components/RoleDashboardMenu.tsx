@@ -77,7 +77,7 @@ export function RoleDashboardMenu() {
   const menuSpaces =
     role === "admin"
       ? [modeAdmin, ruangPenyediaDana, modeNasabah]
-      : role === "dana" || role === "pengamat"
+      : role === "dana" || role === "pengamat" || user?.pendanaAktif === true
         ? [ruangPenyediaDana, modeNasabah]
         : [modeNasabah];
 

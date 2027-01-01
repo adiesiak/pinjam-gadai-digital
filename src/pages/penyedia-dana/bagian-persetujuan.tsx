@@ -58,7 +58,13 @@ export function BagianPersetujuan({ aktif }: { aktif: boolean }) {
       {persetujuan !== undefined && (
         <PersetujuanRisikoPendana
           status={persetujuan}
-          peran={persetujuan.peran}
+          peran={
+            persetujuan.peran === "admin" || persetujuan.peran === "pengamat"
+              ? persetujuan.peran
+              : persetujuan.bolehSetuju
+                ? "dana"
+                : persetujuan.peran
+          }
           bolehSetuju={persetujuan.bolehSetuju}
           menyimpan={menyimpan}
           galat={galat}

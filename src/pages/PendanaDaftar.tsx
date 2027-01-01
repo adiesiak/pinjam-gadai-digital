@@ -1,6 +1,7 @@
 import { useMutation } from "convex/react";
 import {
   ArrowRight,
+  BookOpen,
   CalendarClock,
   CheckCircle2,
   Loader2,
@@ -219,6 +220,12 @@ export default function PendanaDaftar() {
                   </a>
                 </Button>
                 <Button asChild variant="outline" className="min-h-11 border-border bg-card">
+                  <Link to="/pendana/panduan">
+                    <BookOpen className="mr-2 size-4" aria-hidden="true" />
+                    Panduan pendana baru
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" className="min-h-11 border-border bg-card">
                   <Link to="/auth?returnTo=%2Fpenyedia-dana">
                     Sudah terdaftar? Masuk
                     <ArrowRight className="ml-2 size-4" aria-hidden="true" />
@@ -279,6 +286,16 @@ export default function PendanaDaftar() {
                       Nomor yang Anda isi:{" "}
                       <span className="font-medium text-foreground">{nomorWhatsApp.trim()}</span>
                       . Jika ada perubahan, sampaikan saat dihubungi.
+                    </p>
+                    <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                      Langkah berikutnya sudah dirangkum di{" "}
+                      <Link
+                        to="/pendana/panduan"
+                        className="font-medium text-primary underline underline-offset-4"
+                      >
+                        panduan pendana baru
+                      </Link>
+                      .
                     </p>
                     <div className="mt-4 rounded-xl border border-border bg-muted/40 p-3 text-left">
                       <p className="text-xs font-semibold text-foreground">

@@ -807,9 +807,9 @@ export const myDeposits = query({
       .query("deposits")
       .withIndex("by_dana", (q) => q.eq("danaId", userId))
       .collect();
-    return rows
-      .sort((a, b) => b._creationTime - a._creationTime)
-      .map((d) => ({
+    const urut = rows.sort((a, b) => b._creationTime - a._creationTime);
+    return await Promise.all(
+      urut.map(async (d) => ({
         _id: d._id,
         _creationTime: d._creationTime,
         jumlah: d.jumlah,
@@ -829,8 +829,15 @@ export const myDeposits = query({
         caraCairKeuntungan: d.caraCairKeuntungan ?? "akhir",
         keuntunganDibayarkan: d.keuntunganDibayarkan ?? 0,
         tarifPersenPerSiklus: d.tarifPersenPerSiklus ?? TARIF_PER_SIKLUS[d.tenorBulan ?? 1],
+        // Tautan bukti hanya untuk pemilik setoran; dipakai riwayat agar
+        // pendana bisa mengunduh bukti yang pernah ia unggah.
+        buktiUrl:
+          d.buktiPembayaranId === undefined
+            ? null
+            : await ctx.storage.getUrl(d.buktiPembayaranId),
         ...proyeksiDepositoPendana(d, sekarang),
-      }));
+      })),
+    );
   },
 });
 

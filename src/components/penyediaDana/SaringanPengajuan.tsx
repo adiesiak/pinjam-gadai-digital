@@ -142,7 +142,7 @@ export function SaringanPengajuan({
           {aktif ? " pada tab ini · filter aktif" : " pada tab ini"}
         </p>
         {aktif && (
-          <Button variant="ghost" size="sm" onClick={onReset} className="h-8 text-xs">
+          <Button variant="ghost" size="sm" onClick={onReset} className="min-h-11 text-xs">
             <RotateCcw className="mr-1.5 size-3.5" aria-hidden /> Kosongkan filter
           </Button>
         )}

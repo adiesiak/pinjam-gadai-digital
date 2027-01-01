@@ -64,6 +64,11 @@ const JadiPendana = lazy(
 const PendanaDaftar = lazy(
   denganPercobaan(() => import("./pages/PendanaDaftar.tsx")),
 );
+// Panduan publik pendana baru: dari formulir minat sampai setoran
+// terverifikasi. Tidak memuat data internal atau rekening tujuan.
+const PanduanPendana = lazy(
+  denganPercobaan(() => import("./pages/PanduanPendana.tsx")),
+);
 // Etalase PPOB publik: pembeli tidak perlu akun, jadi halaman ini dimuat
 // terpisah dari dashboard dan tidak menarik mesin pinjaman sama sekali.
 const Ppob = lazy(
@@ -496,6 +501,7 @@ createRoot(document.getElementById("root")!).render(
                 {/* Pintu publik calon pendana: formulir minat, bukan proposal.
                     Proposal tetap di balik RequirePendana di atas. */}
                 <Route path="/pendana/daftar" element={<PendanaDaftar />} />
+                <Route path="/pendana/panduan" element={<PanduanPendana />} />
                 <Route path="/syarat-ketentuan" element={<SyaratKetentuan />} />
                 <Route path="/privasi" element={<Privasi />} />
                 {/* Pemenang undian: bukti publik bahwa undian dijalankan, dengan

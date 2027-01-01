@@ -595,7 +595,7 @@ cek(
   );
   cek(
     halaman.includes("api.alokasiDana.myWallet") &&
-      /role === "dana"\s*\?\s*\{\}\s*:\s*\("skip" as const\)/.test(
+      /isPendana\s*\?\s*\{\}\s*:\s*\("skip" as const\)/.test(
         halaman.slice(
           halaman.indexOf("api.alokasiDana.myWallet"),
           halaman.indexOf("api.alokasiDana.myWallet") + 200,
@@ -607,7 +607,7 @@ cek(
 
 // Riwayat setoran ikut menampilkan proyeksi imbal.
 const ajukan = readFileSync(
-  "src/components/penyediaDana/AjukanPenempatan.tsx",
+  "src/components/penyediaDana/RiwayatSetoranPendana.tsx",
   "utf8",
 );
 cek(

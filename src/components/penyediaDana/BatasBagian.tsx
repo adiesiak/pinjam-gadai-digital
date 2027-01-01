@@ -51,7 +51,7 @@ export class BatasBagian extends Component<
           type="button"
           size="sm"
           variant="outline"
-          className="h-8 gap-1 border-amber-300 bg-white text-xs text-amber-950"
+          className="min-h-11 gap-1 border-amber-300 bg-white text-xs text-amber-950"
           onClick={() => this.setState({ pesan: null })}
         >
           <RotateCcw className="size-3.5" aria-hidden /> Coba lagi

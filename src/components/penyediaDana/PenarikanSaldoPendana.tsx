@@ -368,7 +368,7 @@ export function PenarikanSaldoPendana({ className }: { className?: string }) {
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="mt-1 h-9 gap-1 text-xs text-slate-600"
+                    className="mt-1 min-h-11 gap-1 text-xs text-slate-600"
                     disabled={membatalkan !== null}
                     onClick={() => batalkanPenarikan(row._id)}
                   >

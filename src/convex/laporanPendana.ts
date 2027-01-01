@@ -54,6 +54,7 @@ import { totalPendana } from "../lib/tabelPendana";
 import { ROLES } from "./schema";
 import { apiKeyGatewayWa, kirimViaGateway, type WaSettings } from "./whatsapp";
 import {
+  akunPendanaPribadi,
   namaTampilPendana,
   peranPenyedia,
   ruangPendana,
@@ -122,7 +123,7 @@ export const _dataPelunasan = internalQuery({
     const pendanaId = loan.pendanaId;
     if (pendanaId === undefined) return null;
     const pendana = await ctx.db.get(pendanaId);
-    if (pendana === null || !peranPenyedia(pendana.role as string | undefined)) return null;
+    if (pendana === null || !akunPendanaPribadi(pendana)) return null;
 
     const ruang = await ruangPendana(ctx, pendana);
     const baris = ruang.pinjaman.find((p) => p._id === loanId) ?? null;
@@ -145,7 +146,7 @@ export const _dataPelunasan = internalQuery({
  */
 async function ambilDataPortofolio(ctx: QueryCtx, userId: Id<"users">) {
   const user = await ctx.db.get(userId);
-  if (user === null || !peranPenyedia(user.role as string | undefined)) return null;
+  if (user === null || !akunPendanaPribadi(user)) return null;
   const ruang = await ruangPendana(ctx, user);
   return {
     nomor: user.nomorWhatsApp ?? null,

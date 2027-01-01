@@ -15,16 +15,18 @@ import {
   MoreHorizontal,
   Package,
   Pencil,
+  Receipt,
   ShoppingBag,
   RotateCcw,
   Tag,
   UserRound,
   Timer,
   TriangleAlert,
+  Upload,
   Wallet,
   XCircle,
 } from "lucide-react";
-import { Component, useState, type ReactNode } from "react";
+import { Component, useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
 import { NotificationBell } from "@/components/notifications/NotificationBell";
@@ -58,8 +60,10 @@ import {
   CATATAN_INTERNAL_SINGKAT,
 } from "@/lib/teksRisikoPendanaan";
 import { AjukanPenempatan } from "@/components/penyediaDana/AjukanPenempatan";
+import { BannerStatusSetoran } from "@/components/penyediaDana/BannerStatusSetoran";
 import { DepositoPendana } from "@/components/penyediaDana/DepositoPendana";
 import { PenarikanSaldoPendana } from "@/components/penyediaDana/PenarikanSaldoPendana";
+import { PenyediaDanaZeroState } from "@/components/penyediaDana/PenyediaDanaZeroState";
 import { BagianLaporan } from "@/pages/penyedia-dana/bagian-laporan";
 import { TabLokasi } from "@/pages/penyedia-dana/tab-lokasi";
 import { RekapPendanaUnduhan } from "@/components/penyediaDana/RekapPendanaUnduhan";
@@ -2000,6 +2004,8 @@ function FormUbahPinjaman({
   );
 }
 
+type TabUtama = "ringkasan" | "setoran" | "portofolio" | "laporan";
+
 function IsiRuang() {
   const { user } = useAuth();
   /**
@@ -2023,19 +2029,49 @@ function IsiRuang() {
   const [filter, setFilter] = useState<FilterPengajuan>(
     FILTER_PENGAJUAN_KOSONG,
   );
+  const [tabUtama, setTabUtama] = useState<TabUtama>("ringkasan");
+  const [dialogSetoranTerbuka, setDialogSetoranTerbuka] = useState(false);
   const sekarang = useJamBerjalan();
   // Mode ringkas (bawaan): ruang penyedia dana dibuka dengan bagian inti saja
-  // — posisi dana, risiko, persetujuan, dan daftar pinjaman. Analisis dan
+  // - posisi dana, risiko, persetujuan, dan daftar pinjaman. Analisis dan
   // aturan panjang dibuka lewat tombol di bawah navigasi jangkar.
-  const [modeRingkas, setModeRingkas] = useState(true);
-  const tampilLengkap = !modeRingkas;
+  // Pilihan disimpan di localStorage supaya tidak kembali ke bawaan setiap
+  // kali halaman dibuka. Hanya berlaku untuk admin/pemantau; pendana memakai
+  // tab utama dan selalu melihat isi tab yang dipilih.
+  const [modeRingkas, setModeRingkas] = useState<boolean>(() => {
+    if (typeof window === "undefined") return true;
+    try {
+      const simpan = window.localStorage.getItem("pindai-pendana-mode-ringkas");
+      return simpan === null ? true : simpan === "1";
+    } catch {
+      return true;
+    }
+  });
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(
+        "pindai-pendana-mode-ringkas",
+        modeRingkas ? "1" : "0",
+      );
+    } catch {
+      // localStorage bisa diblokir (mode privat); pilihan tetap berlaku di tab ini.
+    }
+  }, [modeRingkas]);
 
   const role = user?.role;
+  // Server sudah menerima `pendanaAktif` sebagai penanda kemampuan pendana
+  // (akun nasabah yang juga mendanai). Gerbang UI harus memakai aturan yang
+  // sama supaya akun dual-role tidak melihat layar "akses terbatas".
+  const isPendana =
+    role === "dana" ||
+    (role !== "admin" && role !== "pengamat" && user?.pendanaAktif === true);
   // `pengamat` = sesi tamu yang diaktifkan kode akses bersama (lihat saja).
-  const bolehLihat = role === "dana" || role === "admin" || role === "pengamat";
+  const bolehLihat = isPendana || role === "admin" || role === "pengamat";
   // Berkas identitas pemohon lebih ketat: hanya akun beremail yang ditunjuk
   // admin (peran `dana`) atau admin sendiri. Sesi kode akses bersama tidak.
-  const bolehBerkas = role === "dana" || role === "admin";
+  const bolehBerkas =
+    role === "dana" || role === "admin" || (isPendana && Boolean(user?.email));
   /**
    * Ruang ini dibaca banyak pihak (pendana dan tim pemantau berkode akses
    * bersama). Untuk pembaca non-admin, identitas peminjam tidak ditampilkan
@@ -2045,11 +2081,11 @@ function IsiRuang() {
    */
   const samar = role !== "admin";
   /**
-   * Ruang ini portofolio pribadi peran `dana`: server hanya mengirim alokasi
-   * atas namanya, jadi tabel perbandingan antarpendana tidak punya apa-apa
-   * untuk dibandingkan dan tidak pernah dibuka untuknya.
+   * Ruang ini portofolio pribadi pendana: server hanya mengirim alokasi atas
+   * namanya, jadi tabel perbandingan antarpendana tidak punya apa-apa untuk
+   * dibandingkan dan tidak pernah dibuka untuknya.
    */
-  const isPendana = role === "dana";
+  const tampilLengkap = isPendana ? true : !modeRingkas;
   /**
    * Tab yang BERLAKU untuk tiap pembaca. Pendana menerima gadai yang pokoknya
    * ia tanggung, tetapi tidak membuka antrean "Belum didanai" milik orang lain;
@@ -2106,7 +2142,7 @@ function IsiRuang() {
   // "Dana tersalurkan". Hanya peran `dana` yang boleh membaca posisi pribadinya.
   const depositoSaya = useQuery(
     api.alokasiDana.depositoSaya,
-    user !== undefined && role === "dana" ? {} : ("skip" as const),
+    user !== undefined && isPendana ? {} : ("skip" as const),
   );
   // Saldo dompet pendana: uang yang sudah masuk, berapa yang bisa ditarik, dan
   // berapa yang sedang terkunci. Dibaca dari ledger lewat query sendiri karena
@@ -2114,7 +2150,23 @@ function IsiRuang() {
   // admin dan pemantau memantau seluruh pendana, bukan dompetnya sendiri.
   const dompet = useQuery(
     api.alokasiDana.myWallet,
-    user !== undefined && role === "dana" ? {} : ("skip" as const),
+    user !== undefined && isPendana ? {} : ("skip" as const),
+  );
+  // Setoran terbaru untuk banner status di puncak halaman dan riwayat lengkap.
+  const setoranSaya = useQuery(
+    api.alokasiDana.myDeposits,
+    user !== undefined && isPendana ? {} : ("skip" as const),
+  );
+  // Status persetujuan risiko dipakai tombol CTA utama: belum setuju berarti
+  // klik diarahkan ke bagian persetujuan, sudah setuju langsung membuka form.
+  const persetujuanSaya = useQuery(
+    api.persetujuanRisiko.statusPersetujuanRisiko,
+    user !== undefined && isPendana ? {} : ("skip" as const),
+  );
+  // Instruksi rekening + sakelar setoran manual untuk CTA dan zero-state.
+  const instruksiSetoran = useQuery(
+    api.system.getPaymentInstructions,
+    user !== undefined && isPendana ? {} : ("skip" as const),
   );
   // Pinjaman dipisah supaya ruang kerja pendana jelas: pengajuan baru yang
   // BELUM didanai, posisi yang SUDAH didanai (berjalan), riwayat lunas, dan
@@ -2217,7 +2269,7 @@ function IsiRuang() {
    * kolom "Jatuh tempo siklus" di bawahnya.
    */
   const jatuhTempoSaya: BarisPengingatPendana[] =
-    role === "dana" && kunciSendiri !== ""
+    isPendana && kunciSendiri !== ""
       ? (data?.pinjaman ?? [])
           .filter(
             (b) =>
@@ -2308,6 +2360,61 @@ function IsiRuang() {
   const pendanaDepositoSaja = isPendana && punyaDeposito && tidakAdaPinjaman;
 
   /**
+   * Akun pendana yang benar-benar baru: belum punya setoran, pinjaman, saldo,
+   * maupun setoran yang sedang menunggu verifikasi. Halaman menggantinya
+   * dengan tiga langkah bernomor, bukan dinding angka nol.
+   */
+  const belumAdaSetoran =
+    isPendana &&
+    depositoSaya !== undefined &&
+    dompet !== undefined &&
+    setoranSaya !== undefined &&
+    depositoSaya.baris.length === 0 &&
+    depositoSaya.ringkasan.totalUangMasuk === 0 &&
+    depositoSaya.ringkasan.setoranMenunggu === 0 &&
+    (data?.pinjaman.length ?? 0) === 0 &&
+    (data?.gadai.length ?? 0) === 0 &&
+    (data?.kredit.length ?? 0) === 0 &&
+    (dompet.saldo ?? 0) === 0 &&
+    (dompet.posisiAlokasi ?? 0) === 0;
+
+  /** Pendana sudah punya penempatan aktif (deposito berjalan atau pinjaman). */
+  const punyaPenempatanAktif =
+    !isPendana ||
+    pinjamanDidanai.length > 0 ||
+    (ringkasanDeposito !== undefined &&
+      (ringkasanDeposito.jumlahAktif > 0 || ringkasanDeposito.pokokBerjalan > 0));
+
+  const bolehSetor =
+    persetujuanSaya !== undefined && !persetujuanSaya.perluSetuju;
+  const jalurSetoranAktif = instruksiSetoran?.setoranManualAktif === true;
+
+  /** Panel mana yang tampil untuk pembaca ini. Pengelola melihat semuanya. */
+  const tampilDi = (bagian: TabUtama) => !isPendana || tabUtama === bagian;
+
+  /** Tidak ada satu pun pinjaman/gadai/kredit atas nama pembaca ini. */
+  const tidakAdaPortofolio =
+    (data?.pinjaman.length ?? 0) === 0 &&
+    (data?.gadai.length ?? 0) === 0 &&
+    (data?.kredit.length ?? 0) === 0;
+
+  // Imbal berikutnya yang belum dibayar, dari jadwal mesin deposito.
+  const jadwalImbalBerikutnya = (depositoSaya?.baris ?? [])
+    .filter((b) => b.berjalan)
+    .flatMap((b) =>
+      (b.jadwalImbal ?? [])
+        .filter((j) => j.kumulatif > b.imbalDibayarkan)
+        .map((j) => ({ ...j, nomorReferensi: b.nomorReferensi })),
+    )
+    .sort((a, b) => a.tanggal - b.tanggal)[0];
+  const teksImbalBerikutnya =
+    jadwalImbalBerikutnya === undefined
+      ? null
+      : jadwalImbalBerikutnya.tanggal <= sekarang
+        ? `Imbal ${rupiah(jadwalImbalBerikutnya.jumlah)} untuk ${jadwalImbalBerikutnya.nomorReferensi} sudah jatuh tempo dan menunggu pembayaran admin.`
+        : `Imbal berikutnya cair ${tanggalRingkas(jadwalImbalBerikutnya.tanggal)} sebesar ${rupiah(jadwalImbalBerikutnya.jumlah)} untuk ${jadwalImbalBerikutnya.nomorReferensi}.`;
+
+  /**
    * Indeks jangkar disusun dari bagian yang PASTI dirender. Sebelumnya
    * "Pendana" selalu dicantumkan, padahal bagiannya hanya ada bila rekap punya
    * baris; di akun tanpa pendana, tautan itu melompat ke tempat kosong.
@@ -2337,6 +2444,35 @@ function IsiRuang() {
       : [{ id: "daftar-pengajuan", nomor: 8, teks: "Daftar pinjaman" }]),
   ];
 
+  function gulirKe(id: string) {
+    if (typeof document === "undefined") return;
+    window.setTimeout(() => {
+      document
+        .getElementById(id)
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 50);
+  }
+
+  /** Aksi utama pendana: minta persetujuan dulu, lalu buka formulir setoran. */
+  function bukaSetoran() {
+    if (!bolehSetor) {
+      gulirKe("persetujuan");
+      return;
+    }
+    setTabUtama("setoran");
+    setDialogSetoranTerbuka(true);
+  }
+
+  function bukaTarikSaldo() {
+    setTabUtama("setoran");
+    gulirKe("tarik-saldo");
+  }
+
+  function bukaRiwayatSetoran() {
+    setTabUtama("setoran");
+    gulirKe("riwayat-setoran");
+  }
+
   return (
     <div className="bg-ambient-glass flex min-h-screen flex-col overflow-x-clip text-slate-900">
       <SkipLink />
@@ -2360,7 +2496,7 @@ function IsiRuang() {
                 ? "Pemantau akun bersama · lihat saja"
                 : role === "admin"
                   ? "Super Admin · dapat mengoreksi data"
-                  : "Portofolio Anda · lihat saja"}
+                  : "Ruang Pendana"}
             </span>
             {/* Satu-satunya pintu ke proposal pendanaan: halaman itu bukan rute
                 publik, jadi pembaca yang sudah membuka ruang ini melanjutkan ke
@@ -2389,7 +2525,9 @@ function IsiRuang() {
       <main
         id="konten"
         tabIndex={-1}
-        className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-9"
+        className={`mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-9 ${
+          isPendana ? "pb-28 sm:pb-9" : ""
+        }`}
       >
         {user !== undefined && !bolehLihat ? (
           <AksesTerbatas />
@@ -2417,7 +2555,7 @@ function IsiRuang() {
                 <span aria-hidden className={`tracking-normal ${FOLIO.kode}`}>
                   {nomorFolio(1)}
                 </span>
-                Ruang pendana
+                Ruang Pendana
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 {/* Badge peran hanya sekali, di bilah atas: mengulanginya di sini
@@ -2437,7 +2575,7 @@ function IsiRuang() {
                 )}
               </div>
               <h1 className="mt-4 text-3xl font-semibold tracking-tight text-navy sm:text-4xl">
-                {isPendana ? "Uang Masuk & Proyeksi Imbal Anda" : "Ringkasan Pendanaan"}
+                {isPendana ? "Penempatan Anda" : "Ringkasan Pendanaan"}
               </h1>
               <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-600">
                 {isPendana
@@ -2453,8 +2591,70 @@ function IsiRuang() {
                   risikonya sebelum membaca angka keuntungan di bawahnya. */}
               <BannerRisikoPendanaan />
 
+              {isPendana && (
+                <>
+                  <PanelRisikoPendanaan />
+                  <BatasBagian nama="persetujuan risiko">
+                    <BagianPersetujuan aktif={bolehLihat} />
+                  </BatasBagian>
+
+                  <div className="mt-4 flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      onClick={bukaSetoran}
+                      disabled={
+                        instruksiSetoran === undefined || !jalurSetoranAktif
+                      }
+                      className="min-h-11 gap-1.5 font-semibold"
+                    >
+                      <Upload className="size-4" aria-hidden="true" />
+                      Setor dana
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={bukaTarikSaldo}
+                      className="min-h-11 gap-1.5"
+                    >
+                      <Wallet className="size-4" aria-hidden="true" />
+                      Tarik saldo
+                    </Button>
+                    <Link
+                      to="/pendana/panduan"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-emerald-800 underline decoration-gold/50 underline-offset-2 hover:text-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2"
+                    >
+                      <FileText className="size-4" aria-hidden="true" />
+                      Panduan pendana
+                    </Link>
+                  </div>
+                  {!bolehSetor && (
+                    <p className="mt-1 text-xs leading-5 text-amber-900">
+                      Tombol Setor dana akan membuka formulir setelah Anda
+                      menyetujui pernyataan risiko di atas.
+                    </p>
+                  )}
+                  {instruksiSetoran !== undefined && !jalurSetoranAktif && (
+                    <p className="mt-1 text-xs leading-5 text-amber-800">
+                      Penerimaan setoran manual belum dibuka admin. Hubungi
+                      admin bila Anda ingin mulai menempatkan dana.
+                    </p>
+                  )}
+
+                  {setoranSaya !== undefined && (
+                    <BannerStatusSetoran
+                      setoran={setoranSaya}
+                      bolehSetor={bolehSetor}
+                      jalurAktif={jalurSetoranAktif}
+                      onLihatRiwayat={bukaRiwayatSetoran}
+                      onKirimUlang={bukaSetoran}
+                    />
+                  )}
+                </>
+              )}
+
               {/* Navigasi jangkar: halaman ini panjang, dan empat bagian besarnya
                   sekarang punya nama yang bisa dituju langsung. */}
+              {!isPendana && (
               <nav
                 aria-label="Bagian halaman"
                 className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5"
@@ -2481,13 +2681,14 @@ function IsiRuang() {
                   </a>
                 ))}
               </nav>
+              )}
 
               {/* Satu tombol untuk menyederhanakan halaman: analisis panjang
                   (kesehatan portofolio, aturan hitung, rincian keuntungan,
                   kalkulator, laporan) disembunyikan saat mode ringkas, tetapi
                   risiko dan persetujuan tetap tampil. Pilihan hanya berlaku
                   selama halaman terbuka — bukan preferensi yang disimpan. */}
-              {!pendanaDepositoSaja && (
+              {!isPendana && !pendanaDepositoSaja && (
                 <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
                   <Button
                     type="button"
@@ -2518,7 +2719,7 @@ function IsiRuang() {
                   yang harus dilewati setiap kali membuka halaman. Isinya soal
                   catatan pinjaman, jadi tidak ditampilkan untuk pendana
                   deposito-saja. */}
-              {!pendanaDepositoSaja && (
+              {!isPendana && !pendanaDepositoSaja && (
                 <details
                   className={`${FOLIO.jalur} mt-4 max-w-3xl px-4 py-3 text-xs leading-6 text-slate-700`}
                 >
@@ -2575,8 +2776,24 @@ function IsiRuang() {
                * pokok berjalan masih relevan.
                */}
               {isPendana ? (
+                belumAdaSetoran ? (
+                  <PenyediaDanaZeroState
+                    bolehSetor={bolehSetor}
+                    jalurAktif={jalurSetoranAktif}
+                    instruksi={
+                      instruksiSetoran !== undefined && instruksiSetoran.tersedia
+                        ? {
+                            namaBank: instruksiSetoran.namaBank,
+                            nomorRekening: instruksiSetoran.nomorRekening,
+                            namaRekening: instruksiSetoran.namaRekening,
+                          }
+                        : null
+                    }
+                    onMulaiSetoran={bukaSetoran}
+                  />
+                ) : (
                 <>
-                  <div className="mt-5 grid items-start gap-5 lg:grid-cols-[22rem_minmax(0,1fr)]">
+                  <div className="mt-5 grid items-start gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
                     <KartuRingkasan
                       label="Uang masuk dari pendana"
                       nilai={
@@ -2602,111 +2819,162 @@ function IsiRuang() {
                       icon={<Wallet className="size-4" />}
                       aksen="dibukukan"
                     />
-                    <dl className={`${FOLIO.jalur} px-4 py-1.5`}>
-                    <BarisAngka
-                      label="Proyeksi imbal deposito (perkiraan)"
-                      nilai={
-                        ringkasanDeposito === undefined
-                          ? "Memuat..."
-                          : rupiah(ringkasanDeposito.proyeksiImbal)
-                      }
-                      detail={
-                        ringkasanDeposito === undefined
-                          ? "sisa hak imbal yang belum dibayar; perkiraan, bukan jaminan"
-                          : ringkasanDeposito.jatuhTempoTerdekat !== null
-                            ? `sisa hak imbal yang belum dibayar; jatuh tempo terdekat ${tanggalRingkas(ringkasanDeposito.jatuhTempoTerdekat)}${
-                                hariAlokasiTerdekat !== null
-                                  ? ` (hari alokasi ${tanggalRingkas(hariAlokasiTerdekat)})`
-                                  : ""
-                              }`
-                            : "sisa hak imbal yang belum dibayar; belum ada deposito berjalan"
-                      }
-                      tanda="perkiraan"
-                      catatanRisiko="Proyeksi, bukan jaminan. Mengikuti tarif tenor yang tersimpan saat setoran."
-                    />
-                    <BarisAngka
-                      label="Deposito berjalan (pokok terkunci)"
-                      nilai={
-                        ringkasanDeposito === undefined
-                          ? "Memuat..."
-                          : rupiah(ringkasanDeposito.pokokBerjalan)
-                      }
-                      detail={
-                        ringkasanDeposito === undefined
-                          ? "pokok deposito yang terkunci sampai jatuh tempo"
-                          : ringkasanDeposito.jumlahAktif === 0
-                            ? "belum ada deposito berjalan; pokok terkunci sampai jatuh tempo"
-                            : `${ringkasanDeposito.jumlahAktif} deposito berjalan; pokok terkunci sampai jatuh tempo; hari alokasi dan jatuh tempo tiap setoran tampil di rincian deposito`
-                      }
-                      tanda="berjalan"
-                      catatanRisiko="Pokok terkunci sampai jatuh tempo. Belum dialokasikan ke pinjaman peminjam."
-                    />
-                    {!pendanaDepositoSaja && (
-                      <BarisAngka
-                        label="Proyeksi imbal pinjaman (perkiraan)"
-                        nilai={rupiah(
-                          data.ringkasan.totalKeuntunganPendanaBelumLunas,
+                    <div className="grid gap-3">
+                      <section
+                        aria-label="Uang yang sudah aktif"
+                        className="rounded-lg border border-emerald-200 bg-emerald-50/40 px-4 py-2"
+                      >
+                        <h2 className="flex items-center gap-2 pt-2 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800">
+                          <span
+                            aria-hidden
+                            className="size-2 shrink-0 rounded-[2px] bg-emerald-700"
+                          />
+                          Sudah aktif
+                        </h2>
+                        <p className="mt-1 text-xs leading-5 text-emerald-950/80">
+                          Uang yang sudah tercatat masuk dan sudah dibayarkan.
+                        </p>
+                        <dl className="mt-1">
+                          <BarisAngka
+                            label="Deposito berjalan (pokok terkunci)"
+                            nilai={
+                              ringkasanDeposito === undefined
+                                ? "Memuat..."
+                                : rupiah(ringkasanDeposito.pokokBerjalan)
+                            }
+                            detail={
+                              ringkasanDeposito === undefined
+                                ? "pokok deposito yang terkunci sampai jatuh tempo"
+                                : ringkasanDeposito.jumlahAktif === 0
+                                  ? "belum ada deposito berjalan; pokok terkunci sampai jatuh tempo"
+                                  : `${ringkasanDeposito.jumlahAktif} deposito berjalan; pokok terkunci sampai jatuh tempo; hari alokasi dan jatuh tempo tiap setoran tampil di rincian deposito`
+                            }
+                            tanda="berjalan"
+                            catatanRisiko="Pokok terkunci sampai jatuh tempo. Belum dialokasikan ke pinjaman peminjam."
+                          />
+                          {!pendanaDepositoSaja && (
+                            <BarisAngka
+                              label="Keuntungan dibukukan (pinjaman tunai)"
+                              nilai={rupiah(
+                                data.ringkasan.totalKeuntunganPendanaLunas,
+                              )}
+                              detail="dari pinjaman lunas, sudah final"
+                              tanda="dibukukan"
+                            />
+                          )}
+                          {ringkasanDeposito !== undefined &&
+                            ringkasanDeposito.imbalDibayarkan > 0 && (
+                              <BarisAngka
+                                label="Imbal deposito sudah dibayar"
+                                nilai={rupiah(ringkasanDeposito.imbalDibayarkan)}
+                                detail="imbal yang sudah dibayarkan mesin deposito"
+                                tanda="dibukukan"
+                              />
+                            )}
+                          {isPendana && (
+                            <BatasBagian nama="nisbah syariah">
+                              {!pendanaDepositoSaja && <BarisNisbahSyariah />}
+                            </BatasBagian>
+                          )}
+                          {!pendanaDepositoSaja &&
+                            data.ringkasan.jumlahAlokasiKredit > 0 && (
+                              <BarisAngka
+                                label="Kredit barang (pokok dialokasikan)"
+                                nilai={rupiah(data.ringkasan.kreditTersalurkan)}
+                                detail={`${data.ringkasan.jumlahAlokasiKredit} alokasi · imbal diperkirakan ${rupiah(data.ringkasan.kreditImbal)}`}
+                                tanda="tersalurkan"
+                              />
+                            )}
+                        </dl>
+                      </section>
+
+                      <section
+                        aria-label="Uang yang sedang diproses"
+                        className="rounded-lg border border-amber-200 bg-amber-50/40 px-4 py-2"
+                      >
+                        <h2 className="flex items-center gap-2 pt-2 text-xs font-semibold uppercase tracking-[0.14em] text-amber-900">
+                          <span
+                            aria-hidden
+                            className="size-2 shrink-0 rounded-[2px] bg-amber-600"
+                          />
+                          Sedang diproses
+                        </h2>
+                        <p className="mt-1 text-xs leading-5 text-amber-950/80">
+                          Setoran yang sudah dikirim dan belum dicocokkan admin.
+                          Uang belum masuk saldo.
+                        </p>
+                        {ringkasanDeposito === undefined && (
+                          <p className="py-3 text-xs text-slate-600">Memuat...</p>
                         )}
-                        detail="imbal konvensional atas pinjaman yang masih berjalan"
-                        tanda="perkiraan"
-                        catatanRisiko="Estimasi, bukan jaminan. Hanya terwujud jika pinjaman lunas."
-                      />
-                    )}
-                    {!pendanaDepositoSaja && (
-                      <BarisAngka
-                        label="Keuntungan dibukukan (pinjaman tunai)"
-                        nilai={rupiah(
-                          data.ringkasan.totalKeuntunganPendanaLunas,
-                        )}
-                        detail="dari pinjaman lunas, sudah final"
-                        tanda="dibukukan"
-                      />
-                    )}
-                    {ringkasanDeposito !== undefined &&
-                      ringkasanDeposito.imbalDibayarkan > 0 && (
-                        <BarisAngka
-                          label="Imbal deposito sudah dibayar"
-                          nilai={rupiah(ringkasanDeposito.imbalDibayarkan)}
-                          detail="imbal yang sudah dibayarkan mesin deposito"
-                          tanda="dibukukan"
-                        />
-                      )}
-                    {/*
-                     * Imbal konvensional dan nisbah syariah dipisah: keduanya
-                     * berjalan di mesin yang berbeda (yield tetap vs bagi hasil
-                     * margin akad), jadi menjumlahkannya dalam satu baris akan
-                     * menyembunyikan dari mana angkanya datang.
-                     */}
-                    {isPendana && (
-                      <BatasBagian nama="nisbah syariah">
-                        {!pendanaDepositoSaja && <BarisNisbahSyariah />}
-                      </BatasBagian>
-                    )}
-                    {/*
-                     * Kredit barang berada di mesin yang berbeda: pokoknya
-                     * diambil dari baris alokasi, dan imbalnya baru menjadi hak
-                     * pendana setelah kontraknya berjalan. Karena itu ia
-                     * berdiri sebagai baris sendiri.
-                     */}
-                    {!pendanaDepositoSaja &&
-                      data.ringkasan.jumlahAlokasiKredit > 0 && (
-                        <BarisAngka
-                          label="Kredit barang (pokok dialokasikan)"
-                          nilai={rupiah(data.ringkasan.kreditTersalurkan)}
-                          detail={`${data.ringkasan.jumlahAlokasiKredit} alokasi · imbal diperkirakan ${rupiah(data.ringkasan.kreditImbal)}`}
-                          tanda="tersalurkan"
-                        />
-                      )}
-                    {ringkasanDeposito !== undefined &&
-                      ringkasanDeposito.setoranMenunggu > 0 && (
-                        <BarisAngka
-                          label="Setoran menunggu verifikasi"
-                          nilai={rupiah(ringkasanDeposito.nominalMenunggu)}
-                          detail={`${ringkasanDeposito.setoranMenunggu} setoran sudah dikirim dan belum dicocokkan admin; belum dihitung sebagai uang masuk`}
-                          tanda="berjalan"
-                        />
-                      )}
-                  </dl>
+                        {ringkasanDeposito !== undefined &&
+                          ringkasanDeposito.setoranMenunggu > 0 && (
+                            <dl className="mt-1">
+                              <BarisAngka
+                                label="Setoran menunggu verifikasi"
+                                nilai={rupiah(ringkasanDeposito.nominalMenunggu)}
+                                detail={`${ringkasanDeposito.setoranMenunggu} setoran sudah dikirim dan belum dicocokkan admin; belum dihitung sebagai uang masuk`}
+                                tanda="berjalan"
+                              />
+                            </dl>
+                          )}
+                        {ringkasanDeposito !== undefined &&
+                          ringkasanDeposito.setoranMenunggu === 0 && (
+                            <p className="py-3 text-xs leading-5 text-slate-600">
+                              Tidak ada setoran yang menunggu verifikasi.
+                            </p>
+                          )}
+                      </section>
+
+                      <section
+                        aria-label="Proyeksi, bukan jaminan"
+                        className="rounded-lg border border-dashed border-slate-300 bg-white px-4 py-2"
+                      >
+                        <h2 className="flex flex-wrap items-center gap-2 pt-2 text-xs font-semibold uppercase tracking-[0.14em] text-slate-600">
+                          <span
+                            aria-hidden
+                            className="size-2 shrink-0 rounded-[2px] bg-[repeating-linear-gradient(135deg,var(--color-slate-400)_0_3px,transparent_3px_6px)]"
+                          />
+                          Proyeksi
+                          <span className="font-normal normal-case tracking-normal text-slate-500">
+                            bukan jaminan
+                          </span>
+                        </h2>
+                        <dl className="mt-1">
+                          <BarisAngka
+                            label="Proyeksi imbal deposito (perkiraan)"
+                            nilai={
+                              ringkasanDeposito === undefined
+                                ? "Memuat..."
+                                : rupiah(ringkasanDeposito.proyeksiImbal)
+                            }
+                            detail={
+                              ringkasanDeposito === undefined
+                                ? "sisa hak imbal yang belum dibayar; perkiraan, bukan jaminan"
+                                : ringkasanDeposito.jatuhTempoTerdekat !== null
+                                  ? `sisa hak imbal yang belum dibayar; jatuh tempo terdekat ${tanggalRingkas(ringkasanDeposito.jatuhTempoTerdekat)}${
+                                      hariAlokasiTerdekat !== null
+                                        ? ` (hari alokasi ${tanggalRingkas(hariAlokasiTerdekat)})`
+                                        : ""
+                                    }`
+                                  : "sisa hak imbal yang belum dibayar; belum ada deposito berjalan"
+                            }
+                            tanda="perkiraan"
+                            catatanRisiko="Proyeksi, bukan jaminan. Mengikuti tarif tenor yang tersimpan saat setoran."
+                          />
+                          {!pendanaDepositoSaja && (
+                            <BarisAngka
+                              label="Proyeksi imbal pinjaman (perkiraan)"
+                              nilai={rupiah(
+                                data.ringkasan.totalKeuntunganPendanaBelumLunas,
+                              )}
+                              detail="imbal konvensional atas pinjaman yang masih berjalan"
+                              tanda="perkiraan"
+                              catatanRisiko="Estimasi, bukan jaminan. Hanya terwujud jika pinjaman lunas."
+                            />
+                          )}
+                        </dl>
+                      </section>
+                    </div>
                 </div>
                   {/*
                    * Saldo dompet: uang yang sudah masuk dan belum dikunci.
@@ -2775,7 +3043,13 @@ function IsiRuang() {
                       deposito, dan tertahan penarikan.
                     </p>
                   </section>
+                  {teksImbalBerikutnya !== null && (
+                    <p className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50/50 px-3 py-2 text-xs leading-5 text-emerald-950">
+                      {teksImbalBerikutnya} Angka ini proyeksi, bukan jaminan.
+                    </p>
+                  )}
                 </>
+                )
               ) : (
                 <div className="mt-5 grid items-start gap-5 lg:grid-cols-[22rem_minmax(0,1fr)]">
                   <KartuRingkasan
@@ -2823,7 +3097,7 @@ function IsiRuang() {
               {/* Baris kecil: angka semua status dan dua produk tanpa pengajuan.
                   Nominalnya digabung dari semua status (ditinjau, ditolak, lunas),
                   jadi labelnya menyebut itu apa adanya, bukan "pinjaman tunai". */}
-              {!pendanaDepositoSaja && (
+              {!pendanaDepositoSaja && !belumAdaSetoran && (
                 <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs leading-5 text-muted-foreground">
                   <span>
                     Total nominal semua pengajuan:{" "}
@@ -2878,6 +3152,93 @@ function IsiRuang() {
               )}
             </section>
 
+            {isPendana && (
+              <Tabs
+                value={tabUtama}
+                onValueChange={(nilai) => setTabUtama(nilai as TabUtama)}
+                className="mt-5"
+              >
+                <TabsList
+                  aria-label="Bagian ruang pendana"
+                  className="h-auto w-full flex-nowrap justify-start gap-1 overflow-x-auto rounded-lg border border-slate-200 bg-white p-1 [scrollbar-width:none] [&_button]:whitespace-nowrap [&::-webkit-scrollbar]:hidden"
+                >
+                  <TabsTrigger
+                    value="ringkasan"
+                    className="min-h-11 flex-none items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-slate-600 data-[state=active]:bg-emerald-700 data-[state=active]:text-white"
+                  >
+                    <Wallet className="size-3.5" aria-hidden="true" />
+                    Ringkasan
+                  </TabsTrigger>
+                  <TabsTrigger
+                    value="setoran"
+                    className="min-h-11 flex-none items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-slate-600 data-[state=active]:bg-emerald-700 data-[state=active]:text-white"
+                  >
+                    <Upload className="size-3.5" aria-hidden="true" />
+                    Setoran
+                  </TabsTrigger>
+                  <TabsTrigger
+                    value="portofolio"
+                    className="min-h-11 flex-none items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-slate-600 data-[state=active]:bg-emerald-700 data-[state=active]:text-white"
+                  >
+                    <HandCoins className="size-3.5" aria-hidden="true" />
+                    Portofolio
+                  </TabsTrigger>
+                  <TabsTrigger
+                    value="laporan"
+                    className="min-h-11 flex-none items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-slate-600 data-[state=active]:bg-emerald-700 data-[state=active]:text-white"
+                  >
+                    <FileText className="size-3.5" aria-hidden="true" />
+                    Laporan
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
+            )}
+
+            {isPendana && tabUtama === "portofolio" && tidakAdaPortofolio && (
+              <section className="mt-5 rounded-lg border border-dashed border-slate-300 bg-white px-4 py-8 text-center">
+                <h2 className="text-sm font-semibold text-navy">
+                  Belum ada portofolio pinjaman
+                </h2>
+                <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-slate-600">
+                  Belum ada pinjaman, gadai, atau kredit barang yang tercatat
+                  atas nama Anda. Jika sudah menyetor, posisi dan jadwal
+                  imbalnya ada di tab Ringkasan dan Setoran.
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setTabUtama("ringkasan")}
+                  className="mt-3 min-h-11"
+                >
+                  Buka ringkasan
+                </Button>
+              </section>
+            )}
+
+            {isPendana &&
+              tabUtama === "laporan" &&
+              (!punyaPenempatanAktif || pendanaDepositoSaja) && (
+                <section className="mt-5 rounded-lg border border-dashed border-slate-300 bg-white px-4 py-8 text-center">
+                  <h2 className="text-sm font-semibold text-navy">
+                    {pendanaDepositoSaja
+                      ? "Laporan pinjaman tidak tersedia untuk deposito saja"
+                      : "Laporan dan analitik muncul setelah ada penempatan aktif"}
+                  </h2>
+                  <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-slate-600">
+                    {pendanaDepositoSaja
+                      ? "Akun ini hanya memiliki penempatan berjangka. Ringkasan dan jadwal imbalnya tersedia di tab Ringkasan dan Setoran."
+                      : "Setelah satu setoran terverifikasi atau pinjaman berjalan, analitik, kalkulator, dan laporan akan tampil di sini."}
+                  </p>
+                  <Button
+                    type="button"
+                    onClick={() => setTabUtama("setoran")}
+                    className="mt-3 min-h-11"
+                  >
+                    Buka setoran
+                  </Button>
+                </section>
+              )}
+
             {/* Jalur cepat admin: pendana yang bertanya lewat WhatsApp biasanya
                 ingin rekening tujuan setoran. Rekeningnya sudah dibaca halaman
                 ini dari Pengaturan Sistem, jadi kartunya cukup mengirim draf —
@@ -2889,7 +3250,9 @@ function IsiRuang() {
                 penjelasan, bukan setelah menggulir melewati semuanya. Untuk
                 pendana deposito-saja blok pinjaman tidak relevan dan
                 disembunyikan. */}
-            {!pendanaDepositoSaja && tampilDidanai.length > 0 && (
+            {tampilDi("ringkasan") &&
+              !pendanaDepositoSaja &&
+              tampilDidanai.length > 0 && (
               <section
                 aria-labelledby="judul-sedang-berjalan"
                 className="animate-masuk mt-5"
@@ -2911,12 +3274,15 @@ function IsiRuang() {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="h-8 gap-1 text-xs"
+                    className="min-h-11 gap-1 text-xs"
                     onClick={() => {
                       setTab("didanai");
-                      document
-                        .getElementById("daftar-pengajuan")
-                        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                      setTabUtama("portofolio");
+                      window.setTimeout(() => {
+                        document
+                          .getElementById("daftar-pengajuan")
+                          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                      }, 60);
                     }}
                   >
                     Lihat semua
@@ -2975,7 +3341,7 @@ function IsiRuang() {
                 dari mesin deposito. Diletakkan sebelum kartu tambah penempatan
                 supaya pendana yang baru menyetor melihat posisinya lebih dulu,
                 bukan hanya riwayat setoran. */}
-            {isPendana && (
+            {isPendana && tampilDi("ringkasan") && (
               <BatasBagian nama="deposito pendana">
                 <DepositoPendana data={depositoSaya} />
               </BatasBagian>
@@ -2986,26 +3352,37 @@ function IsiRuang() {
                 mencocokkan mutasi sebelum saldo dikreditkan. */}
             {isPendana && (
               <BatasBagian nama="pengajuan penempatan">
-                <AjukanPenempatan />
+                <AjukanPenempatan
+                  tampilkanKartu={tabUtama === "setoran"}
+                  buka={dialogSetoranTerbuka}
+                  onBukaChange={setDialogSetoranTerbuka}
+                />
               </BatasBagian>
             )}
 
-            {isPendana && (
+            {isPendana && tampilDi("setoran") && (
+              <div id="tarik-saldo" className="scroll-mt-20">
               <BatasBagian nama="penarikan saldo">
                 <PenarikanSaldoPendana />
               </BatasBagian>
+              </div>
             )}
 
             {/* Kesehatan portofolio dulu, lalu penjelasan risikonya: keadaan dana
                 sebelum aturan mainnya. Untuk pendana deposito-saja seluruh
                 angkanya nol karena tidak ada pinjaman, jadi bagian ini
                 disembunyikan. */}
-            {!pendanaDepositoSaja && tampilLengkap && (
+            {!pendanaDepositoSaja &&
+              tampilLengkap &&
+              tampilDi("laporan") &&
+              punyaPenempatanAktif && (
               <div id="kesehatan" className="scroll-mt-20">
                 <KesehatanPortofolio angka={kesehatan} />
               </div>
             )}
 
+            {!isPendana && (
+              <>
             <PanelRisikoPendanaan />
 
             {/*
@@ -3019,13 +3396,15 @@ function IsiRuang() {
             <BatasBagian nama="persetujuan risiko">
               <BagianPersetujuan aktif={bolehLihat} />
             </BatasBagian>
+              </>
+            )}
 
             {/* Pengingat jatuh tempo pribadi pendana — sesudah keadaan dana dan
                 risikonya, tetapi sebelum aturan hitung dan angka keuntungan,
                 karena waktu yang mendesak harus terbaca lebih dahulu. Tidak
                 tampil saat tidak ada pinjaman berjalan atas nama pembaca
                 (termasuk pendana deposito-saja). */}
-            {!pendanaDepositoSaja && (
+            {tampilDi("ringkasan") && !pendanaDepositoSaja && (
               <PengingatJatuhTempoPendana
                 rows={jatuhTempoSaya}
                 sekarang={sekarang}
@@ -3038,7 +3417,10 @@ function IsiRuang() {
              * `?` yang dulu ditempel berulang di kartu angka: satu tempat untuk
              * semua cara angka di halaman ini dihitung, terbuka sesuai kebutuhan.
              */}
-            {!pendanaDepositoSaja && tampilLengkap && (
+            {!pendanaDepositoSaja &&
+              tampilLengkap &&
+              tampilDi("laporan") &&
+              punyaPenempatanAktif && (
               <AturanPerhitungan peran={isPendana ? "pendana" : "pengelola"} />
             )}
 
@@ -3048,7 +3430,10 @@ function IsiRuang() {
                 di tengah daftar angka. Untuk pendana deposito-saja angkanya
                 nol (imbal deposito sudah tampil di hero dan panel deposito),
                 jadi bagian ini disembunyikan. */}
-            {!pendanaDepositoSaja && tampilLengkap && (
+            {!pendanaDepositoSaja &&
+              tampilLengkap &&
+              tampilDi("laporan") &&
+              punyaPenempatanAktif && (
               <div id="keuntungan" className="scroll-mt-20">
                 <RingkasanKeuntungan
                   ringkasan={data.ringkasan}
@@ -3059,7 +3444,10 @@ function IsiRuang() {
 
             {/* Siklus 30 hari: menjawab kapan pokok + imbal benar-benar cair,
                 dan bahwa pelunasan awal peminjam tidak mempercepatnya. */}
-            {isPendana && !pendanaDepositoSaja && (
+            {isPendana &&
+              !pendanaDepositoSaja &&
+              tampilDi("laporan") &&
+              punyaPenempatanAktif && (
               <BatasBagian nama="kartu siklus">
                 <KartuSiklusPendana />
               </BatasBagian>
@@ -3067,7 +3455,7 @@ function IsiRuang() {
 
             {/* Tiket doorprize pendana: satu per kelipatan Rp1 juta penempatan dana,
                 diakumulasi selama kuartal berjalan. */}
-            {isPendana && (
+            {isPendana && tampilDi("ringkasan") && (
               <BatasBagian nama="doorprize pendana">
                 <DoorprizeWidget peran="pendana" />
               </BatasBagian>
@@ -3075,7 +3463,11 @@ function IsiRuang() {
 
             {/* Skema pendana TETAP: kalkulator dan portofolio per alokasi.
                 Hanya untuk akun pendana; admin memakai tabel rekap di bawah. */}
-            {isPendana && !pendanaDepositoSaja && tampilLengkap && (
+            {isPendana &&
+              !pendanaDepositoSaja &&
+              tampilLengkap &&
+              tampilDi("laporan") &&
+              punyaPenempatanAktif && (
               <>
                 {/*
                  * Kalkulator dilipat: ia alat bantu, bukan keadaan dana.
@@ -3098,7 +3490,7 @@ function IsiRuang() {
               </>
             )}
 
-            {rekapPendana.length > 0 && (
+            {tampilDi("portofolio") && rekapPendana.length > 0 && (
               <section className="animate-masuk mt-6">
                 <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-slate-200 pb-2">
                   <h2
@@ -3169,7 +3561,11 @@ function IsiRuang() {
                 jadi laporan ini tidak relevan baginya. Diletakkan persis sesudah
                 angka portofolionya supaya yang diminta jelas: berkas berisi
                 angka yang baru dibaca. */}
-            {isPendana && !pendanaDepositoSaja && tampilLengkap && (
+            {isPendana &&
+              !pendanaDepositoSaja &&
+              tampilLengkap &&
+              tampilDi("laporan") &&
+              punyaPenempatanAktif && (
               <BatasBagian nama="laporan portofolio">
                 <BagianLaporan />
               </BatasBagian>
@@ -3181,7 +3577,9 @@ function IsiRuang() {
              * seluruh tab pinjaman/gadai/kredit/lokasi tidak relevan, jadi
              * bagian ini tidak dirender sama sekali.
              */}
-            {!pendanaDepositoSaja && (
+            {tampilDi("portofolio") &&
+              !pendanaDepositoSaja &&
+              !(isPendana && tidakAdaPortofolio) && (
               <>
                 <KepalaFolio
                   nomor={8}
@@ -3721,6 +4119,31 @@ function IsiRuang() {
         )}
       </main>
 
+      {isPendana && bolehLihat && (
+        <nav
+          aria-label="Aksi cepat pendana"
+          className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-2 border-t border-slate-200 bg-white px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-10px_30px_-18px_rgba(15,23,42,0.35)] sm:hidden"
+        >
+          <Button
+            type="button"
+            onClick={bukaSetoran}
+            disabled={instruksiSetoran === undefined || !jalurSetoranAktif}
+            className="min-h-11 flex-1 gap-1.5 font-semibold"
+          >
+            <Upload className="size-4" aria-hidden="true" />
+            Setor dana
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={bukaTarikSaldo}
+            className="min-h-11 flex-1 gap-1.5"
+          >
+            Tarik saldo
+          </Button>
+        </nav>
+      )}
+
       <Dialog
         open={detail !== null}
         onOpenChange={(open) => (open ? undefined : setDetail(null))}
@@ -3832,7 +4255,7 @@ function IsiRuang() {
              * di tempat berlatar terang.
              */}
             <span className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-200">
-              PINDAI · ruang pendana (lihat saja)
+              PINDAI · Ruang Pendana
             </span>
             <Link
               to="/dashboard"

@@ -611,7 +611,7 @@ async function requireBerkasPemohon(ctx: QueryCtx) {
 type CakupanPendana = { userId: Id<"users">; kunci: Set<string> } | null;
 
 function cakupanPendana(user: Doc<"users">, userId: Id<"users">): CakupanPendana {
-  return peranPenyedia(user.role as string | undefined)
+  return akunPendanaPribadi(user)
     ? { userId, kunci: kunciNamaPendana(user) }
     : null;
 }
@@ -1622,7 +1622,7 @@ export const kontakLaporanSaya = query({
     const userId = await getAuthUserId(ctx);
     if (userId === null) return null;
     const user = await ctx.db.get(userId);
-    if (user === null || !peranPenyedia(user.role as string | undefined)) return null;
+    if (user === null || !akunPendanaPribadi(user)) return null;
     return { nomorWhatsApp: user.nomorWhatsApp ?? null };
   },
 });
@@ -1648,7 +1648,7 @@ export const simpanKontakLaporan = mutation({
     if (userId === null) throw new Error("Harus masuk terlebih dahulu.");
     const user = await ctx.db.get(userId);
     if (user === null) throw new Error("Pengguna tidak ditemukan.");
-    if (!peranPenyedia(user.role as string | undefined)) {
+    if (!akunPendanaPribadi(user)) {
       throw new Error("Hanya akun penyedia dana yang menyimpan nomor laporan.");
     }
 
@@ -1883,6 +1883,19 @@ export function peranPenyedia(role: string | undefined): boolean {
 }
 
 /**
+ * Akun yang portofolionya bersifat pribadi di ruang pendana: peran `dana`
+ * lama, atau akun nasabah dengan penanda `pendanaAktif`. Admin dan pemantau
+ * bersama tetap melihat seluruh baris, jadi keduanya bukan "pribadi".
+ */
+export function akunPendanaPribadi(user: {
+  role?: string;
+  pendanaAktif?: boolean;
+}): boolean {
+  if (user.role === ROLES.ADMIN || user.role === ROLES.PENGAMAT) return false;
+  return peranPenyedia(user.role) || user.pendanaAktif === true;
+}
+
+/**
  * Nama pemohon yang dikirim ke pembaca ruang pendana.
  *
  * Admin tetap menerima nama lengkap untuk peninjauan internal. Peran `dana`
@@ -2065,7 +2078,9 @@ export const daftarInvestor = query({
     const akun = pengguna
       .filter(
         (u) =>
-          peranPenyedia(u.role as string | undefined) || u.role === ROLES.PENGAMAT,
+          peranPenyedia(u.role as string | undefined) ||
+          u.pendanaAktif === true ||
+          u.role === ROLES.PENGAMAT,
       )
       .slice(0, BATAS_AKUN);
 

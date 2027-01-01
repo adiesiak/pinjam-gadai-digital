@@ -55,7 +55,12 @@ export function RequirePendana({ children }: { children: ReactNode }) {
   }
 
   const role = user?.role;
-  if (role !== "pengamat" && role !== "dana" && role !== "admin") {
+  if (
+    role !== "pengamat" &&
+    role !== "dana" &&
+    role !== "admin" &&
+    user?.pendanaAktif !== true
+  ) {
     return <Navigate to="/penyedia-dana" replace />;
   }
 

@@ -244,6 +244,16 @@ export function DepositoPendana({
             ? `; ${formatRupiah(r.totalUangMasukNonDeposito)} setoran lama tanpa tenor`
             : ""
         }`;
+  // Imbal berikutnya yang belum dibayar, diambil dari jadwal mesin deposito
+  // (bukan dihitung ulang di peramban). Hanya deposito yang sedang berjalan.
+  const jadwalBerikutnya = data.baris
+    .filter((b) => b.berjalan)
+    .flatMap((b) =>
+      (b.jadwalImbal ?? [])
+        .filter((j) => j.kumulatif > b.imbalDibayarkan)
+        .map((j) => ({ ...j, nomorReferensi: b.nomorReferensi })),
+    )
+    .sort((a, b) => a.tanggal - b.tanggal)[0];
 
   return (
     <section
@@ -311,6 +321,21 @@ export function DepositoPendana({
           </>
         )}
       </dl>
+
+      {jadwalBerikutnya !== undefined && (
+        <p
+          className={`mt-3 rounded-lg border px-3 py-2 text-xs leading-5 ${
+            jadwalBerikutnya.tanggal <= data.sekarang
+              ? "border-amber-200 bg-amber-50/70 text-amber-950"
+              : "border-emerald-200 bg-emerald-50/50 text-emerald-950"
+          }`}
+        >
+          {jadwalBerikutnya.tanggal <= data.sekarang
+            ? `Imbal ${formatRupiah(jadwalBerikutnya.jumlah)} untuk ${jadwalBerikutnya.nomorReferensi} sudah jatuh tempo dan menunggu pembayaran admin.`
+            : `Imbal berikutnya cair ${tanggalRingkas(jadwalBerikutnya.tanggal)} sebesar ${formatRupiah(jadwalBerikutnya.jumlah)} untuk ${jadwalBerikutnya.nomorReferensi}.`}{" "}
+          Angka ini proyeksi, bukan jaminan.
+        </p>
+      )}
 
       {r.jumlahAktif === 0 && (
         <p className="mt-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600">
@@ -450,6 +475,8 @@ export function DepositoPendana({
         berjalan yang ditetapkan admin; jatuh tempo dihitung dari hari alokasi
         ditambah tenor × 30 hari. Deposito berjalan adalah pokok yang terkunci
         sampai jatuh tempo dan belum dialokasikan ke pinjaman peminjam.
+        Deposito pendana PINDAI adalah penempatan dana berjangka, bukan deposito
+        perbankan dan tidak dijamin LPS.
       </p>
     </section>
   );
