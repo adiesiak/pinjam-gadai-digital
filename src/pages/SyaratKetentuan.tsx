@@ -140,8 +140,14 @@ function AyatDendaKeterlambatan() {
   const { perHari, maks } = useContext(TarifDendaContext);
   return (
     <Ayat>
-      Denda keterlambatan sebesar <strong>{perHari}% per hari dari pokok</strong>
-      , dibatasi maksimum <strong>{maks}% dari pokok</strong>. Tidak ada masa
+      Denda keterlambatan sebesar{" "}
+      <strong>{perHari}% per hari dari pokok untuk 7 hari pertama</strong>, lalu{" "}
+      <strong>
+        {LATE_FEE_POLICY.percentPerDaySetelah}% per hari untuk hari ke-8 sampai
+        ke-21
+      </strong>{" "}
+      dan tetap {LATE_FEE_POLICY.percentPerDaySetelah}% per hari setelahnya,
+      dibatasi maksimum <strong>{maks}% dari pokok</strong>. Tidak ada masa
       tenggang: melewati satu hari penuh jatuh tempo terhitung satu hari denda.
     </Ayat>
   );

@@ -89,8 +89,8 @@ const telat = susunRincianPinjaman(
   { sekarang: SEKARANG, dendaPerHari: 2 },
 );
 eq(telat.hariTerlambat, 10, "terlambat 10 hari");
-  eq(telat.dendaTerlambat, 115_000, "denda bertingkat 7 × 2% + 3 × 3% = 23% dari pokok");
-  eq(telat.totalKewajiban, 765_000, "total termasuk denda");
+  eq(telat.dendaTerlambat, 100_000, "denda bertingkat 7 × 2% + 3 × 2% = 20% dari pokok");
+  eq(telat.totalKewajiban, 750_000, "total termasuk denda");
 
 // Skema bulanan: dana diterima 98% dan jadwal cicilan sebanyak tenor.
 const bulanan = susunRincianPinjaman(pinjamanBulanan, { sekarang: SEKARANG, dendaPerHari: 2 });

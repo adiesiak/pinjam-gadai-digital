@@ -159,15 +159,15 @@ eq(r2.dendaTerlambat, 0, "repayment tepat waktu tanpa denda");
 eq(r2.totalKewajibanDenganPenalti, 13_000_000, "repayment total 130%");
 
 const r3 = calculateRepayment(10_000_000, 30, didanai, jatuhTempo + 10 * 24 * 60 * 60 * 1000);
-eq(r3.dendaTerlambat, 2_300_000, "denda 10 hari: 7 × 2% + 3 × 3% = 23% × pokok");
+eq(r3.dendaTerlambat, 1_300_000, "denda 10 hari: 7 × 1% + 3 × 2% = 13% × pokok");
 
 const r4 = calculateRepayment(10_000_000, 30, didanai, jatuhTempo + 40 * 24 * 60 * 60 * 1000);
-eq(r4.dendaTerlambat, 10_000_000, "denda 40 hari: 7 × 2% + 33 × 3% = 113%, di-cap 100%");
+eq(r4.dendaTerlambat, 7_300_000, "denda 40 hari: 7 × 1% + 33 × 2% = 73%");
 
 const r4Cap = calculateRepayment(10_000_000, 30, didanai, jatuhTempo + 60 * 24 * 60 * 60 * 1000);
-eq(r4Cap.dendaTerlambat, 10_000_000, "denda di-cap maksimum 100% dari pokok (hari denda dibatasi 50 hari)");
+eq(r4Cap.dendaTerlambat, 10_000_000, "denda di-cap maksimum 100% dari pokok (hari denda dibatasi 54 hari)");
 
-// ---- tarif denda dari Pengaturan Sistem: 7 hari pertama tarif khusus, sisanya 3%/hari ----
+// ---- tarif denda dari Pengaturan Sistem: 7 hari pertama tarif khusus, sisanya 2%/hari ----
 const rTarif = calculateRepayment(
   10_000_000,
   30,
@@ -176,7 +176,7 @@ const rTarif = calculateRepayment(
   undefined,
   4,
 );
-eq(rTarif.dendaTerlambat, 3_700_000, "tarif 4%/hari: 7 × 4% + 3 × 3% = 37%");
+eq(rTarif.dendaTerlambat, 3_400_000, "tarif 4%/hari: 7 × 4% + 3 × 2% = 34%");
 
 const rTarifCap = calculateRepayment(
   10_000_000,
@@ -186,7 +186,7 @@ const rTarifCap = calculateRepayment(
   undefined,
   4,
 );
-eq(rTarifCap.dendaTerlambat, 8_200_000, "tarif 4%/hari: hari denda dibatasi 25 hari; 7 × 4% + 18 × 3% = 82%");
+eq(rTarifCap.dendaTerlambat, 9_400_000, "tarif 4%/hari: 7 × 4% + 33 × 2% = 94% (cap tercapai hari ke-43)");
 
 const rTanpaDenda = calculateRepayment(
   10_000_000,
@@ -202,10 +202,10 @@ eq(rTanpaDenda.dendaTerlambat, 0, "tarif 0 mematikan denda");
 const r5 = calculateRepayment(333_333, 30, didanai, jatuhTempo + 1 * 24 * 60 * 60 * 1000);
 eq(
   r5.dendaTerlambat,
-  Math.round(333_333 * 0.02) === Math.floor(333_333 * 0.02) + 1
-    ? Math.floor(333_333 * 0.02) + 1
-    : Math.floor(333_333 * 0.02),
-  "denda 333.333 × 2% dibulatkan half-up",
+  Math.round(333_333 * 0.01) === Math.floor(333_333 * 0.01) + 1
+    ? Math.floor(333_333 * 0.01) + 1
+    : Math.floor(333_333 * 0.01),
+  "denda 333.333 × 1% dibulatkan half-up",
 );
 eq(
   r5.pokok + r5.bunga + r5.dendaTerlambat,
@@ -243,11 +243,11 @@ const syahrilHariIni = pelunasanPinjaman(
   1,
 );
 eq(syahrilHariIni?.hariTerlambat, 8, "25 Okt 08.00 WIB = 8 hari terlambat");
-eq(syahrilHariIni?.dendaTerlambat, 50_000, "denda 8 hari: 7 × 1% + 1 × 3% = 10% × 500.000");
+eq(syahrilHariIni?.dendaTerlambat, 45_000, "denda 8 hari: 7 × 1% + 1 × 2% = 9% × 500.000");
 eq(
   syahrilHariIni?.totalKewajibanDenganPenalti,
-  700_000,
-  "total 650.000 + denda 50.000",
+  695_000,
+  "total 650.000 + denda 45.000",
 );
 
 // formatting never breaks on integers

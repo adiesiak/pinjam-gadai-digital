@@ -13,6 +13,7 @@
  * supaya peringatan tidak pernah berbeda dari yang ditagih mesin pinjaman.
  */
 import { MIN_HARI_SOMASI } from "./suratSomasi";
+import { LATE_FEE_POLICY } from "./loan";
 
 export type TarifDendaKeterlambatan = {
   /** Denda per hari, dalam persen dari pokok. */
@@ -29,7 +30,9 @@ function persen(nilai: number): string {
 /** Daftar konsekuensi lengkap untuk dialog persetujuan pengajuan. */
 export function konsekuensiKeterlambatan(tarif: TarifDendaKeterlambatan): string[] {
   return [
-    `Denda ${persen(tarif.perHari)}% per hari dari pokok, dibatasi ${persen(tarif.maks)}% dari pokok. Tidak ada masa tenggang.`,
+    `Denda ${persen(tarif.perHari)}% per hari dari pokok untuk ${LATE_FEE_POLICY.hariTarifNormal} hari pertama, ` +
+      `${persen(LATE_FEE_POLICY.percentPerDaySetelah)}% per hari untuk hari ke-${LATE_FEE_POLICY.hariTarifNormal + 1} sampai ke-21, ` +
+      `dan tetap ${persen(LATE_FEE_POLICY.percentPerDaySetelah)}% per hari setelahnya sampai batas ${persen(tarif.maks)}% dari pokok. Tidak ada masa tenggang.`,
     "Pengingat dikirim ke WhatsApp Anda pada H-3, hari jatuh tempo, dan setelah jatuh tempo.",
     `Mulai hari ke-${MIN_HARI_SOMASI} setelah jatuh tempo, PINDAI dapat menerbitkan somasi tertulis dan mengirimkannya ke WhatsApp atau email yang Anda daftarkan.`,
     "Penagihan hanya ditujukan kepada Anda. Keluarga, tetangga, dan tempat kerja tidak dihubungi.",
@@ -87,8 +90,10 @@ export function peringatanKemampuanBayar({
  */
 export function ringkasKonsekuensi(tarif: TarifDendaKeterlambatan): string {
   return (
-    `Bila terlambat: denda ${persen(tarif.perHari)}% per hari dari pokok ` +
-    `(maksimum ${persen(tarif.maks)}%), pengingat WhatsApp, dan somasi mulai hari ` +
+    `Bila terlambat: denda ${persen(tarif.perHari)}% per hari untuk ${LATE_FEE_POLICY.hariTarifNormal} hari pertama, ` +
+    `lalu ${persen(LATE_FEE_POLICY.percentPerDaySetelah)}% per hari untuk hari ke-${LATE_FEE_POLICY.hariTarifNormal + 1} sampai ke-21 ` +
+    `(setelahnya tetap ${persen(LATE_FEE_POLICY.percentPerDaySetelah)}% per hari, maksimum ${persen(tarif.maks)}%), ` +
+    `pengingat WhatsApp, dan somasi mulai hari ` +
     `ke-${MIN_HARI_SOMASI}. Penagihan hanya kepada Anda, bukan tempat kerja.`
   );
 }

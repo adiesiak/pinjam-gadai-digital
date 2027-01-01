@@ -16,18 +16,16 @@
 /**
  * Versi teks risiko yang berlaku sekarang. Naikkan bila isinya berubah.
  *
- * Versi 5 (1 Jan 2027): diselaraskan dengan aturan pemilik yang berlaku —
- * tenor deposito 1/3/6/9/12 bulan; tarif imbal 23,5% untuk pinjaman pribadi,
- * sedangkan pinjaman konvensional mengikuti aturan bunga OJK maksimal dan
- * pinjaman syariah mengikuti aturan syariah maksimalnya; imbal cair 30 hari
- * setelah dana dialokasikan dengan cara cair bulanan atau di akhir tenor;
- * setoran tambahan di hari berbeda dihitung terpisah; pembayaran imbal
- * dilakukan manual; bila peminjam telat, pembayaran baru cair 14 hari setelah
- * jatuh tempo; denda harian peminjam 1% untuk 7 hari pertama dan 2% untuk hari
- * ke-8 sampai ke-21; saldo terkunci selama masih dalam masa deposit.
- * Persetujuan versi lama tidak lagi mewakili teks yang dibaca sekarang.
+ * Versi 6 (1 Jan 2027): pendana hanya diberi tahu denda 1% per hari. Rincian
+ * tier 1%/hari (7 hari pertama) dan 2%/hari (hari ke-8 sampai ke-21, lalu
+ * tetap 2% hingga batas 100%) adalah informasi peminjam dan wajib tampil di
+ * pengajuan, kontrak, dan aplikasi sebelum pengajuan dikirim. Aturan lain
+ * (tenor deposito 1/3/6/9/12, tarif imbal per jenis pinjaman, cair 30 hari
+ * setelah alokasi, cara cair bulanan/akhir, pembayaran manual, 14 hari setelah
+ * jatuh tempo, saldo terkunci) tidak berubah dari versi 5. Persetujuan versi
+ * lama tidak lagi mewakili teks yang dibaca sekarang.
  */
-export const RISK_TEXT_VERSION = 5;
+export const RISK_TEXT_VERSION = 6;
 
 /** Id jangkar panel risiko, dipakai tombol "Baca selengkapnya" di banner. */
 export const ANCHOR_RISIKO_PENDANAAN = "risiko-pendanaan";
@@ -56,7 +54,7 @@ export const POIN_RISIKO_PENDANAAN: readonly PoinRisiko[] = [
   {
     nomor: 2,
     judul: "Keterlambatan",
-    isi: "Pembayaran peminjam bisa lebih lambat dari jadwal. Peminjam yang telat dikenai denda harian 1% untuk 7 hari pertama dan 2% untuk hari ke-8 sampai ke-21. Pembayaran imbal Anda baru cair 14 hari setelah jatuh tempo.",
+    isi: "Pembayaran peminjam bisa lebih lambat dari jadwal. Peminjam yang telat dikenai denda 1% per hari. Pembayaran imbal Anda baru cair 14 hari setelah jatuh tempo.",
   },
   {
     nomor: 3,

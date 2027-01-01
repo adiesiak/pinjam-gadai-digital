@@ -13,6 +13,7 @@ import {
   LOAN_LIMITS,
   maxHariDenda,
   persenBungaHarian,
+  persenDendaHari,
   quotePinjaman,
   tenorHarianTersedia,
 } from "./loan";
@@ -119,10 +120,7 @@ export function dendaPeriodeBerjalan(
   const hariDenda = Math.min(hariTerlambat, maxHariDenda(tarifPerHari));
   return {
     hariTerlambat,
-    denda: percentOf(
-      pokok,
-      Math.min(tarifPerHari * hariDenda, LATE_FEE_POLICY.maxPercent),
-    ),
+    denda: percentOf(pokok, persenDendaHari(hariDenda, tarifPerHari)),
   };
 }
 

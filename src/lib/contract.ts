@@ -317,7 +317,10 @@ export function buildPinjamanContract(
   /** Tarif denda harian yang berlaku (% pokok); default kebijakan bawaan. */
   dendaPerHari: number = LATE_FEE_POLICY.percentPerDay,
 ): string {
-  const dendaTeks = `Denda keterlambatan ${dendaPerHari}% per hari dari pokok, maksimum ${LATE_FEE_POLICY.maxPercent}%.`;
+  const dendaTeks =
+    `Denda keterlambatan ${dendaPerHari}% per hari dari pokok untuk ${LATE_FEE_POLICY.hariTarifNormal} hari pertama, ` +
+    `${LATE_FEE_POLICY.percentPerDaySetelah}% per hari untuk hari ke-${LATE_FEE_POLICY.hariTarifNormal + 1} sampai ke-21, ` +
+    `dan tetap ${LATE_FEE_POLICY.percentPerDaySetelah}% per hari setelahnya sampai batas ${LATE_FEE_POLICY.maxPercent}% dari pokok.`;
   const tgl = fmtTanggal(meta.timestampPada);
   const pasalTenor =
     bulanan === null

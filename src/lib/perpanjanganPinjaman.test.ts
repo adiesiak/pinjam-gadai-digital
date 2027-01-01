@@ -123,8 +123,8 @@ const terlambat = hitungRencanaPembayaran({
   waktuTransaksi: JATUH_TEMPO + 2 * HARI,
 });
 eq(terlambat.hariTerlambat, 2, "dua hari terlambat terhitung");
-eq(terlambat.lateFee, 40_000, "denda 2% x 2 hari dari pokok");
-eq(terlambat.totalDue, 345_000, "denda + biaya roll-over ikut ditagih bersama bunga");
+eq(terlambat.lateFee, 20_000, "denda 1% x 2 hari dari pokok");
+eq(terlambat.totalDue, 325_000, "denda + biaya roll-over ikut ditagih bersama bunga");
 eq(
   terlambat.nextDueDate,
   JATUH_TEMPO + 2 * HARI + 28 * HARI,

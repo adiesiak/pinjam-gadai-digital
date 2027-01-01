@@ -109,7 +109,7 @@ function daftarFaq(
   },
   {
     q: "Apakah ada denda jika terlambat?",
-    a: `Perhitungan pinjaman tunai menetapkan denda ${dendaPerHari}% per hari dari pokok, maksimum ${maksDenda}% dari pokok. Periksa rincian pengajuan dan perjanjian Anda.`,
+    a: `Perhitungan pinjaman tunai menetapkan denda ${dendaPerHari}% per hari dari pokok untuk 7 hari pertama, lalu ${LATE_FEE_POLICY.percentPerDaySetelah}% per hari untuk hari ke-8 sampai ke-21 dan tetap ${LATE_FEE_POLICY.percentPerDaySetelah}% per hari setelahnya, maksimum ${maksDenda}% dari pokok. Periksa rincian pengajuan dan perjanjian Anda.`,
   },
   {
     q: "Siapa yang dapat melihat data pengajuan?",
@@ -1278,7 +1278,11 @@ export function PublicInfoPageView({
                 37–42%. Jadwal cicilan bulanan adalah ilustrasi, bukan catatan
                 pembayaran angsuran. Tim PINDAI mencatat pelunasan penuh saat
                 kewajiban dinyatakan selesai. Denda pinjaman tunai{" "}
-                {dendaPerHari}% per hari dari pokok, maksimum {maksDenda}%.
+                {dendaPerHari}% per hari dari pokok untuk 7 hari pertama, lalu{" "}
+                {LATE_FEE_POLICY.percentPerDaySetelah}% per hari untuk hari
+                ke-8 sampai ke-21 dan tetap{" "}
+                {LATE_FEE_POLICY.percentPerDaySetelah}% per hari setelahnya,
+                maksimum {maksDenda}%.
                 Bunga, biaya, dan jadwal yang
                 berlaku harus diperiksa pada rincian pengajuan Anda.
               </p>

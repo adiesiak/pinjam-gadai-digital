@@ -12,6 +12,7 @@
  */
 import { formatRupiah } from "./money";
 import { formatTanggalWIB, kodeTanggalWIB } from "./waktu";
+import { LATE_FEE_POLICY, maxHariDenda } from "./loan";
 
 const HARI_MS = 86_400_000;
 
@@ -186,13 +187,13 @@ export function susunSuratSomasi(
   // ditagih, termasuk untuk pinjaman yang sudah diperpanjang.
   const bungaBiaya = data.totalKewajiban - data.pokokBerjalan - data.dendaTerlambat;
   const tarifDenda = data.persenDendaPerHari;
-  const hariBatasDenda = tarifDenda > 0 ? Math.floor(100 / tarifDenda) : 0;
+  const hariBatasDenda = maxHariDenda(tarifDenda);
   const dendaKenaBatas = tarifDenda > 0 && data.hariTerlambat > hariBatasDenda;
   const labelDenda = `Denda keterlambatan (${data.hariTerlambat} hari${
     tarifDenda > 0
       ? dendaKenaBatas
         ? ", dibatasi 100% dari pokok"
-        : `, ${tarifDenda}% dari pokok per hari`
+        : `, ${tarifDenda}% dari pokok per hari untuk 7 hari pertama dan ${LATE_FEE_POLICY.percentPerDaySetelah}% per hari setelahnya`
       : ""
   })`;
 

@@ -29,6 +29,7 @@ import {
   LABEL_TAMPILAN_ANGSURAN,
   type TampilanAngsuran,
 } from "@/lib/angsuran";
+import { LATE_FEE_POLICY } from "@/lib/loan";
 import {
   HAK_CIPTA_PINDAI,
   NAMA_ENTITAS_PINDAI,
@@ -205,7 +206,10 @@ function KartuBerikutnya({
       {berikutnya.dendaBerjalan > 0 && (
         <p className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs leading-5 text-red-800">
           Tagihan sudah termasuk denda {formatRupiah(berikutnya.dendaBerjalan)} (
-          {berikutnya.hariTerlambat} hari × tarif yang berlaku). Denda berhenti
+          {berikutnya.hariTerlambat} hari × tarif yang berlaku:{" "}
+          {LATE_FEE_POLICY.percentPerDay}% per hari untuk 7 hari pertama,{" "}
+          {LATE_FEE_POLICY.percentPerDaySetelah}% per hari mulai hari ke-8, maks{" "}
+          {LATE_FEE_POLICY.maxPercent}% dari pokok angsuran). Denda berhenti
           bertambah saat bukti transfer diterima.
         </p>
       )}

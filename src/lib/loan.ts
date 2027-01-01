@@ -336,26 +336,22 @@ export const DEFAULT_TENOR_HARI = 30;
 
 /**
  * Kebijakan denda keterlambatan (dihitung server, integer exact):
- * - 2% dari pokok per hari untuk 7 hari pertama;
- * - 3% per hari setelahnya (hari ke-8 dan seterusnya);
+ * - 1% dari pokok per hari untuk 7 hari pertama;
+ * - 2% per hari mulai hari ke-8 sampai hari ke-21, lalu tetap 2% per hari
+ *   setelah hari ke-21 sampai batas pengaman;
  * - dibatasi maksimum 100% dari pokok sebagai pengaman.
  * Tidak ada grace period: jatuh tempo dilewati satu hari penuh = denda 1 hari.
  *
- * KENAPA BERTINGKAT: jalur bot WhatsApp sudah memakai tarif bertingkat
- * (2%/hari sampai hari ke-7, lalu 3%/hari). Dua rumus denda untuk satu pinjaman
- * berarti salah satunya akan dipakai menagih, dan kita tidak tahu mana yang
- * benar saat nasabah protes. Aturan ini menyamakan keduanya.
- *
- * Tarif setelahnya sengaja lebih tinggi daripada tarif normal, sehingga
- * perhitungan situs tidak pernah LEBIH RENDAH daripada bot untuk jumlah hari
- * yang sama. Nasabah tidak pernah menerima dua angka berbeda yang lebih besar
- * dari yang sudah disampaikan.
+ * Satu sumber untuk situs, kontrak, bot, dan aplikasi. Pendana hanya diberi
+ * tahu denda 1% per hari; rincian tier 1%/2% adalah informasi peminjam dan
+ * wajib tampil sebelum pengajuan dikirim agar tidak ada kesalahpahaman saat
+ * denda berjalan.
  */
 export const LATE_FEE_POLICY = {
-  percentPerDay: 2,
-  /** Tarif per hari setelah `hariTarifNormal` hari terlambat. */
-  percentPerDaySetelah: 3,
-  /** Jumlah hari yang memakai tarif normal sebelum tarif naik. */
+  percentPerDay: 1,
+  /** Tarif per hari mulai hari ke-8 (dipakai sampai batas `maxPercent`). */
+  percentPerDaySetelah: 2,
+  /** Jumlah hari yang memakai tarif pertama sebelum tarif naik. */
   hariTarifNormal: 7,
   maxPercent: 100,
 } as const;
@@ -391,10 +387,20 @@ export function persenDendaHari(
  */
 export function maxHariDenda(persenPerHari: number): number {
   if (!Number.isFinite(persenPerHari) || persenPerHari <= 0) return 0;
-  return Math.floor(LATE_FEE_POLICY.maxPercent / persenPerHari);
+  const pertama = LATE_FEE_POLICY.hariTarifNormal * persenPerHari;
+  if (pertama >= LATE_FEE_POLICY.maxPercent) {
+    return Math.ceil(LATE_FEE_POLICY.maxPercent / persenPerHari);
+  }
+  return (
+    LATE_FEE_POLICY.hariTarifNormal +
+    Math.ceil(
+      (LATE_FEE_POLICY.maxPercent - pertama) /
+        LATE_FEE_POLICY.percentPerDaySetelah,
+    )
+  );
 }
 
-/** Hari denda maksimum pada tarif bawaan (50 hari untuk 2%/hari). */
+/** Hari denda maksimum pada tarif bawaan (54 hari untuk 1%/hari). */
 export const MAX_LATE_DAYS = maxHariDenda(LATE_FEE_POLICY.percentPerDay);
 
 const DAY_MS = 86_400_000;
@@ -652,7 +658,8 @@ export interface RepaymentQuote extends LoanQuote {
  * Hitung kewajiban pelunasan live untuk pinjaman yang sudah didanai.
  * Semua turunan (jatuh tempo, keterlambatan, denda) dihitung dari data
  * tersimpan — tidak pernah diinput klien — dengan aritmetika integer exact:
- * denda = pokok × (2% × hari) dibulatkan HALF-UP per rupiah.
+ * denda = pokok × persen tier (1% hari 1–7, 2% hari ke-8 dst, cap 100%)
+ * dibulatkan HALF-UP per rupiah.
  */
 export function calculateRepayment(
   pokok: Rupiah,
@@ -733,8 +740,9 @@ export const BULAN_MS = 30 * 86_400_000;
 
 /**
  * Turunan pelunasan live untuk pinjaman yang sudah didanai. Skema bulanan
- * memakai total cicilan dari lib/bulanan dan denda flat yang sama
- * (2% pokok/hari, cap 100%). Mengembalikan null bila belum didanai.
+ * memakai total cicilan dari lib/bulanan dan denda bertingkat yang sama
+ * (1% hari 1–7, 2% hari ke-8 dst, cap 100%). Mengembalikan null bila belum
+ * didanai.
  */
 export function pelunasanPinjaman(
   loan: {
@@ -799,15 +807,13 @@ export function pelunasanPinjaman(
     const sisaMs = jatuhTempoPada - now;
     const sisaHari = Math.max(0, Math.ceil(sisaMs / DAY_MS));
     const hariTerlambat = Math.max(0, selisihHariWIB(jatuhTempoPada, now));
+    const hariDenda = Math.min(hariTerlambat, maxHariDenda(dendaPerHari));
     const dendaTerlambat =
-      hariTerlambat === 0
+      hariDenda === 0
         ? 0
         : percentOf(
             loan.pokokPinjaman,
-            Math.min(
-              dendaPerHari * Math.min(hariTerlambat, maxHariDenda(dendaPerHari)),
-              LATE_FEE_POLICY.maxPercent,
-            ),
+            persenDendaHari(hariDenda, dendaPerHari),
           );
     return {
       jatuhTempoPada,

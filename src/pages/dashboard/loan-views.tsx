@@ -375,8 +375,10 @@ function ActiveLoanCard({
           {terlambat && (
             <p className="mt-2 text-xs text-destructive">
               Denda: {formatRupiah(loan.pelunasan.dendaTerlambat)} (
-              {ketentuanBiaya?.persenDendaKeterlambatan ?? LATE_FEE_POLICY.percentPerDay}%/hari,
-              maks {ketentuanBiaya?.maksDendaPersen ?? LATE_FEE_POLICY.maxPercent}%)
+              {ketentuanBiaya?.persenDendaKeterlambatan ?? LATE_FEE_POLICY.percentPerDay}%/hari
+              untuk 7 hari pertama, {LATE_FEE_POLICY.percentPerDaySetelah}%/hari
+              mulai hari ke-8, maks{" "}
+              {ketentuanBiaya?.maksDendaPersen ?? LATE_FEE_POLICY.maxPercent}%)
             </p>
           )}
         </div>

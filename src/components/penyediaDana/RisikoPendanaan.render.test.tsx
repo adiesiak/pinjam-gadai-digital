@@ -44,8 +44,8 @@ const panel = renderToStaticMarkup(
 // Versi 2: istilah biaya 5% berubah dari "potongan admin" menjadi "biaya
 // platform (layanan)", jadi persetujuan versi lama tidak lagi mewakili teksnya.
 cek(
-  "1a versi teks risiko naik ke 5 mengikuti aturan sekarang (tenor deposito, imbal per jenis pinjaman, pembayaran manual, denda)",
-  RISK_TEXT_VERSION === 5,
+  "1a versi teks risiko naik ke 6 (pendana cukup tahu denda 1%/hari)",
+  RISK_TEXT_VERSION === 6,
 );
 cek(
   "1b banner memuat kalimat lengkap yang disetujui pendana",
@@ -104,9 +104,10 @@ cek(
   panel.includes("14 hari setelah jatuh tempo"),
 );
 cek(
-  "2s denda harian 1% untuk 7 hari pertama dan 2% untuk hari ke-8 sampai ke-21",
-  panel.includes("denda harian 1% untuk 7 hari pertama") &&
-    panel.includes("2% untuk hari ke-8 sampai ke-21"),
+  "2s pendana hanya diberi tahu denda 1% per hari, tanpa rincian tier 2%",
+  panel.includes("denda 1% per hari") &&
+    !panel.includes("2% untuk hari ke-8") &&
+    !panel.includes("denda harian 1% untuk 7 hari pertama"),
 );
 cek(
   "2t tarif imbal mengikuti jenis pinjaman (pribadi 23,5%, konvensional OJK, syariah)",

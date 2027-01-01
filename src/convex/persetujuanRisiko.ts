@@ -28,7 +28,12 @@ import { requirePengamat } from "./penyediaDana";
 import { ROLES } from "./schema";
 import { audit } from "./system";
 import { statusPersetujuan } from "../lib/persetujuanRisiko";
-import { PERNYATAAN_PERSETUJUAN, RISK_TEXT_VERSION } from "../lib/teksRisikoPendanaan";
+import {
+  PERNYATAAN_PERSETUJUAN,
+  POIN_RISIKO_PENDANAAN,
+  RISK_TEXT_VERSION,
+  TEKS_BANNER_RISIKO,
+} from "../lib/teksRisikoPendanaan";
 
 /** Label aktor untuk audit trail — akun pendana sering tanpa `name`. */
 function labelAkun(user: { email?: string; name?: string }): string {
@@ -62,6 +67,9 @@ export const statusPersetujuanRisiko = query({
       }),
       /** Kalimat yang harus dibaca pendana sebelum mencentang. */
       pernyataan: PERNYATAAN_PERSETUJUAN,
+      /** Banner + dua belas poin risiko yang ditampilkan di web dan Android. */
+      banner: TEKS_BANNER_RISIKO,
+      poin: POIN_RISIKO_PENDANAAN,
       peran: user.role as string,
       /** Hanya akun pendana yang mencatat persetujuan; admin hanya meninjau. */
       bolehSetuju:

@@ -239,7 +239,7 @@ export const rincianDenda = query({
       },
       penjelasan: [
         `Denda ${tarif}% per hari untuk ${LATE_FEE_POLICY.hariTarifNormal} hari pertama.`,
-        `Setelah hari ke-${LATE_FEE_POLICY.hariTarifNormal}, tarif menjadi ${LATE_FEE_POLICY.percentPerDaySetelah}% per hari.`,
+        `Hari ke-${LATE_FEE_POLICY.hariTarifNormal + 1} sampai ke-21: ${LATE_FEE_POLICY.percentPerDaySetelah}% per hari; setelah hari ke-21 tetap ${LATE_FEE_POLICY.percentPerDaySetelah}% per hari.`,
         `Dihitung dari pokok angsuran yang terlambat, bukan seluruh pinjaman.`,
         `Denda berhenti bertambah saat mencapai ${LATE_FEE_POLICY.maxPercent}% dari pokok angsuran itu.`,
         "Denda tidak menambah pokok pinjaman dan tidak berbunga.",

@@ -165,8 +165,9 @@ export type SystemConfig = {
   /**
    * Denda keterlambatan per hari, dalam persen dari pokok pinjaman. Dipakai
    * `lib/loan` untuk menghitung kewajiban terlambat; totalnya tetap dibatasi
-   * 100% dari pokok (lihat `LATE_FEE_POLICY.maxPercent`). Nilai 0 mematikan
-   * denda tanpa mengubah tenor atau bunga.
+   * 100% dari pokok (lihat `LATE_FEE_POLICY.maxPercent`). Nilai ini berlaku
+   * untuk 7 hari pertama; mulai hari ke-8 tarif menjadi 2%/hari sampai batas.
+   * Nilai 0 mematikan denda tanpa mengubah tenor atau bunga.
    */
   persenDendaKeterlambatan: number;
   /**
@@ -297,7 +298,7 @@ export const DEFAULT_CONFIG: SystemConfig = {
   biayaEkspresTier1: 5_000,
   biayaEkspresTier2: 7_500,
   biayaEkspresTier3: 10_000,
-  persenDendaKeterlambatan: 2,
+  persenDendaKeterlambatan: 1,
   /** Denda pelanggaran keanggotaan bawaan (nominal tetap, rupiah). */
   dendaPelanggaranWa: 50_000,
   // Tarif bulanan bawaan = angka yang sudah dipakai mesin sebelum bisa diatur.

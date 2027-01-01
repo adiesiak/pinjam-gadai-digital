@@ -512,14 +512,14 @@ export function SystemConfigPanel() {
                 />
                 <SuffixInput
                   id="cfg-persen-denda"
-                  label="Denda Keterlambatan (%/hari)"
+                  label="Denda Keterlambatan hari 1–7 (%/hari)"
                   value={form.persenDendaKeterlambatan}
                   min={0}
                   max={100}
                   step={0.5}
                   suffix="%"
                   onChange={(v) => upd("persenDendaKeterlambatan", Number(v) || 0)}
-                  hint="Dihitung dari pokok per hari terlambat; total dibatasi 100%."
+                  hint="Dihitung dari pokok untuk 7 hari pertama; mulai hari ke-8 tarif menjadi 2%/hari dan tetap 2% setelah hari ke-21, total dibatasi 100% dari pokok."
                   withHint
                 />
                 <RpInput
