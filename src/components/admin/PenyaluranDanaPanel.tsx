@@ -212,6 +212,7 @@ export function PenyaluranDanaPanel() {
             inputMode="numeric"
             className="mt-1 tabular-nums"
             value={jumlah}
+            disabled={ikutiBelum}
             onChange={(e) => setJumlah(kelompokkanDigit(e.target.value))}
           />
         </div>
