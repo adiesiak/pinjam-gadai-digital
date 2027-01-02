@@ -21,12 +21,13 @@ import {
   FileText,
   Image as ImageIcon,
   Loader2,
+  Plus,
   Receipt,
   ShieldCheck,
   Trash2,
   Upload,
 } from "lucide-react";
-import { useEffect, useState, type DragEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent, type FormEvent } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 
@@ -51,12 +52,25 @@ import { RiwayatSetoranPendana } from "@/components/penyediaDana/RiwayatSetoranP
 import { api } from "@/convex/_generated/api";
 import {
   BATAS_BAWAH_HARI_ALOKASI,
-  CARA_CAIR,
-  TENOR_DEPOSITO,
   tanggalJatuhTempoDeposit,
-  type CaraCairKeuntungan,
-  type TenorDeposito,
 } from "@/lib/depositoPendana";
+import {
+  CARA_CAIR,
+  JENIS_PENEMPATAN,
+  KETERANGAN_JENIS_PENEMPATAN,
+  LABEL_CARA_CAIR,
+  LABEL_JENIS_PENEMPATAN,
+  LABEL_TENOR_PENEMPATAN,
+  MAKS_ALOKASI_PER_SETORAN,
+  MAKS_ALOKASI_PENEMPATAN,
+  MIN_ALOKASI_PENEMPATAN,
+  TENOR_PENEMPATAN,
+  hitungProyeksiPenempatan,
+  pesanAlokasiPenempatanTidakValid,
+  type CaraCairKeuntungan,
+  type JenisPenempatan,
+  type TenorPenempatan,
+} from "@/lib/aturanPenempatan";
 import { formatRupiah, kelompokkanDigit } from "@/lib/money";
 import {
   formatTanggalWIB,
@@ -68,21 +82,8 @@ import { cn } from "@/lib/utils";
 import { tanggalRingkas } from "@/pages/penyedia-dana/format";
 
 /** Batas setoran menurut server (`alokasiDana.MIN_SETORAN` / `MAX_ALOKASI`). */
-const MIN_SETORAN = 1_000_000;
-const MAKS_SETORAN = 500_000_000;
-
-const LABEL_TENOR: Record<TenorDeposito, string> = {
-  1: "1 bulan (satu siklus 30 hari)",
-  3: "3 bulan (3 siklus)",
-  6: "6 bulan (6 siklus)",
-  8: "8 bulan (8 siklus)",
-  12: "12 bulan (12 siklus)",
-};
-
-const LABEL_CARA_CAIR: Record<CaraCairKeuntungan, string> = {
-  bulanan: "Bulanan - imbal tiap siklus 30 hari",
-  akhir: "Di akhir - pokok + imbal sekaligus",
-};
+const MIN_SETORAN = MIN_ALOKASI_PENEMPATAN;
+const MAKS_SETORAN = MAKS_ALOKASI_PENEMPATAN;
 
 /** Batas ukuran bukti mengikuti yang diterima server. */
 const MAKS_BUKTI_BYTE = 5_000_000;
@@ -165,12 +166,44 @@ type GalatSetoran = {
   umum?: string;
 };
 
+type BarisAlokasi = {
+  kunci: number;
+  jenisPenempatan: JenisPenempatan;
+  jumlah: string;
+  tenorBulan: TenorPenempatan;
+  caraCair: CaraCairKeuntungan;
+};
+
+function barisAlokasiBaru(kunci: number): BarisAlokasi {
+  return {
+    kunci,
+    jenisPenempatan: "pribadi",
+    jumlah: "",
+    tenorBulan: 1,
+    caraCair: "akhir",
+  };
+}
+
+function nominalBaris(b: BarisAlokasi): number {
+  return Number(b.jumlah.replace(/\D/g, "")) || 0;
+}
+
+type AlokasiBerhasil = {
+  nomorReferensi: string;
+  nomorKontrak: string;
+  jenisPenempatan: JenisPenempatan;
+  jumlah: number;
+  tenorBulan: TenorPenempatan;
+  tarifPersenPerSiklus: number;
+  caraCairKeuntungan: CaraCairKeuntungan;
+  jatuhTempo: number;
+};
+
 type BerhasilSetor = {
   nomorReferensi: string;
   jumlah: number;
-  tenor: TenorDeposito;
-  caraCair: CaraCairKeuntungan;
   tanggalTransfer: number;
+  alokasi: AlokasiBerhasil[];
 };
 
 export function AjukanPenempatan({
@@ -202,9 +235,14 @@ export function AjukanPenempatan({
   };
 
   const [langkah, setLangkah] = useState<1 | 2>(1);
-  const [jumlah, setJumlah] = useState("");
-  const [tenor, setTenor] = useState<TenorDeposito>(1);
-  const [caraCair, setCaraCair] = useState<CaraCairKeuntungan>("akhir");
+  // Satu baris = satu alokasi = satu kontrak. Satu transfer bisa dipecah ke
+  // beberapa jenis/tenor; total setoran = jumlah semua alokasi.
+  const kunciBaris = useRef(1);
+  const [alokasi, setAlokasi] = useState<BarisAlokasi[]>(() => [
+    barisAlokasiBaru(0),
+  ]);
+  // Waktu acuan proyeksi dikunci saat form dipasang agar render murni.
+  const [sekarang] = useState(() => Date.now());
   // "Hari ini" dikunci saat form dipasang: nilai awal, reset, dan batas atas
   // input memakai acuan yang sama dan render tidak memanggil jam sistem.
   const [hariIni] = useState(() => msKeTanggalInput(Date.now()));
@@ -218,17 +256,8 @@ export function AjukanPenempatan({
 
   const aktif = instruksi?.setoranManualAktif === true;
   const bolehSetor = persetujuan !== undefined && !persetujuan.perluSetuju;
-  const nominal = Number(jumlah.replace(/\D/g, "")) || 0;
-  const proyeksi = useQuery(
-    api.alokasiDana.proyeksiDeposito,
-    nominal >= MIN_SETORAN ? { jumlah: nominal } : "skip",
-  );
-  const proyeksiTerpilih = proyeksi?.pilihan.find(
-    (p) => p.tenorBulan === tenor,
-  );
-  const rincianCaraCair = proyeksiTerpilih?.caraCair.find(
-    (c) => c.cara === caraCair,
-  );
+  const barisNominal = alokasi.map(nominalBaris);
+  const nominal = barisNominal.reduce((n, x) => n + x, 0);
   const daftar = setoran ?? [];
   const menunggu = daftar.filter(
     (d) =>
@@ -241,9 +270,8 @@ export function AjukanPenempatan({
   useEffect(() => {
     if (!bukaEfektif) return;
     setLangkah(1);
-    setJumlah("");
-    setTenor(1);
-    setCaraCair("akhir");
+    kunciBaris.current = 1;
+    setAlokasi([barisAlokasiBaru(0)]);
     setTanggal(hariIni);
     setBukti(null);
     setGalat({});
@@ -274,10 +302,51 @@ export function AjukanPenempatan({
     setGalat((lama) => ({ ...lama, bukti: galatBerkasIni }));
   }
 
+  function ubahAlokasi(
+    indeks: number,
+    perubahan: Partial<Omit<BarisAlokasi, "kunci">>,
+  ) {
+    setAlokasi((lama) =>
+      lama.map((b, i) => (i === indeks ? { ...b, ...perubahan } : b)),
+    );
+    setGalat((lama) => ({ ...lama, jumlah: undefined }));
+  }
+
+  function tambahAlokasi() {
+    if (alokasi.length >= MAKS_ALOKASI_PER_SETORAN) return;
+    setAlokasi((lama) => [...lama, barisAlokasiBaru(kunciBaris.current++)]);
+  }
+
+  function hapusAlokasi(indeks: number) {
+    setAlokasi((lama) => lama.filter((_, i) => i !== indeks));
+    setGalat((lama) => ({ ...lama, jumlah: undefined }));
+  }
+
+  /** Pesan galat pertama dari daftar alokasi, atau null bila semua sah. */
+  function galatAlokasi(): string | null {
+    if (alokasi.length === 0) {
+      return "Tambahkan minimal satu alokasi penempatan.";
+    }
+    for (let i = 0; i < alokasi.length; i++) {
+      const b = alokasi[i]!;
+      const pesan = pesanAlokasiPenempatanTidakValid({
+        jenisPenempatan: b.jenisPenempatan,
+        jumlah: barisNominal[i] ?? 0,
+        tenorBulan: b.tenorBulan,
+        caraCairKeuntungan: b.caraCair,
+      });
+      if (pesan !== null) return `Alokasi ${i + 1}: ${pesan}`;
+    }
+    if (nominal > MAKS_SETORAN) {
+      return `Total setoran maksimal ${formatRupiah(MAKS_SETORAN)} per transaksi.`;
+    }
+    return null;
+  }
+
   function lanjutKeTransfer() {
-    const galatNominalIni = galatNominal(nominal);
-    if (galatNominalIni !== null) {
-      setGalat({ jumlah: galatNominalIni });
+    const galatAlokasiIni = galatAlokasi();
+    if (galatAlokasiIni !== null) {
+      setGalat({ jumlah: galatAlokasiIni });
       fokus("setoran-jumlah");
       return;
     }
@@ -304,7 +373,7 @@ export function AjukanPenempatan({
     }
     const tanggalMs = tanggalKeMs(tanggal);
     const berikut: GalatSetoran = {};
-    const galatJumlahIni = galatNominal(nominal);
+    const galatJumlahIni = galatAlokasi();
     const galatTanggalIni = galatTanggal(tanggalMs, Date.now());
     const galatBuktiIni = galatBerkas(bukti);
     if (galatJumlahIni !== null) berikut.jumlah = galatJumlahIni;
@@ -330,8 +399,12 @@ export function AjukanPenempatan({
         jumlah: nominal,
         metodePembayaran: "transfer",
         tanggalTransfer: tanggalMs,
-        tenorBulan: tenor,
-        caraCairKeuntungan: caraCair,
+        alokasi: alokasi.map((b, i) => ({
+          jenisPenempatan: b.jenisPenempatan,
+          jumlah: barisNominal[i] ?? 0,
+          tenorBulan: b.tenorBulan,
+          caraCairKeuntungan: b.caraCair,
+        })),
         buktiPembayaranId,
       });
       toast.success(
@@ -340,9 +413,17 @@ export function AjukanPenempatan({
       setBerhasil({
         nomorReferensi: hasil.nomorReferensi,
         jumlah: nominal,
-        tenor,
-        caraCair,
         tanggalTransfer: tanggalMs,
+        alokasi: hasil.alokasi.map((a) => ({
+          nomorReferensi: a.nomorReferensi,
+          nomorKontrak: a.nomorKontrak,
+          jenisPenempatan: a.jenisPenempatan,
+          jumlah: a.jumlah,
+          tenorBulan: a.tenorBulan,
+          tarifPersenPerSiklus: a.tarifPersenPerSiklus,
+          caraCairKeuntungan: a.caraCairKeuntungan,
+          jatuhTempo: a.jatuhTempo,
+        })),
       });
     } catch (error) {
       setGalat({
@@ -367,10 +448,26 @@ export function AjukanPenempatan({
   }
 
   const tanggalMs = tanggalKeMs(tanggal);
-  const jatuhTempoBayangan =
-    Number.isFinite(tanggalMs) && tanggalMs > 0
-      ? tanggalJatuhTempoDeposit(tanggalMs, tenor)
+  // Proyeksi memakai tanggal transfer yang dipilih (bukan jam render) supaya
+  // jatuh tempo di layar sama dengan perhitungan server.
+  const dasarWaktu =
+    Number.isFinite(tanggalMs) && tanggalMs > 0 ? tanggalMs : sekarang;
+  const proyeksiBaris = alokasi.map((b, i) => {
+    const n = barisNominal[i] ?? 0;
+    return n > 0
+      ? hitungProyeksiPenempatan(
+          n,
+          b.jenisPenempatan,
+          b.tenorBulan,
+          b.caraCair,
+          dasarWaktu,
+        )
       : null;
+  });
+  const totalProyeksi = proyeksiBaris.reduce(
+    (n, p) => n + (p?.totalKeuntungan ?? 0),
+    0,
+  );
 
   return (
     <>
@@ -545,23 +642,9 @@ export function AjukanPenempatan({
 
               <dl className="mt-3 grid gap-x-4 gap-y-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:grid-cols-2">
                 <div>
-                  <dt className="text-muted-foreground">Nominal</dt>
+                  <dt className="text-muted-foreground">Nominal transfer</dt>
                   <dd className="font-semibold tabular-nums text-navy">
                     {formatRupiah(berhasil.jumlah)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">Tenor</dt>
-                  <dd className="font-semibold text-navy">
-                    {berhasil.tenor} bulan
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">Cara cair imbal</dt>
-                  <dd className="font-semibold text-navy">
-                    {berhasil.caraCair === "bulanan"
-                      ? "Bulanan tiap siklus 30 hari"
-                      : "Di akhir saat jatuh tempo"}
                   </dd>
                 </div>
                 <div>
@@ -571,6 +654,40 @@ export function AjukanPenempatan({
                   </dd>
                 </div>
               </dl>
+
+              <p className="mt-3 text-xs font-semibold text-navy">
+                {berhasil.alokasi.length} alokasi & kontrak
+              </p>
+              <ul className="mt-1.5 space-y-2">
+                {berhasil.alokasi.map((a) => (
+                  <li
+                    key={a.nomorKontrak}
+                    className="rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-navy">
+                        {LABEL_JENIS_PENEMPATAN[a.jenisPenempatan]}
+                      </span>
+                      <span className="font-semibold tabular-nums text-navy">
+                        {formatRupiah(a.jumlah)}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-slate-600">
+                      {a.tenorBulan} bulan · tarif {a.tarifPersenPerSiklus}% per
+                      siklus 30 hari ·{" "}
+                      {a.caraCairKeuntungan === "bulanan"
+                        ? "imbal tiap 30 hari"
+                        : "cair penuh di akhir"}
+                    </p>
+                    <p className="mt-0.5 text-slate-600">
+                      Jatuh tempo {tanggalRingkas(a.jatuhTempo)}
+                    </p>
+                    <p className="mt-1 font-mono text-[11px] font-semibold text-emerald-800">
+                      Kontrak {a.nomorKontrak}
+                    </p>
+                  </li>
+                ))}
+              </ul>
 
               <ol className="mt-3 space-y-1.5 text-xs leading-5 text-slate-600">
                 <li>
@@ -639,23 +756,12 @@ export function AjukanPenempatan({
                 {langkah === 1 ? (
                   <div className="space-y-3">
                     <div>
-                      <Label htmlFor="setoran-jumlah">Nominal setoran</Label>
-                      <Input
-                        id="setoran-jumlah"
-                        inputMode="numeric"
-                        className="mt-1 tabular-nums"
-                        placeholder="1.000.000"
-                        value={jumlah}
-                        onChange={(e) => {
-                          setJumlah(kelompokkanDigit(e.target.value));
-                          setGalat((lama) => ({ ...lama, jumlah: undefined }));
-                        }}
-                        aria-invalid={galat.jumlah !== undefined}
-                        aria-describedby={galat.jumlah !== undefined ? "galat-jumlah" : "bantuan-jumlah"}
-                      />
-                      <p id="bantuan-jumlah" className="mt-1 text-xs text-muted-foreground">
-                        Minimal {formatRupiah(MIN_SETORAN)}, maksimal{" "}
-                        {formatRupiah(MAKS_SETORAN)} per setoran.
+                      <p id="bantuan-jumlah" className="text-xs leading-5 text-muted-foreground">
+                        Minimal {formatRupiah(MIN_SETORAN)} per alokasi, total
+                        maksimal {formatRupiah(MAKS_SETORAN)} per setoran. Boleh
+                        dipecah hingga {MAKS_ALOKASI_PER_SETORAN} alokasi; tiap
+                        alokasi punya kontrak sendiri setelah setoran dicocokkan
+                        admin.
                       </p>
                       {galat.jumlah !== undefined && (
                         <p id="galat-jumlah" role="alert" className="mt-1 text-xs font-medium text-rose-700">
@@ -664,87 +770,213 @@ export function AjukanPenempatan({
                       )}
                     </div>
 
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <div>
-                        <Label htmlFor="setoran-tenor">Tenor deposito</Label>
-                        <Select
-                          value={String(tenor)}
-                          onValueChange={(nilai) =>
-                            setTenor(Number(nilai) as TenorDeposito)
-                          }
+                    {alokasi.map((b, i) => {
+                      const proyeksi = proyeksiBaris[i];
+                      const idNominal = i === 0 ? "setoran-jumlah" : `setoran-jumlah-${i}`;
+                      const nominalIni = barisNominal[i] ?? 0;
+                      return (
+                        <div
+                          key={b.kunci}
+                          className="rounded-lg border border-slate-200 bg-slate-50/50 p-3"
                         >
-                          <SelectTrigger id="setoran-tenor" className="mt-1 min-h-11">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {TENOR_DEPOSITO.map((t) => (
-                              <SelectItem key={t} value={String(t)}>
-                                {LABEL_TENOR[t]}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div>
-                        <Label htmlFor="setoran-cara-cair">Cara cair imbal hasil</Label>
-                        <Select
-                          value={caraCair}
-                          onValueChange={(nilai) =>
-                            setCaraCair(nilai as CaraCairKeuntungan)
-                          }
-                        >
-                          <SelectTrigger id="setoran-cara-cair" className="mt-1 min-h-11">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {CARA_CAIR.map((c) => (
-                              <SelectItem key={c} value={c}>
-                                {LABEL_CARA_CAIR[c]}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-xs font-semibold text-navy">
+                              Alokasi {i + 1}
+                            </p>
+                            {alokasi.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => hapusAlokasi(i)}
+                                className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-700"
+                                aria-label={`Hapus alokasi ${i + 1}`}
+                              >
+                                <Trash2 className="size-3.5" aria-hidden="true" />
+                                Hapus
+                              </button>
+                            )}
+                          </div>
+
+                          <div className="mt-2">
+                            <Label htmlFor={`setoran-jenis-${i}`}>Jenis penempatan</Label>
+                            <Select
+                              value={b.jenisPenempatan}
+                              onValueChange={(nilai) =>
+                                ubahAlokasi(i, {
+                                  jenisPenempatan: nilai as JenisPenempatan,
+                                })
+                              }
+                            >
+                              <SelectTrigger id={`setoran-jenis-${i}`} className="mt-1 min-h-11">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {JENIS_PENEMPATAN.map((j) => (
+                                  <SelectItem key={j} value={j}>
+                                    {LABEL_JENIS_PENEMPATAN[j]}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                              {KETERANGAN_JENIS_PENEMPATAN[b.jenisPenempatan]}
+                            </p>
+                          </div>
+
+                          <div className="mt-2">
+                            <Label htmlFor={idNominal}>Nominal alokasi</Label>
+                            <Input
+                              id={idNominal}
+                              inputMode="numeric"
+                              className="mt-1 tabular-nums"
+                              placeholder="1.000.000"
+                              value={b.jumlah}
+                              onChange={(e) =>
+                                ubahAlokasi(i, {
+                                  jumlah: kelompokkanDigit(e.target.value),
+                                })
+                              }
+                              aria-invalid={galat.jumlah !== undefined}
+                              aria-describedby={galat.jumlah !== undefined ? "galat-jumlah" : "bantuan-jumlah"}
+                            />
+                          </div>
+
+                          <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                            <div>
+                              <Label htmlFor={`setoran-tenor-${i}`}>Tenor</Label>
+                              <Select
+                                value={String(b.tenorBulan)}
+                                onValueChange={(nilai) =>
+                                  ubahAlokasi(i, {
+                                    tenorBulan: Number(nilai) as TenorPenempatan,
+                                  })
+                                }
+                              >
+                                <SelectTrigger id={`setoran-tenor-${i}`} className="mt-1 min-h-11">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {TENOR_PENEMPATAN.map((t) => (
+                                    <SelectItem key={t} value={String(t)}>
+                                      {LABEL_TENOR_PENEMPATAN[t]} ({t} siklus)
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div>
+                              <Label htmlFor={`setoran-cara-cair-${i}`}>Cara cair imbal</Label>
+                              <Select
+                                value={b.caraCair}
+                                onValueChange={(nilai) =>
+                                  ubahAlokasi(i, {
+                                    caraCair: nilai as CaraCairKeuntungan,
+                                  })
+                                }
+                              >
+                                <SelectTrigger id={`setoran-cara-cair-${i}`} className="mt-1 min-h-11">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {CARA_CAIR.map((c) => (
+                                    <SelectItem key={c} value={c}>
+                                      {LABEL_CARA_CAIR[c]}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          </div>
+
+                          {proyeksi !== null && (
+                            <dl className="mt-2 grid grid-cols-2 gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:grid-cols-4">
+                              <div>
+                                <dt className="text-muted-foreground">Tarif / siklus</dt>
+                                <dd className="font-semibold tabular-nums text-navy">
+                                  {proyeksi.tarifPersenPerSiklus}%
+                                </dd>
+                              </div>
+                              <div>
+                                <dt className="text-muted-foreground">Imbal / siklus</dt>
+                                <dd className="font-semibold tabular-nums text-navy">
+                                  {formatRupiah(proyeksi.keuntunganPerBulan)}
+                                </dd>
+                              </div>
+                              <div>
+                                <dt className="text-muted-foreground">Total imbal {b.tenorBulan} bln</dt>
+                                <dd className="font-semibold tabular-nums text-navy">
+                                  {formatRupiah(proyeksi.totalKeuntungan)}
+                                </dd>
+                              </div>
+                              <div>
+                                <dt className="text-muted-foreground">Jatuh tempo</dt>
+                                <dd className="font-semibold text-navy">
+                                  {formatTanggalWIB(proyeksi.jatuhTempo, {
+                                    day: "numeric",
+                                    month: "short",
+                                    year: "numeric",
+                                  })}
+                                </dd>
+                              </div>
+                              <p className="col-span-2 text-xs leading-5 text-muted-foreground sm:col-span-4">
+                                {b.caraCair === "bulanan"
+                                  ? `Imbal ${formatRupiah(proyeksi.keuntunganPerBulan)} dibayar tiap siklus 30 hari; pokok ${formatRupiah(nominalIni)} kembali di akhir tenor.`
+                                  : `Pokok ${formatRupiah(nominalIni)} + seluruh imbal ${formatRupiah(proyeksi.totalKeuntungan)} dibayar sekaligus saat jatuh tempo.`}{" "}
+                                Angka ini proyeksi, bukan jaminan.
+                              </p>
+                            </dl>
+                          )}
+                        </div>
+                      );
+                    })}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={tambahAlokasi}
+                        disabled={alokasi.length >= MAKS_ALOKASI_PER_SETORAN}
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-navy hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <Plus className="size-3.5" aria-hidden="true" />
+                        Tambah alokasi
+                      </button>
+                      <p className="text-xs text-muted-foreground">
+                        {alokasi.length} alokasi · maksimal {MAKS_ALOKASI_PER_SETORAN}
+                      </p>
                     </div>
 
-                    {proyeksiTerpilih !== undefined && rincianCaraCair !== undefined && (
-                      <dl className="grid grid-cols-2 gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs sm:grid-cols-4">
-                        <div>
-                          <dt className="text-xs text-muted-foreground">Tarif / siklus</dt>
-                          <dd className="font-semibold tabular-nums text-navy">
-                            {proyeksiTerpilih.tarifPersenPerSiklus}%
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-xs text-muted-foreground">Imbal / siklus</dt>
-                          <dd className="font-semibold tabular-nums text-navy">
-                            {formatRupiah(proyeksiTerpilih.keuntunganPerBulan)}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-xs text-muted-foreground">Total imbal {tenor} bln</dt>
-                          <dd className="font-semibold tabular-nums text-navy">
-                            {formatRupiah(rincianCaraCair.totalKeuntungan)}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-xs text-muted-foreground">Jatuh tempo</dt>
-                          <dd className="font-semibold text-navy">
-                            {formatTanggalWIB(proyeksiTerpilih.jatuhTempo, {
-                              day: "numeric",
-                              month: "short",
-                              year: "numeric",
-                            })}
-                          </dd>
-                        </div>
-                        <p className="col-span-2 text-xs leading-5 text-muted-foreground sm:col-span-4">
-                          {caraCair === "bulanan"
-                            ? `Imbal ${formatRupiah(rincianCaraCair.dibayarTiapBulan)} dibayar tiap siklus 30 hari; pokok ${formatRupiah(nominal)} kembali di akhir tenor.`
-                            : `Pokok ${formatRupiah(nominal)} + seluruh imbal ${formatRupiah(rincianCaraCair.totalKeuntungan)} dibayar sekaligus saat jatuh tempo.`}{" "}
-                          Angka ini proyeksi, bukan jaminan.
-                        </p>
-                      </dl>
-                    )}
+                    <dl className="grid gap-2 rounded-lg border border-emerald-200 bg-emerald-50/50 px-3 py-2 text-xs sm:grid-cols-3">
+                      <div>
+                        <dt className="text-muted-foreground">Total setoran</dt>
+                        <dd className="font-semibold tabular-nums text-navy">
+                          {formatRupiah(nominal)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">Total proyeksi imbal</dt>
+                        <dd className="font-semibold tabular-nums text-navy">
+                          {formatRupiah(totalProyeksi)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">Jatuh tempo terdekat</dt>
+                        <dd className="font-semibold text-navy">
+                          {(() => {
+                            const daftarJatuhTempo = proyeksiBaris
+                              .map((p) => p?.jatuhTempo)
+                              .filter((x): x is number => x !== undefined);
+                            return daftarJatuhTempo.length === 0
+                              ? "-"
+                              : tanggalRingkas(Math.min(...daftarJatuhTempo));
+                          })()}
+                        </dd>
+                      </div>
+                      <p className="text-xs leading-5 text-muted-foreground sm:col-span-3">
+                        Satu transfer bank untuk total {formatRupiah(nominal)}.
+                        Setiap alokasi dibuatkan kontrak sendiri setelah setoran
+                        dicocokkan admin. Angka imbal adalah proyeksi, bukan
+                        jaminan.
+                      </p>
+                    </dl>
 
                     <p className="rounded-lg border border-amber-200 bg-amber-50/60 px-3 py-2 text-xs leading-5 text-amber-950">
                       Deposito pendana PINDAI adalah penempatan dana berjangka,
@@ -772,37 +1004,50 @@ export function AjukanPenempatan({
                           </dd>
                         </div>
                         <div>
-                          <dt className="text-muted-foreground">Tenor</dt>
-                          <dd className="font-semibold text-navy">{tenor} bulan</dd>
-                        </div>
-                        <div>
-                          <dt className="text-muted-foreground">Cara cair imbal</dt>
+                          <dt className="text-muted-foreground">Jumlah alokasi</dt>
                           <dd className="font-semibold text-navy">
-                            {caraCair === "bulanan"
-                              ? "Bulanan tiap siklus 30 hari"
-                              : "Di akhir saat jatuh tempo"}
+                            {alokasi.length} alokasi
                           </dd>
                         </div>
-                        <div>
-                          <dt className="text-muted-foreground">Jatuh tempo</dt>
-                          <dd className="font-semibold text-navy">
-                            {jatuhTempoBayangan === null
-                              ? "-"
-                              : tanggalRingkas(jatuhTempoBayangan)}
+                        <div className="sm:col-span-2">
+                          <dt className="text-muted-foreground">Proyeksi imbal</dt>
+                          <dd className="font-semibold tabular-nums text-navy">
+                            {formatRupiah(totalProyeksi)}{" "}
+                            <span className="font-normal text-slate-600">
+                              (perkiraan, bukan jaminan)
+                            </span>
                           </dd>
                         </div>
-                        {rincianCaraCair !== undefined && (
-                          <div className="sm:col-span-2">
-                            <dt className="text-muted-foreground">Proyeksi imbal</dt>
-                            <dd className="font-semibold tabular-nums text-navy">
-                              {formatRupiah(rincianCaraCair.totalKeuntungan)}{" "}
-                              <span className="font-normal text-slate-600">
-                                (perkiraan, bukan jaminan)
-                              </span>
-                            </dd>
-                          </div>
-                        )}
                       </dl>
+                      <ul className="mt-2 space-y-1.5">
+                        {alokasi.map((b, i) => {
+                          const p = proyeksiBaris[i];
+                          return (
+                            <li
+                              key={b.kunci}
+                              className="rounded-lg border border-slate-200 bg-white px-3 py-2"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-semibold text-navy">
+                                  {LABEL_JENIS_PENEMPATAN[b.jenisPenempatan]} ·{" "}
+                                  {b.tenorBulan} bulan
+                                </span>
+                                <span className="font-semibold tabular-nums text-navy">
+                                  {formatRupiah(barisNominal[i] ?? 0)}
+                                </span>
+                              </div>
+                              <p className="mt-0.5 text-slate-600">
+                                {b.caraCair === "bulanan"
+                                  ? "Imbal tiap 30 hari, pokok di akhir"
+                                  : "Cair penuh di akhir tenor"}
+                                {p !== null
+                                  ? ` · imbal ${formatRupiah(p.totalKeuntungan)} · jatuh tempo ${tanggalRingkas(p.jatuhTempo)}`
+                                  : ""}
+                              </p>
+                            </li>
+                          );
+                        })}
+                      </ul>
                       <p className="mt-2 text-slate-600">
                         Kirim tepat sebesar {formatRupiah(nominal)} agar mutasi
                         mudah dicocokkan admin.

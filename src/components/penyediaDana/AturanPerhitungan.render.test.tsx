@@ -37,7 +37,7 @@ function bersih(html: string, label: string): void {
   ok(!html.includes("NaN"), `${label} tanpa "NaN"`);
 }
 
-const SEMUA = [1, 2, 3, 4, 5, 6, 7];
+const SEMUA = [1, 2, 3, 4, 5, 6, 7, 8];
 const html = renderToStaticMarkup(<AturanPerhitungan bukaAwal={SEMUA} />);
 
 // ===== Judul + ringkasan skema tetap =====
@@ -51,17 +51,18 @@ tidakAda(html, "potongan admin", "istilah lama tidak tertinggal");
 tidakAda(html, "keuntungan admin", "istilah keuntungan admin tidak dipakai");
 ada(html, "Buka aturan yang ingin Anda periksa", "cara memakai panel dijelaskan");
 ok(
-  (html.match(/data-slot="accordion-item"/g) ?? []).length === 7,
-  "tujuh aturan, tidak lebih",
+  (html.match(/data-slot="accordion-item"/g) ?? []).length === 8,
+  "delapan aturan, tidak lebih",
 );
 
 // ===== Tiap aturan terisi =====
 for (const judul of [
   "Porsi pendana 78,33% dari marjin",
   "Porsi platform (21,67%)",
+  "Jenis penempatan dan tarif imbal",
   "Dibukukan (lunas) vs Perkiraan (belum lunas)",
   "Dana tersalurkan dan masih berjalan",
-  "Tenor pendana 30 hari",
+  "Tenor penempatan 1/3/6/9/12",
   "Waktu pencairan siklus",
   "Cara membaca kolom dan baris total",
 ]) {
@@ -111,12 +112,28 @@ ada(html, "catatan penyaluran, bukan laba", "dana tersalurkan dibedakan dari lab
 
 // 5. Tenor pendana 30 hari, bukan tenor pinjaman nasabah.
 ada(html, "30 hari", "tenor acuan pendana disebut");
-ada(html, "bukan tenor pinjaman nasabah", "tenor pendana dipisahkan dari tenor nasabah");
+ada(html, "1, 3, 6, 9, dan 12 bulan", "tenor penempatan baru disebut");
+ada(html, "admin menyalurkan ke", "penyaluran ke pinjaman sejenis dijelaskan");
+ada(html, "Tenor 8 bulan hanya dibaca untuk kontrak lama", "tenor 8 bulan hanya kontrak lama");
 ada(html, "mengubah nominal, status, maupun tanggal siklus hak pendana", "keterpisahan dinyatakan");
 
 // 6. Waktu pencairan siklus dan batas jaminannya.
 ada(html, "jatuh tempo siklus 30 hari", "waktu pencairan siklus disebut");
 ada(html, "bukan bukti mutasi bank", "catatan transfer dibedakan dari bukti mutasi");
+ada(html, "14 hari setelah jatuh tempo", "masa tunggu 14 hari untuk yang telat disebut");
+ada(html, "tepat waktu", "pembayaran tepat waktu dibedakan dari yang telat");
+
+// 6b. Jenis penempatan dan tarif baru.
+ada(html, "Jenis penempatan dan tarif imbal", "aturan jenis penempatan ada");
+ada(html, "Pinjaman Pribadi", "jenis Pribadi disebut");
+ada(html, "Pinjaman Konvensional", "jenis Konvensional disebut");
+ada(html, "Pinjaman Syariah", "jenis Syariah disebut");
+ada(html, "23,5%", "tarif Pribadi 23,5% disebut");
+ada(html, "bertingkat", "tarif bertingkat Pribadi disebut");
+ada(html, "1,50-2,50% per bulan", "marjin Konvensional mengikuti bank/Kredivo");
+ada(html, "1,60% per bulan", "marjin Syariah disebut");
+ada(html, "disumbangkan ke dana sosial", "ta'zir syariah disumbangkan");
+ada(html, "47 : 13", "pembagian 47:13 disebut");
 
 // 7. Cara membaca tabel.
 ada(html, "baris total menjumlahkan baris yang sedang tampil", "baris total dijelaskan");
@@ -171,8 +188,8 @@ tidakAda(html, "pasti untung", "tidak ada klaim keuntungan pasti");
     <AturanPerhitungan peran="pendana" bukaAwal={SEMUA} />,
   );
   ok(
-    (pendana.match(/data-slot="accordion-item"/g) ?? []).length === 7,
-    "peran pendana tetap punya tujuh aturan",
+    (pendana.match(/data-slot="accordion-item"/g) ?? []).length === 8,
+    "peran pendana tetap punya delapan aturan",
   );
   ada(
     pendana,
@@ -188,6 +205,10 @@ tidakAda(html, "pasti untung", "tidak ada klaim keuntungan pasti");
   );
   ada(pendana, "perkiraan, bukan jaminan", "proyeksi imbal diberi batas bukan jaminan");
   ada(pendana, "Proyeksi imbal pinjaman", "proyeksi imbal pinjaman dibedakan dari nisbah syariah");
+  ada(pendana, "Setoran boleh dipecah", "pemecahan setoran dijelaskan");
+  ada(pendana, "nomor kontrak sendiri", "kontrak per alokasi dijelaskan");
+  ada(pendana, "Rp 1.000.000", "minimal alokasi Rp1.000.000 disebut");
+  ada(pendana, "Pinjaman Pribadi", "jenis penempatan disebut pada peran pendana");
   tidakAda(
     pendana,
     "Dana tersalurkan",

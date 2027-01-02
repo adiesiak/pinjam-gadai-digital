@@ -140,15 +140,29 @@ cek(
   "tombol setoran menunggu persetujuan risiko akun",
 );
 cek(
-  komponen.includes("tenorBulan: tenor") &&
-    komponen.includes("caraCairKeuntungan: caraCair"),
-  "pilihan tenor dan cara cair ikut dikirim ke server",
+  komponen.includes("alokasi: alokasi.map") &&
+    komponen.includes("jenisPenempatan: b.jenisPenempatan") &&
+    komponen.includes("tenorBulan: b.tenorBulan") &&
+    komponen.includes("caraCairKeuntungan: b.caraCair"),
+  "rincian alokasi (jenis, nominal, tenor, cara cair) ikut dikirim ke server",
 );
 cek(
-  komponen.includes("api.alokasiDana.proyeksiDeposito") &&
-    komponen.includes("TENOR_DEPOSITO") &&
+  komponen.includes("hitungProyeksiPenempatan") &&
+    komponen.includes("JENIS_PENEMPATAN") &&
+    komponen.includes("TENOR_PENEMPATAN") &&
     komponen.includes("CARA_CAIR"),
-  "form menampilkan pilihan tenor, cara cair, dan proyeksi imbal dari server",
+  "form menampilkan jenis, tenor, cara cair, dan proyeksi imbal dari aturan yang sama dengan server",
+);
+cek(
+  komponen.includes("Tambah alokasi") &&
+    komponen.includes("hapusAlokasi") &&
+    komponen.includes("MAKS_ALOKASI_PER_SETORAN"),
+  "form bisa memecah setoran menjadi beberapa alokasi",
+);
+cek(
+  komponen.includes("nomorKontrak") &&
+    komponen.includes("Jatuh tempo terdekat"),
+  "layar sukses menampilkan nomor kontrak tiap alokasi",
 );
 cek(
   komponen.includes("Minimal {formatRupiah(MIN_SETORAN)}") &&

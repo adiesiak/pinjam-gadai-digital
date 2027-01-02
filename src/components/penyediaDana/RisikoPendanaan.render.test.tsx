@@ -44,8 +44,8 @@ const panel = renderToStaticMarkup(
 // Versi 2: istilah biaya 5% berubah dari "potongan admin" menjadi "biaya
 // platform (layanan)", jadi persetujuan versi lama tidak lagi mewakili teksnya.
 cek(
-  "1a versi teks risiko naik ke 7 (tarif bertingkat tetap berlaku)",
-  RISK_TEXT_VERSION === 7,
+  "1a versi teks risiko naik ke 8 (jenis penempatan & tenor baru)",
+  RISK_TEXT_VERSION === 8,
 );
 cek(
   "1b banner memuat kalimat lengkap yang disetujui pendana",
@@ -92,8 +92,8 @@ cek("2h tanpa undefined", !panel.includes("undefined") && !banner.includes("unde
 
 // Aturan pemilik 1 Jan 2027 yang harus terbaca di panel.
 cek(
-  "2p tenor deposito yang tersedia 1, 3, 6, 8, dan 12 bulan",
-  panel.includes("1, 3, 6, 8, dan 12 bulan"),
+  "2p tenor penempatan yang tersedia 1, 3, 6, 9, dan 12 bulan",
+  panel.includes("1, 3, 6, 9, dan 12 bulan"),
 );
 cek(
   "2q imbal cair 30 hari setelah dana dialokasikan",
@@ -104,17 +104,18 @@ cek(
   panel.includes("14 hari setelah jatuh tempo"),
 );
 cek(
-  "2s pendana hanya diberi tahu denda 1% per hari, tanpa rincian tier 2%",
+  "2s denda peminjam & ta'zir syariah dijelaskan (1%/hari lalu 2%/hari, disumbangkan)",
   panel.includes("denda 1% per hari") &&
-    !panel.includes("2% untuk hari ke-8") &&
-    !panel.includes("denda harian 1% untuk 7 hari pertama"),
+    panel.includes("2% per hari") &&
+    panel.includes("ta’zir") &&
+    panel.includes("disumbangkan ke dana sosial"),
 );
 cek(
-  "2t tarif imbal deposito bertingkat mengikuti tenor (23,5% / 24% / 24,5% / 25%)",
-  panel.includes("23,5% untuk tenor 1 dan 3 bulan") &&
-    panel.includes("24% untuk 6 bulan") &&
-    panel.includes("24,5% untuk 8 bulan") &&
-    panel.includes("25% untuk 12 bulan") &&
+  "2t tarif per jenis penempatan disebut (Pribadi flat/bertingkat, Konvensional, Syariah)",
+  panel.includes("23,5% per siklus 30 hari") &&
+    panel.includes("23,5%, 23,5%, 24%, 24,5%, dan 25%") &&
+    panel.includes("1,50-2,50% per bulan") &&
+    panel.includes("1,60% per bulan") &&
     !panel.includes("pinjaman pribadi") &&
     !panel.includes("OJK maksimal"),
 );
@@ -123,8 +124,9 @@ cek(
   panel.includes("Pembayaran imbal dilakukan manual oleh admin"),
 );
 cek(
-  "2v cara cair bulanan atau di akhir tenor disebut",
-  panel.includes("bulanan atau di akhir tenor"),
+  "2v cara cair (imbal tiap 30 hari / cair penuh di akhir) disebut",
+  panel.includes("imbal diambil tiap 30 hari") &&
+    panel.includes("cair penuh di akhir"),
 );
 cek(
   "2w saldo terkunci selama masa deposit dan setoran tambahan dihitung terpisah",

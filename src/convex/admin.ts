@@ -1685,10 +1685,26 @@ export const pendingDepositEvidence = query({
     for (const deposit of rows.filter((row) => row.buktiPembayaranId && row.statusPencocokan === undefined).sort((a, b) => b._creationTime - a._creationTime)) {
       const akunDana = await ctx.db.get(deposit.danaId);
       const metadata = await ctx.storage.getMetadata(deposit.buktiPembayaranId!);
+      // Bila setoran dipecah, satu mutasi bank harus dicocokkan dengan TOTAL
+      // grup, bukan nominal satu alokasi. Panel menampilkan total & jumlah
+      // alokasi agar admin tidak salah memasukkan nominal.
+      const grupSetoran = deposit.grupSetoran;
+      const barisGrup =
+        grupSetoran !== undefined
+          ? await ctx.db
+              .query("deposits")
+              .withIndex("by_grup", (q) => q.eq("grupSetoran", grupSetoran))
+              .collect()
+          : [deposit];
       result.push({
         _id: deposit._id,
         nomorReferensi: deposit.nomorReferensi,
         jumlah: deposit.jumlah,
+        jenisPenempatan: deposit.jenisPenempatan ?? "pribadi",
+        nomorKontrak: deposit.nomorKontrak ?? null,
+        grupSetoran: grupSetoran ?? null,
+        totalGrup: barisGrup.reduce((n, d) => n + d.jumlah, 0),
+        jumlahAlokasiGrup: barisGrup.length,
         referensiTransfer: deposit.referensiTransfer,
         metodePembayaran: deposit.metodePembayaran ?? null,
         tanggalTransfer: deposit.tanggalTransfer ?? null,
@@ -2019,66 +2035,105 @@ export const matchDepositEvidence = mutation({
     if (!deposit || deposit.status !== "menunggu_verifikasi" || deposit.statusPencocokan !== undefined) {
       throw new Error("Setoran tidak ada di antrean pencocokan.");
     }
-    if (!deposit.buktiPembayaranId) throw new Error("Setoran ini tidak memiliki bukti unggahan untuk dicocokkan.");
-    if ((await ctx.db.system.get("_storage", deposit.buktiPembayaranId)) === null) {
-      throw new Error("File bukti setoran tidak lagi tersedia untuk ditinjau.");
+    // Setoran yang dipecah: SATU mutasi bank mencocokkan TOTAL grup, lalu
+    // seluruh alokasi dikreditkan sekaligus. Semua baris harus masih antre.
+    const grupSetoran = deposit.grupSetoran;
+    const barisGrup =
+      grupSetoran !== undefined
+        ? await ctx.db
+            .query("deposits")
+            .withIndex("by_grup", (q) => q.eq("grupSetoran", grupSetoran))
+            .collect()
+        : [deposit];
+    if (barisGrup.length === 0) throw new Error("Grup setoran tidak ditemukan.");
+    for (const d of barisGrup) {
+      if (d.status !== "menunggu_verifikasi" || d.statusPencocokan !== undefined) {
+        throw new Error(
+          "Sebagian setoran dalam grup ini sudah diproses. Periksa antrean terlebih dahulu.",
+        );
+      }
+      if (!d.buktiPembayaranId) {
+        throw new Error("Setoran ini tidak memiliki bukti unggahan untuk dicocokkan.");
+      }
+      if ((await ctx.db.system.get("_storage", d.buktiPembayaranId)) === null) {
+        throw new Error("File bukti setoran tidak lagi tersedia untuk ditinjau.");
+      }
+      if (!Number.isSafeInteger(d.jumlah) || d.jumlah <= 0) {
+        throw new Error("Nominal setoran pada baris ini tidak valid.");
+      }
     }
+    const total = barisGrup.reduce((n, d) => n + d.jumlah, 0);
     const reference = args.referensiMutasi.trim();
-    if (reference.length < 4 || reference.length > 120) throw new Error("Referensi mutasi wajib 4–120 karakter.");
-    if (!Number.isSafeInteger(args.jumlahMutasi) || args.jumlahMutasi !== deposit.jumlah) {
-      throw new Error("Nominal mutasi wajib sama persis dengan nominal setoran.");
-    }
-    if (!Number.isSafeInteger(deposit.jumlah) || deposit.jumlah <= 0) {
-      throw new Error("Nominal setoran pada baris ini tidak valid.");
+    if (reference.length < 4 || reference.length > 120) throw new Error("Referensi mutasi wajib 4-120 karakter.");
+    if (!Number.isSafeInteger(args.jumlahMutasi) || args.jumlahMutasi !== total) {
+      throw new Error(
+        barisGrup.length > 1
+          ? `Nominal mutasi wajib sama persis dengan total setoran grup (${formatRupiah(total)}).`
+          : "Nominal mutasi wajib sama persis dengan nominal setoran.",
+      );
     }
     const sekarang = Date.now();
-    const atributAlokasi = atributHariAlokasiKredit(
-      deposit,
-      args.tanggalAlokasi,
-      sekarang,
-    );
+    const atributPerBaris = new Map<
+      string,
+      { tanggalAlokasi?: number; jatuhTempo?: number }
+    >();
+    for (const d of barisGrup) {
+      atributPerBaris.set(
+        d._id,
+        atributHariAlokasiKredit(d, args.tanggalAlokasi, sekarang),
+      );
+    }
     const groupId = await appendJournal(ctx, {
       jenis: "deposit",
-      keterangan: `Setoran manual ${deposit.nomorReferensi} diterima · ${reference}`,
+      keterangan:
+        barisGrup.length > 1
+          ? `Setoran manual ${deposit.nomorReferensi} (grup ${barisGrup.length} alokasi) diterima · ${reference}`
+          : `Setoran manual ${deposit.nomorReferensi} diterima · ${reference}`,
       aktor: userId,
       lines: [
-        { akun: akunDompetDana(deposit.danaId), arah: "debit", jumlah: deposit.jumlah },
-        { akun: AKUN_DANA_CLEARING, arah: "kredit", jumlah: deposit.jumlah },
+        { akun: akunDompetDana(deposit.danaId), arah: "debit", jumlah: total },
+        { akun: AKUN_DANA_CLEARING, arah: "kredit", jumlah: total },
       ],
     });
-    await ctx.db.patch(deposit._id, {
-      status: "terverifikasi",
-      statusPencocokan: "dicocokkan",
-      referensiMutasi: reference,
-      jumlahMutasi: args.jumlahMutasi,
-      dicocokkanPada: sekarang,
-      dicocokkanOleh: userId,
-      dikreditkanPada: sekarang,
-      dikreditkanOleh: userId,
-      jurnalGroupId: groupId,
-      ...atributAlokasi,
-    });
+    for (const d of barisGrup) {
+      await ctx.db.patch(d._id, {
+        status: "terverifikasi",
+        statusPencocokan: "dicocokkan",
+        referensiMutasi: reference,
+        jumlahMutasi: total,
+        dicocokkanPada: sekarang,
+        dicocokkanOleh: userId,
+        dikreditkanPada: sekarang,
+        dikreditkanOleh: userId,
+        jurnalGroupId: groupId,
+        ...(atributPerBaris.get(d._id) ?? {}),
+      });
+    }
     await audit(
       ctx,
       userId,
       admin.email ?? admin.name ?? "admin",
       "setoran_dana_dikreditkan",
       deposit.nomorReferensi,
-      `${reference} · ${args.jumlahMutasi}; saldo pendana dikreditkan dan jurnal dicatat.` +
+      `${reference} · ${formatRupiah(total)}; ${barisGrup.length} alokasi dikreditkan dan jurnal dicatat.` +
         (args.tanggalAlokasi !== undefined
           ? ` Hari alokasi ${formatTanggalWIB(args.tanggalAlokasi)}.`
           : ""),
     );
-    if (deposit.tenorBulan !== undefined) {
-      await ctx.scheduler.runAfter(
-        0,
-        internal.notifikasiDeposito.kirimNotifikasiDeposito,
-        { depositId: deposit._id, peristiwa: "dikreditkan" as const },
-      );
+    for (const d of barisGrup) {
+      if (d.tenorBulan !== undefined) {
+        await ctx.scheduler.runAfter(
+          0,
+          internal.notifikasiDeposito.kirimNotifikasiDeposito,
+          { depositId: d._id, peristiwa: "dikreditkan" as const },
+        );
+      }
     }
     return {
       ok: true as const,
-      jatuhTempo: atributAlokasi.jatuhTempo ?? null,
+      jatuhTempo: atributPerBaris.get(deposit._id)?.jatuhTempo ?? null,
+      jumlahDikreditkan: total,
+      jumlahAlokasi: barisGrup.length,
     };
   },
 });
@@ -2258,13 +2313,33 @@ export const rejectDeposit = mutation({
     if (!args.reason.trim()) {
       throw new Error("Penolakan wajib menyertakan alasan.");
     }
-    await ctx.db.patch(args.depositId, {
-      statusPencocokan: "ditolak",
-      catatanAdmin: args.reason.trim(),
-      dicocokkanPada: Date.now(),
-      dicocokkanOleh: adminId,
-    });
-    await audit(ctx, adminId, admin.email ?? admin.name ?? "admin", "setoran_dana_ditolak", deposit.nomorReferensi, `${args.reason.trim()}; tanpa mengubah saldo atau jurnal.`);
+    // Setoran yang dipecah ditolak sebagai SATU grup (satu bukti transfer).
+    const grupSetoran = deposit.grupSetoran;
+    const baris =
+      grupSetoran !== undefined
+        ? await ctx.db
+            .query("deposits")
+            .withIndex("by_grup", (q) => q.eq("grupSetoran", grupSetoran))
+            .collect()
+        : [deposit];
+    for (const d of baris) {
+      if (d.status !== "menunggu_verifikasi" || d.statusPencocokan !== undefined) {
+        throw new Error(
+          "Sebagian setoran dalam grup ini sudah diputuskan. Periksa antrean terlebih dahulu.",
+        );
+      }
+    }
+    const alasan = args.reason.trim();
+    const waktu = Date.now();
+    for (const d of baris) {
+      await ctx.db.patch(d._id, {
+        statusPencocokan: "ditolak",
+        catatanAdmin: alasan,
+        dicocokkanPada: waktu,
+        dicocokkanOleh: adminId,
+      });
+    }
+    await audit(ctx, adminId, admin.email ?? admin.name ?? "admin", "setoran_dana_ditolak", deposit.nomorReferensi, `${alasan}; ${baris.length} alokasi ditolak; tanpa mengubah saldo atau jurnal.`);
   },
 });
 

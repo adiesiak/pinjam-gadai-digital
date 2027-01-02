@@ -18,6 +18,8 @@ import { useState } from "react";
 
 import { formatRupiah } from "@/lib/money";
 import { tanggalRingkas } from "@/pages/penyedia-dana/format";
+import { LABEL_JENIS_PENEMPATAN } from "@/lib/aturanPenempatan";
+import { TombolKontrakPenempatan } from "@/components/penyediaDana/TombolKontrakPenempatan";
 
 export type BarisSetoranPendana = {
   _id: string;
@@ -36,6 +38,9 @@ export type BarisSetoranPendana = {
   caraCairKeuntungan: "bulanan" | "akhir";
   keuntunganDibayarkan: number;
   tarifPersenPerSiklus: number;
+  jenisPenempatan?: "pribadi" | "konvensional" | "syariah";
+  nomorKontrak?: string | null;
+  grupSetoran?: string | null;
   buktiUrl: string | null;
   adalahDeposito: boolean;
   tahap: "menunggu" | "berjalan" | "selesai" | "ditolak" | null;
@@ -251,10 +256,23 @@ export function RiwayatSetoranPendana({
                   </p>
                   <p className="mt-1 text-xs leading-5 text-slate-600">
                     {d.adalahDeposito
-                      ? `Tenor ${d.tenorBulan} bulan · ${d.caraCairKeuntungan === "bulanan" ? "imbal tiap siklus 30 hari" : "imbal di akhir"} · `
+                      ? `${LABEL_JENIS_PENEMPATAN[d.jenisPenempatan ?? "pribadi"]} · Tenor ${d.tenorBulan} bulan · ${d.caraCairKeuntungan === "bulanan" ? "imbal tiap siklus 30 hari" : "imbal di akhir"} · `
                       : "Setoran lama tanpa tenor · "}
                     {labelMetode(d.metodePembayaran)}
                   </p>
+                  {d.adalahDeposito && d.nomorKontrak != null && (
+                    <p className="mt-0.5 text-xs leading-5 text-slate-600">
+                      Kontrak{" "}
+                      <span className="font-mono font-semibold text-navy">
+                        {d.nomorKontrak}
+                      </span>
+                      {d.status === "menunggu_verifikasi"
+                        ? " · terbit setelah setoran dicocokkan admin"
+                        : d.status === "ditolak"
+                          ? " · dibatalkan"
+                          : " · aktif"}
+                    </p>
+                  )}
                   <p className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs leading-5 text-slate-600">
                     <span>Dikirim {tanggalRingkas(d._creationTime)}</span>
                     {d.tanggalTransfer !== null && (
@@ -286,6 +304,24 @@ export function RiwayatSetoranPendana({
                   )}
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  {d.adalahDeposito && d.nomorKontrak != null && (
+                    <TombolKontrakPenempatan
+                      data={{
+                        nomorKontrak: d.nomorKontrak,
+                        nomorReferensi: d.nomorReferensi,
+                        jenisPenempatan: d.jenisPenempatan ?? "pribadi",
+                        jumlah: d.jumlah,
+                        tenorBulan: d.tenorBulan,
+                        tarifPersenPerSiklus: d.tarifPersenPerSiklus,
+                        caraCairKeuntungan: d.caraCairKeuntungan,
+                        tanggalTransfer: d.tanggalTransfer,
+                        jatuhTempo: d.jatuhTempo,
+                        proyeksiImbal: d.proyeksiImbal,
+                        dibuatPada: d._creationTime,
+                        dibayarkan: d.imbalDibayarkan,
+                      }}
+                    />
+                  )}
                   {d.buktiUrl !== null && (
                     <a
                       href={d.buktiUrl}

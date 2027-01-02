@@ -40,7 +40,6 @@ import { internalMutation } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import {
   HARI_PER_SIKLUS_DEPOSITO,
-  keuntunganPerSiklus,
   pesanHariAlokasiTidakValid,
   SEHARI_MS,
   TARIF_PER_SIKLUS,
@@ -48,6 +47,7 @@ import {
   type BarisJadwalImbal,
   type TenorDeposito,
 } from "../lib/depositoPendana";
+import { keuntunganPerSiklusSetoran } from "../lib/aturanPenempatan";
 import { formatRupiah } from "../lib/money";
 import {
   AKUN_DANA_CLEARING,
@@ -81,13 +81,10 @@ export function tarifTersimpan(
  */
 export function keuntunganPenuh(deposit: Doc<"deposits">): number {
   const tenor = (deposit.tenorBulan ?? 1) as TenorDeposito;
-  const tarif = tarifTersimpan(deposit);
-  // Bila tarif sama dengan tarif menurut tenor, pakai fungsi yang sama dengan
-  // proyeksi (termasuk jalur 47:13 untuk 23,5%) agar hasilnya identik.
-  const perSiklus =
-    tarif === TARIF_PER_SIKLUS[tenor]
-      ? keuntunganPerSiklus(deposit.jumlah, tenor)
-      : Math.floor((deposit.jumlah * tarif) / 100);
+  // Satu rumus dengan proyeksi (`aturanPenempatan.keuntunganPerSiklusSetoran`):
+  // baris baru Konvensional/Syariah memakai marjin tersimpan lalu 47:13;
+  // Pinjaman Pribadi & baris lama memakai tarif snapshot / tabel lama.
+  const perSiklus = keuntunganPerSiklusSetoran(deposit);
   return perSiklus * tenor;
 }
 

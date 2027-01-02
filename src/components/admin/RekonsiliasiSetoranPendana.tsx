@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { LABEL_JENIS_PENEMPATAN } from "@/lib/aturanPenempatan";
 import {
   BATAS_BAWAH_HARI_ALOKASI,
   pesanHariAlokasiTidakValid,
@@ -46,6 +47,12 @@ type BarisSetoran = {
   fileContentType: string | null;
   tenorBulan: number | null;
   adalahDeposito: boolean;
+  jenisPenempatan?: "pribadi" | "konvensional" | "syariah";
+  nomorKontrak?: string | null;
+  grupSetoran?: string | null;
+  /** Total satu grup setoran pecahan (satu mutasi bank). */
+  totalGrup?: number;
+  jumlahAlokasiGrup?: number;
 };
 
 type BarisKredit = {
@@ -218,9 +225,11 @@ function KartuSetoran({
   const cocokkan = useMutation(api.admin.matchDepositEvidence);
   const kreditLama = useMutation(api.admin.creditLegacyDeposit);
   const tolak = useMutation(api.admin.rejectDeposit);
+  const totalDisetor = row.totalGrup ?? row.jumlah;
+  const jumlahAlokasi = row.jumlahAlokasiGrup ?? 1;
   const [referensi, setReferensi] = useState("");
   const [referensiLama, setReferensiLama] = useState("");
-  const [jumlah, setJumlah] = useState(String(row.jumlah));
+  const [jumlah, setJumlah] = useState(String(totalDisetor));
   const [setuju, setSetuju] = useState(false);
   const [alasan, setAlasan] = useState("");
   const [konfirmasiTolak, setKonfirmasiTolak] = useState(false);
@@ -239,8 +248,12 @@ function KartuSetoran({
       return;
     }
     const nominal = Number(jumlah);
-    if (!Number.isSafeInteger(nominal) || nominal !== row.jumlah) {
-      setGalat("Nominal mutasi harus sama persis dengan nominal setoran.");
+    if (!Number.isSafeInteger(nominal) || nominal !== totalDisetor) {
+      setGalat(
+        jumlahAlokasi > 1
+          ? `Nominal mutasi harus sama persis dengan total grup ${formatRupiah(totalDisetor)}.`
+          : "Nominal mutasi harus sama persis dengan nominal setoran.",
+      );
       return;
     }
     if (!setuju) {
@@ -352,12 +365,27 @@ function KartuSetoran({
               ? "tanpa tanggal"
               : formatTanggalWIB(row.tanggalTransfer)}
           </p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {row.jenisPenempatan !== undefined
+              ? `${LABEL_JENIS_PENEMPATAN[row.jenisPenempatan]} · `
+              : ""}
+            {jumlahAlokasi > 1
+              ? `${jumlahAlokasi} alokasi dalam satu transfer`
+              : `Tenor ${row.tenorBulan ?? 1} bulan`}
+          </p>
         </div>
         <div className="text-right">
-          <p className="text-xs text-muted-foreground">Diklaim</p>
-          <p className="text-lg font-bold tabular-nums text-navy">
-            {formatRupiah(row.jumlah)}
+          <p className="text-xs text-muted-foreground">
+            {jumlahAlokasi > 1 ? "Total grup" : "Diklaim"}
           </p>
+          <p className="text-lg font-bold tabular-nums text-navy">
+            {formatRupiah(totalDisetor)}
+          </p>
+          {jumlahAlokasi > 1 && (
+            <p className="text-[11px] text-muted-foreground">
+              {jumlahAlokasi} alokasi · satu mutasi
+            </p>
+          )}
         </div>
       </div>
 
@@ -403,7 +431,11 @@ function KartuSetoran({
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor={`jumlah-setoran-${row._id}`}>Nominal diterima</Label>
+            <Label htmlFor={`jumlah-setoran-${row._id}`}>
+              {jumlahAlokasi > 1
+                ? "Nominal mutasi (total grup)"
+                : "Nominal diterima"}
+            </Label>
             <Input
               id={`jumlah-setoran-${row._id}`}
               type="number"
@@ -437,7 +469,11 @@ function KartuSetoran({
             />
             <span>
               Saya sudah mencocokkan referensi dan nominal mutasi bank. Tindakan
-              ini mengkreditkan saldo pendana dan menulis jurnal.
+              ini mengkreditkan saldo pendana
+              {jumlahAlokasi > 1
+                ? ` untuk ${jumlahAlokasi} alokasi sekaligus`
+                : ""}{" "}
+              dan menulis jurnal.
             </span>
           </label>
           <div className="flex flex-wrap gap-2 sm:col-span-2">
@@ -748,6 +784,11 @@ export function RekonsiliasiSetoranPendana() {
     fileContentType: row.fileContentType,
     tenorBulan: row.tenorBulan,
     adalahDeposito: row.adalahDeposito,
+    jenisPenempatan: row.jenisPenempatan,
+    nomorKontrak: row.nomorKontrak,
+    grupSetoran: row.grupSetoran,
+    totalGrup: row.totalGrup,
+    jumlahAlokasiGrup: row.jumlahAlokasiGrup,
   }));
   const tanpaBukti: BarisSetoran[] = lama.map((row) => ({
     _id: row._id,
@@ -762,10 +803,17 @@ export function RekonsiliasiSetoranPendana() {
     tenorBulan: row.tenorBulan,
     adalahDeposito: row.adalahDeposito,
   }));
-  const semua = [...denganBukti, ...tanpaBukti];
+  // Satu setoran pecahan = SATU kartu: mencocokkan satu baris memverifikasi
+  // seluruh grup dan mengkreditkan totalnya.
+  const tampilBukti = denganBukti.filter(
+    (row, i) =>
+      row.grupSetoran == null ||
+      denganBukti.findIndex((r) => r.grupSetoran === row.grupSetoran) === i,
+  );
+  const semua = [...tampilBukti, ...tanpaBukti];
   const totalMenunggu = semua.length + siapKredit.length;
   const nilai =
-    semua.reduce((total, row) => total + row.jumlah, 0) +
+    semua.reduce((total, row) => total + (row.totalGrup ?? row.jumlah), 0) +
     siapKredit.reduce((total, row) => total + row.jumlah, 0);
 
   return (
@@ -799,7 +847,7 @@ export function RekonsiliasiSetoranPendana() {
       <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <MetrikKartu label="Menunggu" nilai={totalMenunggu} />
         <MetrikKartu label="Nilai setoran" nilai={formatRupiah(nilai)} />
-        <MetrikKartu label="Dengan bukti" nilai={denganBukti.length} />
+        <MetrikKartu label="Dengan bukti" nilai={tampilBukti.length} />
       </dl>
 
       {siapKredit.length > 0 && (
@@ -827,15 +875,15 @@ export function RekonsiliasiSetoranPendana() {
           <h4 className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
             Bukti transfer
           </h4>
-          <span className="text-xs text-muted-foreground">{denganBukti.length} baris</span>
+          <span className="text-xs text-muted-foreground">{tampilBukti.length} baris</span>
         </div>
-        {denganBukti.length === 0 ? (
+        {tampilBukti.length === 0 ? (
           <p className="mt-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-4 text-xs text-muted-foreground">
             Tidak ada setoran dengan bukti yang menunggu pencocokan.
           </p>
         ) : (
           <div className="mt-2 space-y-2.5">
-            {denganBukti.map((row) => (
+            {tampilBukti.map((row) => (
               <KartuSetoran key={row._id} row={row} punyaBukti />
             ))}
           </div>

@@ -2096,13 +2096,21 @@ const schema = defineSchema(
     tenggatVerifikasi: v.optional(v.number()),
       nomorReferensi: v.string(),
       /**
-       * Tenor deposito dalam bulan: 1, 3, 6, 8, atau 12.
+       * Tenor deposito dalam bulan: 1, 3, 6, 9, atau 12 (aturan baru).
+       * Literal 8 tetap dibaca untuk kontrak lama yang sudah berjalan.
        *
        * Dana pendana dititipkan untuk jangka waktu tertentu. Baris lama tanpa
        * nilai ini dianggap tenor 1 bulan.
        */
       tenorBulan: v.optional(
-        v.union(v.literal(1), v.literal(3), v.literal(6), v.literal(8), v.literal(12)),
+        v.union(
+          v.literal(1),
+          v.literal(3),
+          v.literal(6),
+          v.literal(8),
+          v.literal(9),
+          v.literal(12),
+        ),
       ),
       /**
        * Jatuh tempo = hari alokasi (atau tanggal dikreditkan bila belum diatur)
@@ -2134,6 +2142,33 @@ const schema = defineSchema(
        */
       tarifPersenPerSiklus: v.optional(v.number()),
       /**
+       * Jenis penempatan yang dipilih pendana: Pribadi, Konvensional, atau
+       * Syariah. Kosong = baris lama sebelum jenis ada (diperlakukan Pribadi).
+       */
+      jenisPenempatan: v.optional(
+        v.union(
+          v.literal("pribadi"),
+          v.literal("konvensional"),
+          v.literal("syariah"),
+        ),
+      ),
+      /**
+       * Marjin pinjaman per siklus untuk Konvensional/Syariah — dibagi 47:13
+       * menjadi hak pendana. Disimpan sebagai snapshot supaya perubahan
+       * kebijakan tidak mengubah hak setoran yang sudah masuk.
+       */
+      marginPersenPerSiklus: v.optional(v.number()),
+      /**
+       * Nomor kontrak per alokasi penempatan. Satu setoran dapat dipecah
+       * menjadi beberapa alokasi; tiap alokasi punya kontrak sendiri.
+       */
+      nomorKontrak: v.optional(v.string()),
+      /**
+       * Penanda grup untuk setoran yang dipecah: satu transfer, beberapa
+       * alokasi. Admin mencocokkan mutasi sekali untuk seluruh grup.
+       */
+      grupSetoran: v.optional(v.string()),
+      /**
        * Penanda pokok sudah dilepas karena jatuh tempo (epoch ms).
        *
        * Dipakai supaya pelepasan pokok dan kabar WhatsApp "deposito jatuh
@@ -2142,7 +2177,8 @@ const schema = defineSchema(
       pokokDilepasPada: v.optional(v.number()),
     })
       .index("by_dana", ["danaId"])
-      .index("by_status", ["status"]),
+      .index("by_status", ["status"])
+      .index("by_grup", ["grupSetoran"]),
 
     /**
      * Angsuran satu pinjaman — dibuat sekali saat pencairan dari jadwal yang

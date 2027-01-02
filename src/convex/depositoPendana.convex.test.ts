@@ -30,6 +30,7 @@ import {
   tarifCocokDenganWebsite,
 } from "../lib/depositoPendana";
 import { bagiHasilPendana, imbalPendana } from "../lib/imbalPendana";
+import { keuntunganSatuSiklus } from "../lib/aturanPenempatan";
 import schema from "./schema";
 import { modules } from "./test.setup";
 import { siapkanPengguna } from "./test.helpers";
@@ -108,23 +109,67 @@ describe("proyeksiDeposito (query)", () => {
     const hasil = await pendana.sesi.query(api.alokasiDana.proyeksiDeposito, {
       jumlah: 1_000_000,
     });
-    expect(hasil.pilihan.map((p) => p.tenorBulan)).toEqual([1, 3, 6, 8, 12]);
+    expect(hasil.pilihan.map((p) => p.tenorBulan)).toEqual([1, 3, 6, 9, 12]);
     expect(hasil.caraCair).toEqual([...CARA_CAIR]);
 
+    // Bawaan: Pinjaman Pribadi. Tarif atas mengikuti cara "akhir" (cair full),
+    // yaitu FLAT 23,5% untuk semua tenor; cara "bulanan" bertingkat.
     for (const p of hasil.pilihan) {
-      expect(p.tarifPersenPerSiklus).toBe(TARIF_PER_SIKLUS[p.tenorBulan]);
+      expect(p.tarifPersenPerSiklus).toBe(23.5);
       expect(p.caraCair).toHaveLength(2);
       const bulanan = p.caraCair.find((c) => c.cara === "bulanan");
       const akhir = p.caraCair.find((c) => c.cara === "akhir");
-      // Total yang diterima SAMA; yang berbeda hanya jadwalnya.
-      expect(bulanan?.totalDiterima).toBe(akhir?.totalDiterima);
-      expect(bulanan?.totalKeuntungan).toBe(p.totalKeuntungan);
+      const tenor = p.tenorBulan;
+      const keuntunganBulanan =
+        keuntunganSatuSiklus(1_000_000, "pribadi", tenor, "bulanan") * tenor;
+      const keuntunganAkhir =
+        keuntunganSatuSiklus(1_000_000, "pribadi", tenor, "akhir") * tenor;
+      expect(bulanan?.totalKeuntungan).toBe(keuntunganBulanan);
+      expect(akhir?.totalKeuntungan).toBe(keuntunganAkhir);
+      expect(p.totalKeuntungan).toBe(keuntunganAkhir);
       // Cara bulanan: keuntungan dibayar tiap bulan, pokok di akhir.
-      expect(bulanan?.dibayarTiapBulan).toBe(p.keuntunganPerBulan);
+      expect(bulanan?.dibayarTiapBulan).toBe(keuntunganBulanan / tenor);
       expect(bulanan?.dibayarDiAkhir).toBe(1_000_000);
       // Cara akhir: semuanya dibayar sekali di akhir.
       expect(akhir?.dibayarTiapBulan).toBe(0);
       expect(akhir?.dibayarDiAkhir).toBe(p.totalDiterima);
+      // Tenor 1 & 3 sama untuk kedua cara cair; 6/9/12 berbeda (bertingkat).
+      if (tenor === 1 || tenor === 3) {
+        expect(keuntunganBulanan).toBe(keuntunganAkhir);
+      } else {
+        expect(keuntunganBulanan).toBeGreaterThan(keuntunganAkhir);
+      }
+    }
+  });
+
+  it("proyeksi memakai marjin Konvensional/Syariah lalu dibagi 47:13", async () => {
+    const t = convexTest(schema, modules);
+    const pendana = await siapkanPengguna(t, "Pendana Jenis", {
+      email: "jenis@pindai.test",
+      role: "dana",
+    });
+
+    const konvensional = await pendana.sesi.query(
+      api.alokasiDana.proyeksiDeposito,
+      { jumlah: 1_000_000, jenisPenempatan: "konvensional" },
+    );
+    expect(konvensional.jenisPenempatan).toBe("konvensional");
+    // 1 bln: marjin 1,50% = Rp15.000 -> pendana 11.750 (47/60).
+    expect(konvensional.pilihan.find((p) => p.tenorBulan === 1)?.totalKeuntungan).toBe(11_750);
+    // 3 bln: marjin 1,75% = Rp17.500 -> pendana dibulatkan 13.709/bln.
+    expect(konvensional.pilihan.find((p) => p.tenorBulan === 3)?.totalKeuntungan).toBe(41_127);
+    // 12 bln: marjin 2,50% = Rp25.000 -> pendana 19.584/bln x 12.
+    expect(konvensional.pilihan.find((p) => p.tenorBulan === 12)?.totalKeuntungan).toBe(235_008);
+
+    const syariah = await pendana.sesi.query(
+      api.alokasiDana.proyeksiDeposito,
+      { jumlah: 1_000_000, jenisPenempatan: "syariah" },
+    );
+    // Syariah: marjin 1,60% = Rp16.000 -> pendana 12.534/bln x 12.
+    expect(syariah.jenisPenempatan).toBe("syariah");
+    expect(syariah.pilihan.find((p) => p.tenorBulan === 12)?.totalKeuntungan).toBe(150_408);
+    for (const p of syariah.pilihan) {
+      expect(p.tarifPersenPerSiklus).toBe(Math.round(1.6 * (47 / 60) * 10_000) / 10_000);
     }
   });
 

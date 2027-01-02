@@ -3,42 +3,55 @@
  * DEPOSITO PENDANA — tenor, imbal hasil, dan cara pencairan keuntungan
  * ===========================================================================
  *
- * ANGKANYA MENGIKUTI WEBSITE, bukan dikarang di sini.
+ * ATURAN TARIF ADA DI `lib/aturanPenempatan.ts` (satu sumber kebenaran):
+ * jenis penempatan (pribadi/konvensional/syariah), tenor 1/3/6/9/12, tarif
+ * Pinjaman Pribadi flat/bertingkat, dan marjin Konvensional/Syariah yang
+ * dibagi 47:13.
  *
- * Website (`lib/imbalPendana.ts`) memakai satu skema tetap: marjin pinjaman 30%
- * per siklus 30 hari, dibagi 47 : 13 dari 60 — pendana 47 bagian, platform 13.
- * Pada Rp1.000.000 hasilnya marjin Rp300.000, porsi pendana Rp235.000 (23,5%),
- * porsi platform Rp65.000. Angka 23,5% itulah yang dilihat pendana di situs.
+ * Modul ini menyimpan rumus tanggal, validasi hari alokasi, serta pembungkus
+ * kompatibilitas untuk fungsi lama (`hitungProyeksi`, `proyeksiSemuaTenor`,
+ * `keuntunganPerSiklus`). Tenor 8 bulan hanya dipertahankan untuk membaca
+ * kontrak yang sudah berjalan lewat `TARIF_PER_SIKLUS` lama.
  *
- * Modul ini memakai ulang `bagiMargin` dari `kebijakanPinjaman.ts` — file yang
- * sama dengan backend dan website — sehingga angka di aplikasi Android tidak
- * bisa berbeda dari catatan portofolio di situs.
- *
- * PENTING SOAL TENOR: di website, 23,5% adalah hasil SATU siklus 30 hari, dan
- * siklus pendana TIDAK memanjang mengikuti tenor pinjaman nasabah. Karena itu
- * deposito bertagihan lebih dari satu bulan dihitung sebagai pengulangan siklus
- * 30 hari: 3 bulan = 3 siklus, 12 bulan = 12 siklus. Setiap siklus memakai
- * angkanya sendiri (tidak berbunga-majemuk), sehingga totalnya bunga sederhana.
- *
- * Bila pemilik ingin tarif bertingkat menurut tenor (mis. 12 bulan lebih tinggi
- * daripada 1 bulan), cukup ubah `TARIF_PER_SIKLUS` di satu tempat ini.
+ * PENTING SOAL TENOR: 23,5% adalah hasil SATU siklus 30 hari. Deposit lebih
+ * dari satu bulan dihitung sebagai pengulangan siklus 30 hari (3 bulan = 3
+ * siklus, 12 bulan = 12 siklus), bunga sederhana. Khusus Pinjaman Pribadi:
+ *   - cair full di akhir tenor (`akhir`)  -> tarif FLAT 23,5% semua tenor;
+ *   - cair imbal tiap 30 hari (`bulanan`) -> tarif BERTINGKAT 23,5/23,5/24/
+ *     24,5/25% untuk tenor 1/3/6/9/12.
  */
 
 import { TENOR_PENDANA_HARI, bagiHasilPendana } from "./imbalPendana";
 import { bagiMargin } from "./kebijakanPinjaman";
 import type { Rupiah } from "./money";
+import {
+  CARA_CAIR,
+  HARI_PER_SIKLUS_DEPOSITO,
+  SEHARI_MS,
+  TARIF_PER_SIKLUS,
+  TENOR_DEPOSITO,
+  hitungProyeksiPenempatan,
+  keuntunganDariTarif,
+  type CaraCairKeuntungan,
+  type JenisPenempatan,
+  type TenorDeposito,
+  type TenorPenempatan,
+} from "./aturanPenempatan";
+
+export {
+  CARA_CAIR,
+  HARI_PER_SIKLUS_DEPOSITO,
+  SEHARI_MS,
+  TARIF_PER_SIKLUS,
+  TENOR_DEPOSITO,
+};
+export type { CaraCairKeuntungan, TenorDeposito };
 
 /** Batas bawah yang masih wajar untuk hari alokasi (1 Januari 2020 WIB). */
 export const BATAS_BAWAH_HARI_ALOKASI = Date.UTC(2019, 11, 31, 17, 0, 0);
 
 /** Toleransi selisih jam perangkat admin saat membandingkan "hari ini". */
 export const TOLERANSI_HARI_ALOKASI_MS = 5 * 60_000;
-
-/** Satu hari dalam milidetik — dipakai semua perhitungan tenor deposito. */
-export const SEHARI_MS = 24 * 60 * 60 * 1000;
-
-/** Satu siklus imbal = 30 hari. */
-export const HARI_PER_SIKLUS_DEPOSITO = 30;
 
 /**
  * Tanggal jatuh tempo SATU-SATUNYA rumus: hari mulai + tenor x 30 hari.
@@ -130,42 +143,6 @@ export type BarisJadwalImbal = {
   parsial: boolean;
 };
 
-/** Tenor deposito yang diterima sistem, dalam bulan. */
-export const TENOR_DEPOSITO = [1, 3, 6, 8, 12] as const;
-export type TenorDeposito = (typeof TENOR_DEPOSITO)[number];
-
-/**
- * Cara pendana mengambil keuntungannya.
- *
- * - `bulanan` : keuntungan dibayar tiap siklus 30 hari, pokok kembali di akhir.
- * - `akhir`   : pokok + seluruh keuntungan dibayar sekaligus saat jatuh tempo.
- *
- * Pokok SELALU kembali di akhir tenor; yang berbeda hanya waktu keuntungannya.
- */
-export const CARA_CAIR = ["bulanan", "akhir"] as const;
-export type CaraCairKeuntungan = (typeof CARA_CAIR)[number];
-
-/**
- * Tarif imbal hasil per siklus 30 hari, dalam persen terhadap pokok.
- *
- * 23,5% mengikuti website: marjin 30% x porsi pendana 47/60 = 23,5%.
- *
- * Tenor panjang diberi tambahan kecil supaya pendana punya alasan mengunci dana
- * lebih lama — tanpa itu semua orang memilih 1 bulan dan portofolio pendanaan
- * jadi tidak stabil. Kenaikan sengaja KECIL (maks 1,5 poin) dan tetap jauh di
- * bawah marjin pinjaman 28 hari (34,3% per siklus), jadi masih tertutup.
- *
- * Ini kebijakan sementara (opsi "B moderat"). Mengubah angka di sini cukup satu
- * tempat: proyeksi, aplikasi, dan tes ikut menyesuaikan.
- */
-export const TARIF_PER_SIKLUS: Record<TenorDeposito, number> = {
-  1: 23.5,
-  3: 23.5,
-  6: 24.0,
-  8: 24.5,
-  12: 25.0,
-};
-
 /**
  * Batas atas yang masih bisa dibayar dari marjin pinjaman yang ada.
  *
@@ -176,7 +153,7 @@ export const TARIF_PER_SIKLUS: Record<TenorDeposito, number> = {
  */
 export const TARIF_MAKS_AMAN = 34.3;
 
-/** Sahkan tenor kiriman klien. */
+/** Sahkan tenor kiriman klien (tenor baru 1/3/6/9/12). */
 export function tenorSah(bulan: number): bulan is TenorDeposito {
   return (TENOR_DEPOSITO as readonly number[]).includes(bulan);
 }
@@ -191,40 +168,18 @@ export function jumlahSiklus(tenor: TenorDeposito): number {
 }
 
 /**
- * Keuntungan satu siklus yang menjadi HAK PENDANA — dibulatkan ke BAWAH.
+ * Keuntungan satu siklus menurut TARIF LAMA (kompatibilitas).
  *
- * Dua jalur, sesuai tarif tenor:
- *
- *   tarif 23,5% (tenor 1 & 3 bulan) — TIDAK ada tambahan, jadi jalurnya sama
- *   persis dengan website: marjin pokok x 30% dibagi 47 : 13, dan pendana
- *   menerima porsi 47/60 = 23,5%. Dipakai `bagiMargin` supaya hasilnya identik
- *   dengan situs, termasuk sisa pembulatan yang jatuh ke pendana.
- *
- *   tarif > 23,5% (tenor 6/8/12 bulan) — TIDAK ada di website, jadi dihitung
- *   langsung dari tarif tenor. Selisihnya diambil dari porsi platform, dan
- *   `TARIF_MAKS_AMAN` menjaga agar tidak melewati marjin pinjaman.
- *
- * HATI-HATI: `imbalPendana()` di website mengembalikan imbal BRUTO
- * (pokok x 30% = Rp300.000 per Rp1.000.000), BUKAN hak pendana. Yang masuk
- * dompet pendana adalah porsi 47/60-nya, yaitu Rp235.000 — angka 23,5% yang
- * tampil sebagai "efektif" di kalkulator situs. Memakai `imbalPendana` langsung
- * akan melebihkan janji sebesar porsi platform; itulah kesalahan yang dihindari
- * modul ini dan dijaga tesnya.
+ * Setoran baru selalu membawa `tarifPersenPerSiklus` (dan marjin untuk
+ * Konvensional/Syariah) sendiri; fungsi ini dipakai pembungkus lama dan
+ * fallback baris warisan. Tenor 8 bulan tetap dikenali lewat tabel lama.
  */
-export function keuntunganPerSiklus(jumlah: number, tenor: TenorDeposito): Rupiah {
-  const nominal = Math.max(0, Math.floor(jumlah));
-  const tarif = TARIF_PER_SIKLUS[tenor];
-  if (tarif === 23.5) {
-    // Jalur yang sama dengan website: bagiMargin sudah membulatkan ke bawah dan
-    // menyerahkan sisa rupiah pembulatan ke pendana.
-    const marjin = Math.floor((nominal * 30) / 100);
-    return bagiMargin(marjin).pendana;
-  }
-  // Tarif bertingkat: pembulatan ke bawah, tidak pernah melebihkan janji.
-  return Math.floor((nominal * tarif) / 100);
+export function keuntunganPerSiklus(jumlah: number, tenor: number): Rupiah {
+  const tarif = TARIF_PER_SIKLUS[tenor] ?? TARIF_PER_SIKLUS[1];
+  return keuntunganDariTarif(jumlah, tarif);
 }
 
-/** Hasil satu tenor deposito. */
+/** Hasil satu tenor deposito (bentuk lama, dipertahankan untuk kompatibilitas). */
 export type ProyeksiDeposito = {
   tenorBulan: TenorDeposito;
   /** Lama tenor dalam hari (30 hari x bulan). */
@@ -244,43 +199,71 @@ export type ProyeksiDeposito = {
 };
 
 /**
- * Hitung satu tenor.
+ * Pembungkus kompatibilitas `hitungProyeksi`.
  *
- * Pembulatan dilakukan pada keuntungan PER SIKLUS lebih dulu, lalu dikali jumlah
- * siklus. Dengan begitu "per bulan x tenor" selalu sama dengan total yang tampil,
- * dan pendana tidak melihat selisih membingungkan akibat pembulatan di dua tempat.
+ * Pemanggil baru sebaiknya memakai `hitungProyeksiPenempatan` (jenis + cara
+ * cair eksplisit). Bawaan di sini: Pinjaman Pribadi dengan cara cair
+ * `bulanan` (bertingkat) agar perilaku lama tetap terbaca. Tenor 8 bulan
+ * (warisan) memakai tarif lama.
  */
 export function hitungProyeksi(
   jumlah: number,
-  tenor: TenorDeposito,
+  tenor: number,
   sekarang: number,
+  jenis: JenisPenempatan = "pribadi",
+  caraCair: CaraCairKeuntungan = "bulanan",
 ): ProyeksiDeposito {
   const nominal = Math.max(0, Math.floor(jumlah));
-  const siklus = jumlahSiklus(tenor);
+  if ((TENOR_DEPOSITO as readonly number[]).includes(tenor)) {
+    const p = hitungProyeksiPenempatan(
+      nominal,
+      jenis,
+      tenor as TenorPenempatan,
+      caraCair,
+      sekarang,
+    );
+    return {
+      tenorBulan: p.tenorBulan,
+      tenorHari: p.tenorHari,
+      tarifPersenPerSiklus: p.tarifPersenPerSiklus,
+      siklusHari: p.siklusHari,
+      keuntunganPerBulan: p.keuntunganPerBulan,
+      totalKeuntungan: p.totalKeuntungan,
+      totalDiterima: p.totalDiterima,
+      jatuhTempo: p.jatuhTempo,
+    };
+  }
+  // Tenor 8 bulan warisan: tarif dari tabel lama, bukan aturan baru.
+  const siklus = tenor;
   const perBulan = keuntunganPerSiklus(nominal, tenor);
   const total = perBulan * siklus;
   return {
-    tenorBulan: tenor,
+    tenorBulan: tenor as TenorDeposito,
     tenorHari: tenor * TENOR_PENDANA_HARI,
-    tarifPersenPerSiklus: TARIF_PER_SIKLUS[tenor],
-    siklusHari: TENOR_PENDANA_HARI,
+    tarifPersenPerSiklus: TARIF_PER_SIKLUS[tenor] ?? TARIF_PER_SIKLUS[1],
+    siklusHari: HARI_PER_SIKLUS_DEPOSITO,
     keuntunganPerBulan: perBulan,
     totalKeuntungan: total,
     totalDiterima: nominal + total,
-    jatuhTempo: sekarang + tenor * TENOR_PENDANA_HARI * 24 * 60 * 60 * 1000,
+    jatuhTempo: sekarang + tenor * TENOR_PENDANA_HARI * SEHARI_MS,
   };
 }
 
-/** Proyeksi semua tenor sekaligus — bentuk yang dikirim ke aplikasi. */
+/** Proyeksi semua tenor — bentuk lama; pemanggil baru pakai aturanPenempatan. */
 export function proyeksiSemuaTenor(
   jumlah: number,
   sekarang: number,
+  jenis: JenisPenempatan = "pribadi",
+  caraCair: CaraCairKeuntungan = "bulanan",
 ): ProyeksiDeposito[] {
-  return TENOR_DEPOSITO.map((t) => hitungProyeksi(jumlah, t, sekarang));
+  return TENOR_DEPOSITO.map((t) =>
+    hitungProyeksi(jumlah, t, sekarang, jenis, caraCair),
+  );
 }
 
 /**
- * Pembagian satu siklus ke pendana dan platform, memakai aturan 47 : 13 dari 60.
+ * Pembagian satu siklus ke pendana dan platform, memakai aturan 47 : 13 dari 60
+ * (acuan marjin 30%, jalur Pinjaman Pribadi).
  *
  * Disertakan supaya angka di aplikasi bisa ditelusuri ke marjin dan porsi
  * platform, bukan sekadar persen yang muncul entah dari mana.
@@ -300,23 +283,15 @@ export function rincianSiklus(jumlah: number, tenor: TenorDeposito) {
 }
 
 /**
- * Periksa bahwa tarif kita memang sama dengan angka website.
+ * Periksa bahwa tarif Pribadi 23,5% sama dengan angka website.
  *
- * Tes memakai ini: kalau suatu saat kebijakan marjin/porsi di website berubah dan
- * modul ini tidak ikut diperbarui, tes akan gagal — bukan diam-diam menampilkan
- * angka lama ke pendana.
- *
- * Perhatikan selisih pembulatan: `hitungProyeksi` membulatkan ke rupiah terdekat,
- * sedangkan `imbalPendana` di website membulatkan ke BAWAH. Perbedaannya paling
- * banyak Rp1 per siklus; toleransi di bawah menjaga aturan uang "tidak ada rupiah
- * yang diciptakan" tetap dihormati dengan tidak pernah memakai hasil pembulatan
- * ke atas untuk kewajiban bayar.
+ * Hanya berlaku untuk tarif 23,5% (cair full, atau tenor 1/3 bulan pada cara
+ * cair bulanan). Tenor bertingkat 6/9/12 memberi tambahan di atas 23,5% dan
+ * memang tidak sama dengan jalur website — itu disengaja.
  */
 export function tarifCocokDenganWebsite(
   jumlah: number,
   tenor: TenorDeposito,
 ): boolean {
-  // Pembanding yang benar adalah porsi pendana dari `bagiHasilPendana()`
-  // (diterima - pokok), bukan `imbalPendana()` yang masih bruto.
   return keuntunganPerSiklus(jumlah, tenor) === bagiHasilPendana(jumlah).keuntungan;
 }

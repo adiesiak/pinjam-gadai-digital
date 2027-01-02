@@ -55,10 +55,17 @@ import {
   BATAS_BAWAH_HARI_ALOKASI,
   CARA_CAIR,
   TENOR_DEPOSITO,
-  hitungProyeksi,
   type CaraCairKeuntungan,
   type TenorDeposito,
 } from "@/lib/depositoPendana";
+import {
+  JENIS_PENEMPATAN,
+  KETERANGAN_JENIS_PENEMPATAN,
+  LABEL_JENIS_PENEMPATAN,
+  LABEL_TENOR_PENEMPATAN,
+  hitungProyeksiPenempatan,
+  type JenisPenempatan,
+} from "@/lib/aturanPenempatan";
 import { formatRupiah, kelompokkanDigit } from "@/lib/money";
 import {
   formatTanggalWIB,
@@ -81,6 +88,8 @@ export type IsianSetoranManual = {
   tanggalAlokasi: number;
   referensiMutasi: string;
   tenorBulan: TenorDeposito;
+  /** Jenis penempatan; kosong = Pinjaman Pribadi (kompatibel). */
+  jenisPenempatan?: JenisPenempatan;
   caraCair: CaraCairKeuntungan;
   catatan: string;
   setuju: boolean;
@@ -166,6 +175,8 @@ export function CatatSetoranManual() {
   );
   const [referensiMutasi, setReferensiMutasi] = useState("");
   const [tenorBulan, setTenorBulan] = useState<TenorDeposito>(1);
+  const [jenisPenempatan, setJenisPenempatan] =
+    useState<JenisPenempatan>("pribadi");
   const [caraCair, setCaraCair] = useState<CaraCairKeuntungan>("akhir");
   const [catatan, setCatatan] = useState("");
   const [setuju, setSetuju] = useState(false);
@@ -183,9 +194,15 @@ export function CatatSetoranManual() {
   const proyeksi = useMemo(
     () =>
       nominal > 0 && alokasiMs !== null
-        ? hitungProyeksi(nominal, tenorBulan, alokasiMs)
+        ? hitungProyeksiPenempatan(
+            nominal,
+            jenisPenempatan,
+            tenorBulan,
+            caraCair,
+            alokasiMs,
+          )
         : null,
-    [nominal, tenorBulan, alokasiMs],
+    [nominal, jenisPenempatan, tenorBulan, caraCair, alokasiMs],
   );
 
   const reset = () => {
@@ -196,6 +213,7 @@ export function CatatSetoranManual() {
     setTanggalAlokasi(hariIni);
     setReferensiMutasi("");
     setTenorBulan(1);
+    setJenisPenempatan("pribadi");
     setCaraCair("akhir");
     setCatatan("");
     setSetuju(false);
@@ -233,6 +251,7 @@ export function CatatSetoranManual() {
         tanggalAlokasi: alokasiMs,
         referensiMutasi: referensiMutasi.trim(),
         tenorBulan,
+        jenisPenempatan,
         caraCairKeuntungan: caraCair,
         catatan: catatan.trim() === "" ? undefined : catatan.trim(),
       });
@@ -413,9 +432,33 @@ export function CatatSetoranManual() {
             </p>
           </div>
 
+          <div>
+            <Label htmlFor="manual-jenis">Jenis penempatan</Label>
+            <Select
+              value={jenisPenempatan}
+              onValueChange={(nilai) =>
+                setJenisPenempatan(nilai as JenisPenempatan)
+              }
+            >
+              <SelectTrigger id="manual-jenis" className="mt-1">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {JENIS_PENEMPATAN.map((j) => (
+                  <SelectItem key={j} value={j}>
+                    {LABEL_JENIS_PENEMPATAN[j]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+              {KETERANGAN_JENIS_PENEMPATAN[jenisPenempatan]}
+            </p>
+          </div>
+
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <Label htmlFor="manual-tenor">Tenor deposito</Label>
+              <Label htmlFor="manual-tenor">Tenor penempatan</Label>
               <Select
                 value={String(tenorBulan)}
                 onValueChange={(nilai) => setTenorBulan(Number(nilai) as TenorDeposito)}
@@ -426,7 +469,7 @@ export function CatatSetoranManual() {
                 <SelectContent>
                   {TENOR_DEPOSITO.map((t) => (
                     <SelectItem key={t} value={String(t)}>
-                      {t} bulan (siklus 30 hari)
+                      {LABEL_TENOR_PENEMPATAN[t]} ({t} siklus)
                     </SelectItem>
                   ))}
                 </SelectContent>

@@ -153,10 +153,10 @@ cek(
   "pratinjau menyebut jatuh tempo dihitung dari hari alokasi + tenor x 30 hari",
 );
 cek(
-  /hitungProyeksi\(\s*nominal,\s*tenorBulan,\s*alokasiMs\s*,?\s*\)/.test(
+  /hitungProyeksiPenempatan\(\s*nominal,\s*jenisPenempatan,\s*tenorBulan,\s*caraCair,\s*alokasiMs,?\s*\)/.test(
     komponen,
   ),
-  "pratinjau jatuh tempo memakai hari alokasi, bukan waktu sekarang",
+  "pratinjau jatuh tempo memakai hari alokasi & jenis penempatan, bukan waktu sekarang",
 );
 cek(
   /setTanggalAlokasi\(hariIni\)/.test(komponen) &&
