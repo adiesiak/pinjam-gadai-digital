@@ -1,9 +1,9 @@
 {
-  "versionCode": 413,
-  "versionName": "9.46.0",
+  "versionCode": 414,
+  "versionName": "9.47.0",
   "minVersionCode": 337,
   "apkUrl": "/pindai.apk",
-  "ukuranByte": 22733300,
-  "sha256": "9B4B285B2AC7A9D85A6E3248C25693F31E66F0BA78ECC04C4F396873B86B8ACD",
-  "catatan": "Aturan penempatan pendana baru: pilih jenis Pribadi/Konvensional/Syariah, tenor 1/3/6/9/12, proyeksi per jenis, nomor kontrak per alokasi, riwayat menampilkan jenis & kontrak, aturan perhitungan diperbarui, koreksi 14 hari (tepat waktu cair saat jatuh tempo; telat +14 hari)."
+  "ukuranByte": 22733296,
+  "sha256": "2679DE1C6F4C9BEA780ECDEF5A35E300B462F0B7873DC5DF2D30A9D327642984",
+  "catatan": "Pendana: setoran bisa dipecah menjadi beberapa alokasi (maks 10, min Rp1 juta/alokasi) dengan jenis, nominal, tenor, cara cair masing-masing; opsi Ikuti tenor pinjaman untuk Konvensional/Syariah; nomor kontrak tiap alokasi tampil di layar sukses & riwayat; panel admin deposito menampilkan jenis, kontrak, tarif per siklus 30 hari, dan status menunggu penyaluran."
 }
