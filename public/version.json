@@ -1,9 +1,9 @@
 {
-  "versionCode": 407,
-  "versionName": "9.41.0",
+  "versionCode": 408,
+  "versionName": "9.42.0",
   "minVersionCode": 337,
   "apkUrl": "/pindai.apk",
-  "ukuranByte": 22700528,
-  "sha256": "80A436FA09CDF0BB5B83F3A6AE02A21D544F00FCF0A8E366BD181998355B9D4B",
-  "catatan": "Jadwal imbal deposito kini 30 hari sejak hari alokasi (bukan tanggal 30 kalender); teks formulir & admin disesuaikan. Pembayaran imbal deposito dilakukan manual oleh admin lewat panel web; siklus pinjaman pendana baru cair 14 hari setelah jatuh tempo."
+  "ukuranByte": 22716916,
+  "sha256": "4F94EF70BCEC3E90D2E81DD0EF14246A7D58911FB39E06D9C0AE900B29F9E98B",
+  "catatan": "Paritas ruang pendana: ringkasan keuntungan (lunas vs perkiraan) & kesehatan portofolio, tombol kirim laporan portofolio ke WhatsApp, label jaminan platform cair 14 hari setelah jatuh tempo di kartu siklus, dan tombol Bayar imbal manual di panel admin deposito."
 }
