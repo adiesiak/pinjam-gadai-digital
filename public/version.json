@@ -1,9 +1,9 @@
 {
-  "versionCode": 406,
-  "versionName": "9.40.0",
+  "versionCode": 407,
+  "versionName": "9.41.0",
   "minVersionCode": 337,
   "apkUrl": "/pindai.apk",
-  "ukuranByte": 22700532,
-  "sha256": "281643544071A4DC62D450C0EF593E50136FCE3A740E0336C5ECCBE86F80DBF2",
-  "catatan": "Panel deposito di ruang pendana kini menampilkan tenor, tarif per siklus, cara cair, hari alokasi, jatuh tempo, proyeksi imbal, dan jadwal imbal per tanggal. Melanjutkan denda 1%/2% dan 12 poin risiko pendana dari versi 9.39.0. Selaras dengan website."
+  "ukuranByte": 22700528,
+  "sha256": "80A436FA09CDF0BB5B83F3A6AE02A21D544F00FCF0A8E366BD181998355B9D4B",
+  "catatan": "Jadwal imbal deposito kini 30 hari sejak hari alokasi (bukan tanggal 30 kalender); teks formulir & admin disesuaikan. Pembayaran imbal deposito dilakukan manual oleh admin lewat panel web; siklus pinjaman pendana baru cair 14 hari setelah jatuh tempo."
 }
