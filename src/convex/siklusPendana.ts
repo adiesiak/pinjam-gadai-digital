@@ -13,6 +13,7 @@ import { akunDompetDana, appendJournal } from "./ledger";
 import { audit } from "./system";
 import { formatRupiah } from "../lib/money";
 import {
+  HARI_MS,
   hitungSiklusPendana,
   jaminanCairPada,
   jatuhTempoSiklus,
@@ -68,6 +69,35 @@ export async function kewajibanSiklusAktif(
       (total, row) => total + Math.min(Math.max(0, row.totalMasuk), row.totalCair),
       0,
     );
+}
+
+/**
+ * Apakah pembayaran siklus ini TELAT?
+ *
+ * Tepat waktu = semua pinjaman yang didanai siklus sudah LUNAS paling lambat
+ * pada jatuh tempo siklus, tanpa catatan telat angsuran. Selain itu (masih
+ * berjalan, belum lunas, atau lunas setelah jatuh tempo) dianggap telat dan
+ * pembayaran menunggu masa jaminan 14 hari. Siklus warisan tanpa data
+ * `fundings` tetap memakai masa tunggu 14 hari.
+ */
+async function telatSiklus(
+  ctx: QueryCtx,
+  siklusId: Id<"siklusPendana">,
+  jatuhTempoPada: number,
+): Promise<boolean> {
+  const fundings = await ctx.db.query("fundings").collect();
+  const terkait = fundings.filter((f) => f.siklusId === siklusId);
+  if (terkait.length === 0) return true;
+  for (const f of terkait) {
+    const loan = await ctx.db.get(f.loanId);
+    if (loan === null) return true;
+    if (loan.status !== "lunas") return true;
+    if (loan.terlambatAngsuran === true) return true;
+    if (loan.lunasPada === undefined) return true;
+    // Toleransi satu hari untuk selisih jam pencatatan pelunasan.
+    if (loan.lunasPada > jatuhTempoPada + HARI_MS) return true;
+  }
+  return false;
 }
 
 /**
@@ -269,34 +299,45 @@ export const siklusSaya = query({
       .collect();
     const sekarang = Date.now();
 
-    return rows
+    const urut = rows
       .sort((a, b) => b.mulaiPada - a.mulaiPada)
-      .slice(0, 24)
-      .map((row) => ({
-        _id: row._id,
-        pokok: row.pokok,
-        imbal: row.imbal,
-        potongan: row.potongan,
-        totalCair: row.totalCair,
-        mulaiPada: row.mulaiPada,
-        jatuhTempoPada: row.jatuhTempoPada,
-        sisaHari: sisaHariSiklus(row.jatuhTempoPada, sekarang),
-        jatuhTempo: row.jatuhTempoPada <= sekarang,
-        jaminanCairPada: jaminanCairPada(row.jatuhTempoPada),
-        sisaHariJaminan: sisaHariJaminanCair(row.jatuhTempoPada, sekarang),
-        bisaDicairkan: jaminanCairPada(row.jatuhTempoPada) <= sekarang,
-        status: row.status as StatusSiklus,
-        statusLabel: labelStatusSiklus(row.status as StatusSiklus),
-        totalMasuk: row.totalMasuk,
-        /** Pokok yang masih bekerja di pinjaman (dipakai indikator status). */
-        modalDikerjakan: row.modalDikerjakan ?? 0,
-        dicairkanPada: row.dicairkanPada ?? null,
-        pilihanPendana: (row.pilihanPendana ?? null) as PilihanSiklus | null,
-        pilihanLabel: labelPilihanSiklus(
-          row.pilihanPendana as PilihanSiklus | undefined,
-        ),
-        siklusLanjutanId: row.siklusLanjutanId ?? null,
-      }));
+      .slice(0, 24);
+    return await Promise.all(
+      urut.map(async (row) => {
+        const telat = await telatSiklus(ctx, row._id, row.jatuhTempoPada);
+        return {
+          _id: row._id,
+          pokok: row.pokok,
+          imbal: row.imbal,
+          potongan: row.potongan,
+          totalCair: row.totalCair,
+          mulaiPada: row.mulaiPada,
+          jatuhTempoPada: row.jatuhTempoPada,
+          sisaHari: sisaHariSiklus(row.jatuhTempoPada, sekarang),
+          jatuhTempo: row.jatuhTempoPada <= sekarang,
+          /** Tepat waktu = cair saat jatuh tempo; telat = +14 hari. */
+          telat,
+          jaminanCairPada: jaminanCairPada(row.jatuhTempoPada, telat),
+          sisaHariJaminan: sisaHariJaminanCair(
+            row.jatuhTempoPada,
+            sekarang,
+            telat,
+          ),
+          bisaDicairkan: jaminanCairPada(row.jatuhTempoPada, telat) <= sekarang,
+          status: row.status as StatusSiklus,
+          statusLabel: labelStatusSiklus(row.status as StatusSiklus),
+          totalMasuk: row.totalMasuk,
+          /** Pokok yang masih bekerja di pinjaman (dipakai indikator status). */
+          modalDikerjakan: row.modalDikerjakan ?? 0,
+          dicairkanPada: row.dicairkanPada ?? null,
+          pilihanPendana: (row.pilihanPendana ?? null) as PilihanSiklus | null,
+          pilihanLabel: labelPilihanSiklus(
+            row.pilihanPendana as PilihanSiklus | undefined,
+          ),
+          siklusLanjutanId: row.siklusLanjutanId ?? null,
+        };
+      }),
+    );
   },
 });
 
@@ -322,6 +363,7 @@ export const daftarSiklus = query({
     return await Promise.all(
       tersaring.map(async (row) => {
         const pendana = await ctx.db.get(row.pendanaId);
+        const telat = await telatSiklus(ctx, row._id, row.jatuhTempoPada);
         return {
           _id: row._id,
           pendanaNama: pendana?.name?.trim() || pendana?.email || "Pendana",
@@ -344,9 +386,14 @@ export const daftarSiklus = query({
           jatuhTempoPada: row.jatuhTempoPada,
           sisaHari: sisaHariSiklus(row.jatuhTempoPada, sekarang),
           jatuhTempo: row.jatuhTempoPada <= sekarang,
-          jaminanCairPada: jaminanCairPada(row.jatuhTempoPada),
-          sisaHariJaminan: sisaHariJaminanCair(row.jatuhTempoPada, sekarang),
-          bisaDicairkan: jaminanCairPada(row.jatuhTempoPada) <= sekarang,
+          telat,
+          jaminanCairPada: jaminanCairPada(row.jatuhTempoPada, telat),
+          sisaHariJaminan: sisaHariJaminanCair(
+            row.jatuhTempoPada,
+            sekarang,
+            telat,
+          ),
+          bisaDicairkan: jaminanCairPada(row.jatuhTempoPada, telat) <= sekarang,
           pilihanPendana: (row.pilihanPendana ?? "cairkan") as PilihanSiklus,
           pilihanLabel: labelPilihanSiklus(
             row.pilihanPendana as PilihanSiklus | undefined,
@@ -486,10 +533,14 @@ export const cairkanSiklus = mutation({
     }
 
     const sekarang = Date.now();
-    const batasCair = jaminanCairPada(siklus.jatuhTempoPada);
+    // Tepat waktu -> cair saat jatuh tempo; telat -> +14 hari (masa jaminan).
+    const telat = await telatSiklus(ctx, siklusId, siklus.jatuhTempoPada);
+    const batasCair = jaminanCairPada(siklus.jatuhTempoPada, telat);
     if (sekarang < batasCair) {
       throw new Error(
-        "Siklus belum jatuh tempo; pembayaran baru cair 14 hari setelah jatuh tempo.",
+        telat
+          ? "Siklus belum jatuh tempo; pembayaran baru cair 14 hari setelah jatuh tempo."
+          : "Siklus belum jatuh tempo (30 hari sejak dana dialokasikan).",
       );
     }
 

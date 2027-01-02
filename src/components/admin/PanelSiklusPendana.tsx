@@ -258,7 +258,9 @@ export function PanelSiklusPendana() {
                       {row.bisaDicairkan
                         ? "Siap diproses"
                         : row.jatuhTempo
-                          ? `Jaminan cair ${tanggal(row.jaminanCairPada)}`
+                          ? row.telat
+                            ? `Jaminan cair ${tanggal(row.jaminanCairPada)}`
+                            : `Cair ${tanggal(row.jaminanCairPada)}`
                           : `${row.sisaHari} hari lagi`}
                     </p>
                   </div>

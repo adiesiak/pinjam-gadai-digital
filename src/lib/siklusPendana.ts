@@ -102,19 +102,31 @@ export const JAMINAN_CAIR_HARI = 14;
 /**
  * Waktu paling cepat siklus pendana dapat dicairkan setelah jatuh tempo.
  *
- * Aturan pemilik 2 Jan 2027: pembayaran siklus (pokok + imbal hasil, kekurangan
- * dari akun jaminan platform) baru cair **14 hari setelah jatuh tempo**.
+ * Aturan pemilik (koreksi 2 Jan 2027):
+ *  - pinjaman yang didanai siklus dibayar TEPAT WAKTU -> cair saat jatuh tempo
+ *    (30 hari sejak dana dialokasikan);
+ *  - pinjaman telat / belum lunas saat jatuh tempo -> cair **14 hari setelah
+ *    jatuh tempo** (masa tunggu jaminan).
+ *
+ * `telat` bawaan `true` menjaga perilaku lama untuk data yang tidak punya
+ * keterangan kelunasan (siklus warisan tanpa `fundings`).
  */
-export function jaminanCairPada(jatuhTempoPada: number): number {
-  return jatuhTempoPada + JAMINAN_CAIR_HARI * HARI_MS;
+export function jaminanCairPada(
+  jatuhTempoPada: number,
+  telat: boolean = true,
+): number {
+  return telat ? jatuhTempoPada + JAMINAN_CAIR_HARI * HARI_MS : jatuhTempoPada;
 }
 
 /** Sisa hari menuju jaminan cair; 0 atau negatif berarti sudah bisa dicairkan. */
 export function sisaHariJaminanCair(
   jatuhTempoPada: number,
   sekarang: number,
+  telat: boolean = true,
 ): number {
-  return Math.ceil((jaminanCairPada(jatuhTempoPada) - sekarang) / HARI_MS);
+  return Math.ceil(
+    (jaminanCairPada(jatuhTempoPada, telat) - sekarang) / HARI_MS,
+  );
 }
 
 /** Sisa hari menuju jatuh tempo; 0 atau negatif berarti sudah jatuh tempo. */

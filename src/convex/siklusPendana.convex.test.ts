@@ -409,4 +409,117 @@ describe("siklus pendana 30 hari", () => {
       "berjalan",
     );
   });
+
+  it("tepat waktu cair saat jatuh tempo; telat menunggu 14 hari", async () => {
+    const t = convexTest(schema, modules);
+    const admin = await buatPengguna(t, "Admin 14 Hari", {
+      email: "admin-14hari@pindai.test",
+      role: "admin",
+    });
+    await aktifkanTotpUntukSesi(t, admin.userId, admin.authSessionId);
+
+    const siapkan = async (
+      nama: string,
+      mulai: number,
+      lunasPada: number | null,
+    ) => {
+      const pendana = await buatPengguna(t, `Pendana ${nama}`, {
+        email: `pendana-${nama}@pindai.test`,
+        role: "dana",
+      });
+      const peminjam = await buatPengguna(t, `Peminjam ${nama}`, {
+        email: `peminjam-${nama}@pindai.test`,
+        role: "peminjam",
+      });
+      const siklusId = await t.run(async (ctx) => {
+        const siklusId = await ctx.db.insert("siklusPendana", {
+          pendanaId: pendana.userId,
+          ...siklusFields(1_000_000, mulai),
+          status: "berjalan",
+          totalMasuk: 0,
+        });
+        const loanId = await ctx.db.insert("loans", {
+          userId: peminjam.userId,
+          pokokPinjaman: 1_000_000,
+          tujuan: "Uji aturan 14 hari",
+          namaLengkap: `Peminjam ${nama}`,
+          nomorRekening: "1234567890",
+          status: lunasPada === null ? "didanai" : "lunas",
+          nomorReferensi: `PGD-14H-${nama}`,
+          tenorHari: 28,
+          ...(lunasPada !== null ? { lunasPada } : {}),
+        });
+        await ctx.db.insert("fundings", {
+          loanId,
+          danaId: pendana.userId,
+          jumlahAlokasi: 1_000_000,
+          imbalHasil: 235_000,
+          siklusId,
+          peranSiklus: "utama",
+          status: "selesai",
+          nomorReferensi: `FND-14H-${nama}`,
+        });
+        return siklusId;
+      });
+      return { siklusId, pendana };
+    };
+
+    const sekarang = Date.now();
+    // Tepat waktu: siklus jatuh tempo 1 hari lalu; pinjaman lunas 2 hari lalu.
+    const tepat = await siapkan(
+      "Tepat",
+      sekarang - 31 * HARI_MS,
+      sekarang - 2 * HARI_MS,
+    );
+    // Telat: siklus jatuh tempo 10 hari lalu; pinjaman baru lunas 7 hari lalu
+    // (masih di dalam masa tunggu 14 hari).
+    const telat = await siapkan(
+      "Telat",
+      sekarang - 40 * HARI_MS,
+      sekarang - 7 * HARI_MS,
+    );
+    // Belum lunas saat jatuh tempo: diperlakukan telat.
+    const belum = await siapkan("Belum", sekarang - 31 * HARI_MS, null);
+
+    const posisiTepat = await tepat.pendana.sesi.query(
+      api.siklusPendana.siklusSaya,
+      {},
+    );
+    expect(posisiTepat[0]).toMatchObject({
+      telat: false,
+      bisaDicairkan: true,
+    });
+    const posisiTelat = await telat.pendana.sesi.query(
+      api.siklusPendana.siklusSaya,
+      {},
+    );
+    expect(posisiTelat[0]).toMatchObject({
+      telat: true,
+      bisaDicairkan: false,
+    });
+    const posisiBelum = await belum.pendana.sesi.query(
+      api.siklusPendana.siklusSaya,
+      {},
+    );
+    expect(posisiBelum[0]).toMatchObject({
+      telat: true,
+      bisaDicairkan: false,
+    });
+
+    await expect(
+      admin.sesi.mutation(api.siklusPendana.cairkanSiklus, {
+        siklusId: telat.siklusId,
+      }),
+    ).rejects.toThrow(/14 hari setelah jatuh tempo/i);
+    await expect(
+      admin.sesi.mutation(api.siklusPendana.cairkanSiklus, {
+        siklusId: belum.siklusId,
+      }),
+    ).rejects.toThrow(/14 hari setelah jatuh tempo/i);
+
+    const hasil = await admin.sesi.mutation(api.siklusPendana.cairkanSiklus, {
+      siklusId: tepat.siklusId,
+    });
+    expect(hasil.ok).toBe(true);
+  });
 });
