@@ -1,9 +1,9 @@
 {
-  "versionCode": 410,
-  "versionName": "9.44.0",
+  "versionCode": 411,
+  "versionName": "9.44.1",
   "minVersionCode": 337,
   "apkUrl": "/pindai.apk",
   "ukuranByte": 22716916,
-  "sha256": "FCBF144B43FA8C39456CCE53934000E7A4981C275BF9598CBC8EA6ABC973BCC9",
-  "catatan": "Perbaikan tata letak: konten tidak lagi tertutup navbar mengambang (ruang aman bawah dikembalikan), label menu Tagihan di navbar tidak terpotong (padding item dilonggarkan), bayangan tombol QRIS dikurangi agar tidak menutupi label sebelah."
+  "sha256": "FCBAF59165AF9A8BEFC799572BA4593D10D30A17871BEEA614CA10A87954E311",
+  "catatan": "Perbaikan label navbar: saat kemampuan pendana belum aktif, tulisan 'Tutup' menggantikan label menu (tidak lagi jadi baris kedua yang terpotong). Ruang aman bawah konten di atas floating navbar + label Tagihan tidak terpotong dari 9.44.0."
 }
