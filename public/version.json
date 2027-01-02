@@ -1,9 +1,9 @@
 {
-  "versionCode": 409,
-  "versionName": "9.43.0",
+  "versionCode": 410,
+  "versionName": "9.44.0",
   "minVersionCode": 337,
   "apkUrl": "/pindai.apk",
   "ukuranByte": 22716916,
-  "sha256": "AE512C535F1E625214E4DAA80C1E1474FCBECF095A3BD74D80CF37B92F2CAD2A",
-  "catatan": "Sisa paritas ruang pendana: layar Aturan perhitungan lengkap (porsi 47:13, tarif deposito bertingkat, cair 30 hari sejak alokasi, imbal manual, jaminan cair +14 hari) dan pengingat jatuh tempo siklus pinjaman Anda."
+  "sha256": "FCBF144B43FA8C39456CCE53934000E7A4981C275BF9598CBC8EA6ABC973BCC9",
+  "catatan": "Perbaikan tata letak: konten tidak lagi tertutup navbar mengambang (ruang aman bawah dikembalikan), label menu Tagihan di navbar tidak terpotong (padding item dilonggarkan), bayangan tombol QRIS dikurangi agar tidak menutupi label sebelah."
 }
