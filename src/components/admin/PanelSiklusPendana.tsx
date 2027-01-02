@@ -37,7 +37,8 @@ function tenorHariPinjaman(p: {
 /**
  * Antrean pencairan siklus pendana 30 hari.
  *
- * Siklus hanya bisa dicairkan pada/setelah jatuh tempo. Bila uang dari
+ * Siklus baru bisa dicairkan 14 hari setelah jatuh tempo (jaminan platform cair).
+ * Bila uang dari
  * pinjaman belum kembali penuh, selisihnya ditutup akun jaminan platform —
  * pendana tetap menerima pokok + Imbal Hasil sesuai kontrak siklus.
  */
@@ -254,9 +255,11 @@ export function PanelSiklusPendana() {
                       {formatRupiah(row.totalCair)}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {row.jatuhTempo
+                      {row.bisaDicairkan
                         ? "Siap diproses"
-                        : `${row.sisaHari} hari lagi`}
+                        : row.jatuhTempo
+                          ? `Jaminan cair ${tanggal(row.jaminanCairPada)}`
+                          : `${row.sisaHari} hari lagi`}
                     </p>
                   </div>
                   {row.modalSiapPutar > 0 && (
@@ -287,7 +290,7 @@ export function PanelSiklusPendana() {
                         ? "gap-1.5 rounded-xl bg-[#0F3D3A] text-white hover:bg-[#0b2d2b]"
                         : "gap-1.5 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90"
                     }
-                    disabled={!row.jatuhTempo || busyId !== null}
+                    disabled={!row.bisaDicairkan || busyId !== null}
                     onClick={() => void proses(row)}
                   >
                     {busyId === row._id ? (

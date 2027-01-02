@@ -31,14 +31,14 @@ import { tanggalRingkas } from "@/pages/penyedia-dana/format";
 /**
  * Satu baris jadwal imbal dari mesin deposito (`alokasiDana.depositoSaya`).
  *
- * `tanggal` adalah saat hak itu cair: tanggal 30 untuk baris `siklus`, dan
- * jatuh tempo untuk baris `pelunasan`. `kumulatif` dipakai untuk menentukan
+ * `tanggal` adalah saat hak itu cair: 30 hari sejak hari alokasi untuk baris
+ * `siklus`, dan jatuh tempo untuk baris `pelunasan`. `kumulatif` dipakai untuk menentukan
  * status sudah dibayar terhadap total `imbalDibayarkan` setoran.
  */
 export type BarisJadwalImbal = {
   /** Urutan pembayaran pada jadwal, mulai 1. */
   ke: number;
-  /** "siklus" = pencairan tanggal 30; "pelunasan" = sisa hak saat jatuh tempo. */
+  /** "siklus" = pencairan tiap 30 hari sejak alokasi; "pelunasan" = sisa hak saat jatuh tempo. */
   jenis: "siklus" | "pelunasan";
   /** Nomor siklus 1..tenor; null untuk baris pelunasan. */
   siklus: number | null;

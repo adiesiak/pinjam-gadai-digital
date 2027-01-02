@@ -1,10 +1,9 @@
 /**
- * Uji JADWAL IMBAL DEPOSITO (vesting per batas siklus tanggal 30).
+ * Uji JADWAL IMBAL DEPOSITO (vesting tiap 30 hari sejak hari alokasi).
  *
  * Aturan pemilik yang dikunci:
- *   - imbal cair setiap TANGGAL 30 (kalender WIB; Februari = hari terakhir);
- *   - siklus pertama proporsional ("masuk tanggal 20 -> cair 10 hari");
- *   - siklus berikutnya penuh;
+ *   - imbal cair 30 hari setelah dana dialokasikan (hari alokasi + 30 hari x siklus);
+ *   - setiap siklus penuh 30 hari, tanpa prorata kalender;
  *   - total seluruh baris = hak penuh, sisanya dilunasi saat jatuh tempo;
  *   - sebelum batas siklus pertama, belum ada hak yang cair (bukan akrual harian).
  */
@@ -76,7 +75,7 @@ async function pemilik(t: ReturnType<typeof convexTest>) {
 }
 
 describe("jadwal imbal — tenor 3 mulai 20 Oktober", () => {
-  it("siklus pertama 10/30, dua siklus penuh, lalu pelunasan di jatuh tempo", async () => {
+  it("tiga siklus 30 hari penuh: 19 Nov, 19 Des, lalu pelunasan 18 Jan", async () => {
     const t = convexTest(schema, modules);
     const danaId = await pemilik(t);
     const mulai = DATE_WIB_UJI(2026, 10, 20, 0);
@@ -88,37 +87,34 @@ describe("jadwal imbal — tenor 3 mulai 20 Oktober", () => {
     expect(jadwal.map((j) => j.jenis)).toEqual([
       "siklus",
       "siklus",
-      "siklus",
       "pelunasan",
     ]);
     expect(jadwal.map((j) => j.tanggal)).toEqual([
-      DATE_WIB_UJI(2026, 10, 30, 0),
-      DATE_WIB_UJI(2026, 11, 30, 0),
-      DATE_WIB_UJI(2026, 12, 30, 0),
+      DATE_WIB_UJI(2026, 11, 19, 0),
+      DATE_WIB_UJI(2026, 12, 19, 0),
       DATE_WIB_UJI(2027, 1, 18, 0),
     ]);
     expect(jadwal.map((j) => j.jumlah)).toEqual([
-      78_333, 235_000, 235_000, 156_667,
+      235_000, 235_000, 235_000,
     ]);
-    expect(jadwal[0].parsial).toBe(true);
-    expect(jadwal[3].parsial).toBe(false);
+    expect(jadwal[0].parsial).toBe(false);
+    expect(jadwal[2].parsial).toBe(false);
     expect(jadwal.reduce((n, j) => n + j.jumlah, 0)).toBe(705_000);
     expect(jadwal[jadwal.length - 1].kumulatif).toBe(keuntunganPenuh(d));
 
     // Sebelum batas siklus pertama: belum ada yang cair.
-    expect(keuntunganSeharusnya(d, DATE_WIB_UJI(2026, 10, 29, 23))).toBe(0);
-    // Tepat pada tanggal 30: siklus pertama cair.
-    expect(keuntunganSeharusnya(d, DATE_WIB_UJI(2026, 10, 30, 0))).toBe(78_333);
-    expect(keuntunganSeharusnya(d, DATE_WIB_UJI(2026, 11, 29, 23))).toBe(78_333);
-    expect(keuntunganSeharusnya(d, DATE_WIB_UJI(2026, 11, 30, 0))).toBe(313_333);
-    expect(keuntunganSeharusnya(d, DATE_WIB_UJI(2026, 12, 30, 0))).toBe(548_333);
-    expect(keuntunganSeharusnya(d, DATE_WIB_UJI(2027, 1, 17, 23))).toBe(548_333);
+    expect(keuntunganSeharusnya(d, DATE_WIB_UJI(2026, 11, 18, 23))).toBe(0);
+    // Tepat 30 hari setelah alokasi: siklus pertama cair.
+    expect(keuntunganSeharusnya(d, DATE_WIB_UJI(2026, 11, 19, 0))).toBe(235_000);
+    expect(keuntunganSeharusnya(d, DATE_WIB_UJI(2026, 12, 18, 23))).toBe(235_000);
+    expect(keuntunganSeharusnya(d, DATE_WIB_UJI(2026, 12, 19, 0))).toBe(470_000);
+    expect(keuntunganSeharusnya(d, DATE_WIB_UJI(2027, 1, 17, 23))).toBe(470_000);
     expect(keuntunganSeharusnya(d, DATE_WIB_UJI(2027, 1, 18, 0))).toBe(705_000);
   });
 });
 
 describe("jadwal imbal — tenor 1 mulai 10 Desember", () => {
-  it("20/30 bagian di 30 Des, sisanya dilunasi 9 Jan", async () => {
+  it("satu baris pelunasan penuh 9 Jan (30 hari setelah alokasi)", async () => {
     const t = convexTest(schema, modules);
     const danaId = await pemilik(t);
     const id = await buatDeposito(t, danaId, {
@@ -130,19 +126,18 @@ describe("jadwal imbal — tenor 1 mulai 10 Desember", () => {
 
     const jadwal = jadwalImbalDeposit(d);
     expect(jadwal.map((j) => j.tanggal)).toEqual([
-      DATE_WIB_UJI(2026, 12, 30, 0),
       DATE_WIB_UJI(2027, 1, 9, 0),
     ]);
-    expect(jadwal.map((j) => j.jumlah)).toEqual([156_666, 78_334]);
+    expect(jadwal.map((j) => j.jumlah)).toEqual([235_000]);
+    expect(jadwal.map((j) => j.jenis)).toEqual(["pelunasan"]);
     expect(jadwal.reduce((n, j) => n + j.jumlah, 0)).toBe(235_000);
-    expect(keuntunganSeharusnya(d, DATE_WIB_UJI(2026, 12, 29, 23))).toBe(0);
-    expect(keuntunganSeharusnya(d, DATE_WIB_UJI(2026, 12, 30, 0))).toBe(156_666);
+    expect(keuntunganSeharusnya(d, DATE_WIB_UJI(2027, 1, 8, 23))).toBe(0);
     expect(keuntunganSeharusnya(d, DATE_WIB_UJI(2027, 1, 9, 0))).toBe(235_000);
   });
 });
 
-describe("jadwal imbal — mulai tepat di tanggal 30", () => {
-  it("tenor 3 mulai 30 Nov: 30 Des, 30 Jan, lalu pelunasan 28 Feb", async () => {
+describe("jadwal imbal — mulai 30 November", () => {
+  it("tenor 3 mulai 30 Nov: 30 Des, 29 Jan, lalu pelunasan 28 Feb", async () => {
     const t = convexTest(schema, modules);
     const danaId = await pemilik(t);
     const id = await buatDeposito(t, danaId, {
@@ -155,7 +150,7 @@ describe("jadwal imbal — mulai tepat di tanggal 30", () => {
     const jadwal = jadwalImbalDeposit(d);
     expect(jadwal.map((j) => j.tanggal)).toEqual([
       DATE_WIB_UJI(2026, 12, 30, 0),
-      DATE_WIB_UJI(2027, 1, 30, 0),
+      DATE_WIB_UJI(2027, 1, 29, 0),
       DATE_WIB_UJI(2027, 2, 28, 0),
     ]);
     expect(jadwal.map((j) => j.jumlah)).toEqual([235_000, 235_000, 235_000]);
@@ -164,13 +159,13 @@ describe("jadwal imbal — mulai tepat di tanggal 30", () => {
       "siklus",
       "pelunasan",
     ]);
-    expect(keuntunganSeharusnya(d, DATE_WIB_UJI(2027, 1, 30, 0))).toBe(470_000);
+    expect(keuntunganSeharusnya(d, DATE_WIB_UJI(2027, 1, 29, 0))).toBe(470_000);
     expect(keuntunganSeharusnya(d, DATE_WIB_UJI(2027, 2, 28, 0))).toBe(705_000);
   });
 });
 
-describe("jadwal imbal — Februari pendek dan siklus yang terpotong jatuh tempo", () => {
-  it("mulai 31 Jan: siklus pertama 28/29 bagian, pelunasan menutup kekurangan", async () => {
+describe("jadwal imbal — bulan pendek tidak memotong siklus", () => {
+  it("mulai 31 Jan: 2 Mar, 1 Apr, pelunasan 1 Mei (masing-masing 235.000)", async () => {
     const t = convexTest(schema, modules);
     const danaId = await pemilik(t);
     const id = await buatDeposito(t, danaId, {
@@ -182,18 +177,17 @@ describe("jadwal imbal — Februari pendek dan siklus yang terpotong jatuh tempo
 
     const jadwal = jadwalImbalDeposit(d);
     expect(jadwal.map((j) => j.tanggal)).toEqual([
-      DATE_WIB_UJI(2026, 2, 28, 0),
-      DATE_WIB_UJI(2026, 3, 30, 0),
-      DATE_WIB_UJI(2026, 4, 30, 0),
+      DATE_WIB_UJI(2026, 3, 2, 0),
+      DATE_WIB_UJI(2026, 4, 1, 0),
       DATE_WIB_UJI(2026, 5, 1, 0),
     ]);
     expect(jadwal.map((j) => j.jumlah)).toEqual([
-      226_896, 235_000, 235_000, 8_104,
+      235_000, 235_000, 235_000,
     ]);
     expect(jadwal.reduce((n, j) => n + j.jumlah, 0)).toBe(705_000);
   });
 
-  it("mulai 1 Okt: batas 30 Des yang bertepatan dengan jatuh tempo digabung ke pelunasan", async () => {
+  it("mulai 1 Okt: 31 Okt, 30 Nov, pelunasan 30 Des", async () => {
     const t = convexTest(schema, modules);
     const danaId = await pemilik(t);
     const id = await buatDeposito(t, danaId, {
@@ -205,11 +199,11 @@ describe("jadwal imbal — Februari pendek dan siklus yang terpotong jatuh tempo
 
     const jadwal = jadwalImbalDeposit(d);
     expect(jadwal.map((j) => j.tanggal)).toEqual([
-      DATE_WIB_UJI(2026, 10, 30, 0),
+      DATE_WIB_UJI(2026, 10, 31, 0),
       DATE_WIB_UJI(2026, 11, 30, 0),
       DATE_WIB_UJI(2026, 12, 30, 0),
     ]);
-    expect(jadwal.map((j) => j.jumlah)).toEqual([227_166, 235_000, 242_834]);
+    expect(jadwal.map((j) => j.jumlah)).toEqual([235_000, 235_000, 235_000]);
     expect(jadwal[2].jenis).toBe("pelunasan");
     expect(jadwal.reduce((n, j) => n + j.jumlah, 0)).toBe(705_000);
     expect(keuntunganSeharusnya(d, DATE_WIB_UJI(2026, 12, 30, 0))).toBe(705_000);
@@ -265,7 +259,7 @@ describe("pembayaran mengikuti jadwal (multi-siklus)", () => {
       );
       expect(r1.totalDibayar).toBe(235_000);
 
-      vi.setSystemTime(new Date(DATE_WIB_UJI(2027, 1, 30, 10)));
+      vi.setSystemTime(new Date(DATE_WIB_UJI(2027, 1, 29, 10)));
       const r2 = await t.mutation(
         internal.depositoMesin.bayarKeuntunganJatuhTempo,
         {},

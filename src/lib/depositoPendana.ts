@@ -110,16 +110,17 @@ export function pesanTanggalTransferTidakValid(
  *
  * Bentuk ini murni data (tanpa Convex) supaya server dan layar memakai
  * kontrak yang sama. `tanggal` adalah saat hak itu CAIR menurut mesin:
- * tanggal 30 untuk baris siklus, dan jatuh tempo untuk baris pelunasan.
+ * 30 hari setelah hari alokasi untuk baris siklus, dan jatuh tempo untuk baris
+ * pelunasan.
  */
 export type BarisJadwalImbal = {
   /** Urutan pembayaran pada jadwal, mulai 1. */
   ke: number;
-  /** "siklus" = pencairan tanggal 30; "pelunasan" = sisa hak saat jatuh tempo. */
+  /** "siklus" = pencairan tiap 30 hari sejak alokasi; "pelunasan" = sisa hak saat jatuh tempo. */
   jenis: "siklus" | "pelunasan";
   /** Nomor siklus 1..tenor; null untuk baris pelunasan. */
   siklus: number | null;
-  /** Epoch ms. Untuk baris siklus = pukul 00.00 WIB tanggal 30. */
+  /** Epoch ms. Untuk baris siklus = hari alokasi + 30 hari x nomor siklus. */
   tanggal: number;
   /** Nominal yang dibayarkan pada baris ini (bukan kumulatif). */
   jumlah: number;

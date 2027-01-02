@@ -96,6 +96,27 @@ export function jatuhTempoSiklus(mulaiPada: number): number {
   return mulaiPada + SIKLUS_PENDANA_HARI * HARI_MS;
 }
 
+/** Jumlah hari setelah jatuh tempo sebelum jaminan platform cair. */
+export const JAMINAN_CAIR_HARI = 14;
+
+/**
+ * Waktu paling cepat siklus pendana dapat dicairkan setelah jatuh tempo.
+ *
+ * Aturan pemilik 2 Jan 2027: pembayaran siklus (pokok + imbal hasil, kekurangan
+ * dari akun jaminan platform) baru cair **14 hari setelah jatuh tempo**.
+ */
+export function jaminanCairPada(jatuhTempoPada: number): number {
+  return jatuhTempoPada + JAMINAN_CAIR_HARI * HARI_MS;
+}
+
+/** Sisa hari menuju jaminan cair; 0 atau negatif berarti sudah bisa dicairkan. */
+export function sisaHariJaminanCair(
+  jatuhTempoPada: number,
+  sekarang: number,
+): number {
+  return Math.ceil((jaminanCairPada(jatuhTempoPada) - sekarang) / HARI_MS);
+}
+
 /** Sisa hari menuju jatuh tempo; 0 atau negatif berarti sudah jatuh tempo. */
 export function sisaHariSiklus(jatuhTempoPada: number, sekarang: number): number {
   return Math.ceil((jatuhTempoPada - sekarang) / HARI_MS);

@@ -85,7 +85,7 @@ describe("siklus pendana 30 hari", () => {
     const siklusId = await t.run((ctx) =>
       ctx.db.insert("siklusPendana", {
         pendanaId,
-        ...siklusFields(1_000_000, sekarang - 31 * HARI_MS),
+        ...siklusFields(1_000_000, sekarang - 45 * HARI_MS),
         status: "berjalan",
         totalMasuk: 0,
       }),

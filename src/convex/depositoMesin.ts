@@ -39,15 +39,16 @@ import { internal } from "./_generated/api";
 import { internalMutation } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import {
+  HARI_PER_SIKLUS_DEPOSITO,
   keuntunganPerSiklus,
   pesanHariAlokasiTidakValid,
+  SEHARI_MS,
   TARIF_PER_SIKLUS,
   tanggalJatuhTempoDeposit,
   type BarisJadwalImbal,
   type TenorDeposito,
 } from "../lib/depositoPendana";
 import { formatRupiah } from "../lib/money";
-import { OFFSET_WIB_MS } from "../lib/waktu";
 import {
   AKUN_DANA_CLEARING,
   AKUN_IMBAL_DEPOSITO,
@@ -118,121 +119,40 @@ export function jatuhTempoDeposit(deposit: Doc<"deposits">): number {
 }
 
 /**
- * Jumlah siklus yang HAKNYA sudah lewat pada `sekarang`.
+ * Waktu tutup siklus ke-`ke` (1..tenor) sejak `mulai`, 30 hari per siklus.
  *
- * Dibatasi 0..tenor, supaya setoran yang belum berjalan tidak dianggap berhak
- * dan setoran yang sudah lewat tenor tidak terus bertambah.
+ * Aturan pemilik 2 Jan 2027: imbal cair **30 hari setelah dana dialokasikan**
+ * (dihitung dari hari alokasi), bukan pada tanggal 30 kalender. Setiap siklus
+ * tepat 30 hari dan siklus pertama tidak diprortakan.
  */
-/**
- * Tanggal 30 setiap bulan (kalender WIB) — hari pembayaran imbal hasil.
- *
- * Kenapa tanggal tetap, bukan "30 hari sejak setoran": pendana yang menyetor
- * di hari berbeda akan menerima imbal di hari berbeda pula, sehingga laporan
- * keuangan tidak punya satu titik potong yang jelas. Dengan siklus tanggal-30,
- * SEMUA pendana menerima di hari yang sama setiap bulan, dan admin bisa
- * menyiapkan dana di satu tanggal.
- *
- * Bila bulan tidak punya tanggal 30 (Februari), dipakai hari terakhir bulan itu.
- * Imbal dihitung PROPORSIONAL terhadap hari yang benar-benar berjalan, bukan
- * penuh — pendana yang masuk tanggal 25 hanya mendapat 5/30 bagian untuk
- * siklus pertama.
- *
- * PENTING: batas siklus dihitung dari KALENDER WIB, bukan zona waktu runtime
- * server. Convex berjalan di UTC; memakai getter `new Date(...)` biasa membuat
- * siklus tutup pukul 07.00 WIB (tengah malam UTC), bukan 00.00 WIB — berbeda
- * dari tanggal yang dibaca admin dan bisa menggeser hari pembayaran.
- */
-export const TANGGAL_SIKLUS = 30;
-
-/** Epoch ms pukul 00.00 WIB pada tanggal kalender (tahun, bulan 0..11, tanggal). */
-function msTanggalSiklusWIB(tahun: number, bulan: number, tanggal: number): number {
-  return Date.UTC(tahun, bulan, tanggal) - OFFSET_WIB_MS;
-}
-
-/** Awal siklus (tanggal-30) yang memuat `waktu`, dalam kalender WIB. */
-function awalSiklus(waktu: number): number {
-  const t = new Date(waktu + OFFSET_WIB_MS);
-  const tahun = t.getUTCFullYear();
-  const bulan = t.getUTCMonth();
-  // Tanggal 30 pada bulan berjalan; bila bulan lebih pendek, hari terakhirnya.
-  const hariTerakhir = new Date(Date.UTC(tahun, bulan + 1, 0)).getUTCDate();
-  const tanggal = Math.min(TANGGAL_SIKLUS, hariTerakhir);
-  const calon = msTanggalSiklusWIB(tahun, bulan, tanggal);
-  if (waktu >= calon) return calon;
-  // Belum lewat tanggal siklus bulan ini -> siklus dimulai bulan lalu.
-  const hariTerakhirLalu = new Date(Date.UTC(tahun, bulan, 0)).getUTCDate();
-  const tanggalLalu = Math.min(TANGGAL_SIKLUS, hariTerakhirLalu);
-  return msTanggalSiklusWIB(tahun, bulan - 1, tanggalLalu);
-}
-
-/** Siklus berikutnya setelah `waktu` (tanggal-30 bulan berikutnya), kalender WIB. */
-export function siklusBerikutnya(waktu: number): number {
-  const awal = awalSiklus(waktu);
-  const t = new Date(awal + OFFSET_WIB_MS);
-  const tahun = t.getUTCFullYear();
-  const bulan = t.getUTCMonth();
-  const hariTerakhir = new Date(Date.UTC(tahun, bulan + 2, 0)).getUTCDate();
-  const tanggal = Math.min(TANGGAL_SIKLUS, hariTerakhir);
-  return msTanggalSiklusWIB(tahun, bulan + 1, tanggal);
-}
-
-/**
- * Bagian (0..1) satu siklus yang sudah berjalan sejak `mulai`.
- *
- * Dipakai untuk imbal PROPORSIONAL: pendana yang masuk di tengah siklus tidak
- * menerima imbal penuh untuk siklus pertamanya.
- */
-export function bagianSiklus(mulai: number, sekarang: number): number {
-  if (sekarang <= mulai) return 0;
-  const awal = awalSiklus(mulai);
-  const akhir = siklusBerikutnya(awal);
-  const panjang = akhir - awal;
-  if (panjang <= 0) return 0;
-  // PENTING: hitung dari `mulai`, bukan dari `awal`.
-  //
-  // Setoran yang masuk SESUDAH tanggal siklus hanya berhak atas hari yang
-  // benar-benar berjalan. Versi sebelumnya memakai `awal`, sehingga setoran
-  // 5 Februari mendapat bagian penuh siklus 30 Jan-28 Feb — pendana dibayar
-  // untuk 25 hari saat uangnya baru masuk 23 hari sebelum siklus tutup.
-  const sejak = Math.max(mulai, awal);
-  return Math.max(0, Math.min(1, (sekarang - sejak) / panjang));
+export function batasSiklus(mulai: number, ke: number): number {
+  return mulai + ke * HARI_PER_SIKLUS_DEPOSITO * SEHARI_MS;
 }
 
 export function siklusBerlalu(deposit: Doc<"deposits">, sekarang: number): number {
   const tenor = deposit.tenorBulan ?? 1;
   const mulai = mulaiBerjalan(deposit);
   if (sekarang < mulai) return 0;
-  // Siklus mengikuti TANGGAL 30, bukan 30 hari sejak setoran: hitung berapa kali
-  // tanggal siklus sudah terlewati antara `mulai` dan `sekarang`.
-  let lewat = 0;
-  let batas = siklusBerikutnya(mulai);
-  while (batas <= sekarang && lewat < tenor) {
-    lewat += 1;
-    batas = siklusBerikutnya(batas);
-  }
-  return lewat;
+  // Siklus mengikuti 30 hari sejak hari alokasi.
+  const lewat = Math.floor(
+    (sekarang - mulai) / (HARI_PER_SIKLUS_DEPOSITO * SEHARI_MS),
+  );
+  return Math.max(0, Math.min(tenor, lewat));
 }
 
 /**
  * Jadwal imbal SATU setoran ber-tenor — sumber yang sama dengan pembayaran.
  *
  * Aturan pemilik:
- *   - imbal cair setiap TANGGAL 30 (kalender WIB; Februari = hari terakhir);
- *   - siklus pertama PROPORSIONAL menurut hari yang benar-benar berjalan
- *     ("masuk tanggal 20 berarti siklus pertama hanya dihitung 10 hari");
- *   - siklus berikutnya dihitung penuh;
+ *   - imbal cair setiap **30 hari sejak hari alokasi** (`mulaiBerjalan`);
+ *   - setiap siklus penuh 30 hari (siklus pertama tidak diprortakan);
  *   - total seluruh jadwal = hak penuh (`keuntunganPenuh`), dan sisa yang belum
  *     terbayar saat jatuh tempo dilunasi pada baris `pelunasan`.
  *
- * Kenapa dijadwalkan per batas siklus, bukan akrual harian: batas siklus adalah
- * tanggal 30, jadi hak yang sudah "vesting" hanya berubah pada tanggal itu dan
- * pada jatuh tempo. Dengan begitu cron harian membayar tepat pada saat janji
- * pemilik (cair tiap tanggal 30), bukan mencicil setiap hari.
- *
  * Baris pelunasan selalu jatuh pada `jatuhTempoDeposit` = mulai + tenor x 30
- * hari. Batas siklus yang jatuh TEPAT pada tanggal itu tidak dibuat baris
- * terpisah; seluruh sisanya digabung ke baris pelunasan supaya tidak ada dua
- * pembayaran di tanggal yang sama.
+ * hari, yaitu batas siklus terakhir. Untuk cara cair `bulanan`, siklus 1..tenor-1
+ * dibayar per siklus dan siklus terakhir (termasuk sisa pembulatan) digabung
+ * menjadi baris `pelunasan` pada jatuh tempo.
  */
 export function jadwalImbalDeposit(
   deposit: Doc<"deposits">,
@@ -259,40 +179,20 @@ export function jadwalImbalDeposit(
   }
   const baris: BarisJadwalImbal[] = [];
   let kumulatif = 0;
-  let siklus = 1;
-  let batas = siklusBerikutnya(mulai);
-  while (siklus <= tenor && batas < jatuhTempo) {
-    const bagian =
-      siklus === 1 ? bagianSiklus(mulai, batas) : 1;
-    const target = Math.min(
-      penuh,
-      kumulatif + Math.floor(perSiklus * bagian),
-    );
+  for (let siklus = 1; siklus <= tenor; siklus++) {
+    const tanggal = batasSiklus(mulai, siklus);
+    const akhir = siklus === tenor;
+    const target = akhir ? penuh : perSiklus * siklus;
     const jumlah = target - kumulatif;
-    if (jumlah > 0) {
-      kumulatif = target;
-      baris.push({
-        ke: baris.length + 1,
-        jenis: "siklus",
-        siklus,
-        tanggal: batas,
-        jumlah,
-        kumulatif,
-        parsial: siklus === 1 && bagian < 1,
-      });
-    }
-    siklus += 1;
-    batas = siklusBerikutnya(batas);
-  }
-  const sisa = penuh - kumulatif;
-  if (sisa > 0) {
+    if (jumlah <= 0) continue;
+    kumulatif = target;
     baris.push({
       ke: baris.length + 1,
-      jenis: "pelunasan",
-      siklus: null,
-      tanggal: jatuhTempo,
-      jumlah: sisa,
-      kumulatif: penuh,
+      jenis: akhir ? "pelunasan" : "siklus",
+      siklus: akhir ? null : siklus,
+      tanggal: akhir ? jatuhTempo : tanggal,
+      jumlah,
+      kumulatif,
       parsial: false,
     });
   }
@@ -423,7 +323,7 @@ export async function saldoKliring(ctx: QueryCtx): Promise<number> {
  * bisa melihat berapa besar yang ia tanggung. Itu pilihan sadar pemilik
  * (opsi C), bukan efek samping.
  */
-async function bayarSatu(
+export async function bayarSatu(
   ctx: MutationCtx,
   deposit: Doc<"deposits">,
   sekarang: number,
@@ -557,8 +457,9 @@ export const bayarKeuntunganJatuhTempo = internalMutation({
  *
  * Tidak ada uang yang berpindah di sini: pokok SUDAH ada di dompet pendana
  * sejak setoran dicocokkan. Yang berubah hanya status baris setoran menjadi
- * `selesai`, sehingga `akunTerkunciDeposito` berhenti menahannya. Untuk cara
- * cair `akhir`, sisa keuntungan dibayar lebih dulu.
+ * `selesai`, sehingga `akunTerkunciDeposito` berhenti menahannya. Imbal hasil
+ * TIDAK dibayar otomatis di sini: pembayaran imbal dilakukan manual oleh admin
+ * lewat `depositoAdmin.bayarImbalDeposit` (aturan pemilik 2 Jan 2027).
  */
 export const lepasPokokJatuhTempo = internalMutation({
   args: {},
@@ -570,28 +471,12 @@ export const lepasPokokJatuhTempo = internalMutation({
     );
 
     let dilepas = 0;
-    let keuntunganTerakhir = 0;
-    let keuntunganSubsidi = 0;
     for (const d of semua) {
       if (sekarang < jatuhTempoDeposit(d)) continue;
       // Pokok hanya dilepas SEKALI; penanda ini juga mencegah kabar WhatsApp
       // jatuh tempo terkirim berulang setiap hari.
       if (d.pokokDilepasPada !== undefined) continue;
-      // Keuntungan terakhir (khusus cara "akhir") dibayar sebelum pokok dilepas.
-      const sisa = await bayarSatu(ctx, d, sekarang);
-      keuntunganTerakhir += sisa.total;
-      keuntunganSubsidi += sisa.dariSubsidi;
-      if (sisa.total > 0) {
-        await ctx.scheduler.runAfter(
-          0,
-          internal.notifikasiDeposito.kirimNotifikasiDeposito,
-          {
-            depositId: d._id,
-            peristiwa: "imbal_dibayar" as const,
-            jumlah: sisa.total,
-          },
-        );
-      }
+      // Imbal tidak dibayar otomatis di sini; admin membayarnya manual.
       await ctx.db.patch(d._id, {
         statusPencocokan: d.statusPencocokan ?? "dicocokkan",
         // Penanda selesai: dipakai daftar setoran & perhitungan saldo terkunci.
@@ -609,7 +494,7 @@ export const lepasPokokJatuhTempo = internalMutation({
       );
       dilepas += d.jumlah;
     }
-    return { sekarang, dilepas, keuntunganTerakhir, keuntunganSubsidi };
+    return { sekarang, dilepas };
   },
 });
 

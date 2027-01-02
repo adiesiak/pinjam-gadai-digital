@@ -14,10 +14,12 @@ import { audit } from "./system";
 import { formatRupiah } from "../lib/money";
 import {
   hitungSiklusPendana,
+  jaminanCairPada,
   jatuhTempoSiklus,
   labelPilihanSiklus,
   labelStatusSiklus,
   pokokPutarUlang,
+  sisaHariJaminanCair,
   sisaHariSiklus,
   type PilihanSiklus,
   type StatusSiklus,
@@ -280,6 +282,9 @@ export const siklusSaya = query({
         jatuhTempoPada: row.jatuhTempoPada,
         sisaHari: sisaHariSiklus(row.jatuhTempoPada, sekarang),
         jatuhTempo: row.jatuhTempoPada <= sekarang,
+        jaminanCairPada: jaminanCairPada(row.jatuhTempoPada),
+        sisaHariJaminan: sisaHariJaminanCair(row.jatuhTempoPada, sekarang),
+        bisaDicairkan: jaminanCairPada(row.jatuhTempoPada) <= sekarang,
         status: row.status as StatusSiklus,
         statusLabel: labelStatusSiklus(row.status as StatusSiklus),
         totalMasuk: row.totalMasuk,
@@ -339,6 +344,9 @@ export const daftarSiklus = query({
           jatuhTempoPada: row.jatuhTempoPada,
           sisaHari: sisaHariSiklus(row.jatuhTempoPada, sekarang),
           jatuhTempo: row.jatuhTempoPada <= sekarang,
+          jaminanCairPada: jaminanCairPada(row.jatuhTempoPada),
+          sisaHariJaminan: sisaHariJaminanCair(row.jatuhTempoPada, sekarang),
+          bisaDicairkan: jaminanCairPada(row.jatuhTempoPada) <= sekarang,
           pilihanPendana: (row.pilihanPendana ?? "cairkan") as PilihanSiklus,
           pilihanLabel: labelPilihanSiklus(
             row.pilihanPendana as PilihanSiklus | undefined,
@@ -458,11 +466,11 @@ export const putarUlangSiklus = mutation({
 });
 
 /**
- * Catat pencairan satu siklus pada/setelah jatuh tempo.
+ * Catat pencairan satu siklus setelah jaminan cair.
  *
  * Kekurangan antara `totalCair` dan yang sudah masuk dompet ditutup dari akun
- * jaminan platform. Ini yang membuat janji "tetap cair pada hari ke-30"
- * berlaku walau peminjam belum melunasi.
+ * jaminan platform. Aturan pemilik 2 Jan 2027: pembayaran baru cair **14 hari
+ * setelah jatuh tempo** (30 hari + 14 hari), bukan tepat pada hari ke-30.
  */
 export const cairkanSiklus = mutation({
   args: {
@@ -478,8 +486,11 @@ export const cairkanSiklus = mutation({
     }
 
     const sekarang = Date.now();
-    if (sekarang < siklus.jatuhTempoPada) {
-      throw new Error("Siklus belum jatuh tempo, jadi belum bisa dicairkan.");
+    const batasCair = jaminanCairPada(siklus.jatuhTempoPada);
+    if (sekarang < batasCair) {
+      throw new Error(
+        "Siklus belum jatuh tempo; pembayaran baru cair 14 hari setelah jatuh tempo.",
+      );
     }
 
     const kurang = Math.max(0, siklus.totalCair - siklus.totalMasuk);

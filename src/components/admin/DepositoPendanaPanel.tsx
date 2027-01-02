@@ -12,7 +12,7 @@
  *    deposito ber-tenor dan setoran lama tanpa tenor. Setoran tanpa tenor tidak
  *    muncul sebagai deposito; tanpa rincian ini, uang yang sudah masuk tetapi
  *    bukan deposito hilang dari pandangan pemilik.
- *  - "Jadwal imbal": tanggal dan nominal pencairan tiap siklus (tanggal 30 WIB)
+ *  - "Jadwal imbal": tanggal dan nominal pencairan tiap siklus (30 hari sejak hari alokasi)
  *    serta pelunasan saat jatuh tempo, dengan status Lunas, Lewat, atau Akan
  *    datang. Jadwal dihitung server dari mesin yang sama dengan pembayaran;
  *    panel hanya menampilkan, tidak menghitung ulang nominal.
@@ -112,7 +112,8 @@ export type HasilAturHariAlokasi = {
 /**
  * Pesan toast setelah mutation berhasil. Jatuh tempo baru selalu disebut;
  * bila `tertunggak > 0`, sebutkan jumlah siklus yang sudah berjalan dan
- * imbal yang langsung tertunggak beserta jadwal pembayaran harian (07.05 WIB).
+ * imbal yang langsung tertunggak; admin membayarnya manual lewat tombol
+ * "Bayar imbal".
  * `seharusnyaDibayar > 0` dengan `tertunggak === 0` tidak memicu warning.
  */
 export function pesanHasilHariAlokasi(
@@ -144,8 +145,8 @@ export function pesanHasilHariAlokasi(
     nada: "peringatan",
     pesan:
       `${dasar} ${siklusBerlaku} siklus sudah berjalan; imbal tertunggak ` +
-      `${formatRupiah(tertunggak)} akan dibayar pada proses harian berikutnya ` +
-      `(07.05 WIB).`,
+      `${formatRupiah(tertunggak)} dapat dibayar manual lewat tombol ` +
+      `"Bayar imbal".`,
   };
 }
 
@@ -329,11 +330,13 @@ export function DepositoPendanaPanel() {
   const data = useQuery(api.depositoAdmin.daftarDeposito, {});
   const kliring = useQuery(api.depositoAdmin.kesehatanKliring, {});
   const aturHariAlokasi = useMutation(api.depositoAdmin.aturHariAlokasi);
+  const bayarImbal = useMutation(api.depositoAdmin.bayarImbalDeposit);
 
   // Draf per baris: kunci `_id` deposit -> tanggal `YYYY-MM-DD` yang belum
   // disimpan. Baris yang tidak punya draf membaca `mulaiPada` dari server.
   const [drafAlokasi, setDrafAlokasi] = useState<Record<string, string>>({});
   const [menyimpanAlokasi, setMenyimpanAlokasi] = useState<string | null>(null);
+  const [membayarImbal, setMembayarImbal] = useState<string | null>(null);
   // Baris yang sedang menunggu konfirmasi inline karena tanggalnya berubah.
   const [konfirmasiAlokasi, setKonfirmasiAlokasi] = useState<string | null>(
     null,
@@ -342,6 +345,28 @@ export function DepositoPendanaPanel() {
   // validasi "tidak melewati hari ini" memakai acuan yang sama, dan render
   // tetap murni (tidak memanggil jam sistem berulang kali).
   const [sekarang] = useState(() => Date.now());
+
+  async function bayarImbalBaris(baris: { _id: string; nomorReferensi: string }) {
+    setMembayarImbal(baris._id);
+    try {
+      const hasil = await bayarImbal({
+        depositId: baris._id as Id<"deposits">,
+      });
+      if (hasil.dibayar > 0) {
+        toast.success(
+          `Imbal ${formatRupiah(hasil.dibayar)} dibayar untuk ${baris.nomorReferensi}.`,
+        );
+      } else {
+        toast.info("Belum ada imbal yang jatuh tempo untuk dibayar.");
+      }
+    } catch (galat) {
+      toast.error(
+        galat instanceof Error ? galat.message : "Gagal membayar imbal.",
+      );
+    } finally {
+      setMembayarImbal(null);
+    }
+  }
 
   async function simpanHariAlokasi(baris: {
     _id: string;
@@ -751,9 +776,8 @@ export function DepositoPendanaPanel() {
                               <span>
                                 {teksKonfirmasi} Jatuh tempo dan jadwal imbal
                                 dihitung ulang server. Imbal yang menjadi
-                                tertunggak akan dibayar pada proses harian
-                                berikutnya (07.05 WIB). Perubahan tercatat di
-                                Audit Trail.
+                                tertunggak dapat dibayar manual lewat tombol
+                                Bayar imbal. Perubahan tercatat di Audit Trail.
                               </span>
                             </p>
                             <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -824,6 +848,21 @@ export function DepositoPendanaPanel() {
                         }`}
                       >
                         {formatRupiah(b.tertunggak)}
+                        {b.tertunggak > 0 && (
+                          <div className="mt-1 flex justify-end">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="min-h-11"
+                              loading={membayarImbal === b._id}
+                              disabled={membayarImbal !== null}
+                              onClick={() => void bayarImbalBaris(b)}
+                            >
+                              Bayar imbal
+                            </Button>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   );

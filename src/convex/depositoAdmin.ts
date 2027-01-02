@@ -20,12 +20,15 @@
 
 import { v } from "convex/values";
 
+import { internal } from "./_generated/api";
 import { mutation, query } from "./_generated/server";
+import { formatRupiah } from "../lib/money";
 import { formatTanggalWIB } from "../lib/waktu";
 import { tanggalJatuhTempoDeposit } from "../lib/depositoPendana";
 import {
   jatuhTempoDeposit,
   jadwalImbalDeposit,
+  bayarSatu,
   keuntunganPenuh,
   keuntunganSeharusnya,
   mulaiBerjalan,
@@ -114,7 +117,7 @@ export const daftarDeposito = query({
         tertunggak: Math.max(0, seharusnya - sudahDibayar),
         /** Sisa hak yang belum dibayar (bagian yang memang belum jatuh tempo). */
         sisaHak: Math.max(0, penuh - Math.max(sudahDibayar, seharusnya)),
-        /** Jadwal pencairan imbal: tanggal 30 tiap siklus + pelunasan jatuh tempo. */
+        /** Jadwal pencairan imbal: tiap 30 hari sejak hari alokasi + pelunasan jatuh tempo. */
         jadwalImbal:
           d.status === "ditolak" ? [] : jadwalImbalDeposit(d),
       });
@@ -254,6 +257,60 @@ export const aturHariAlokasi = mutation({
       seharusnyaDibayar,
       sudahDibayar,
       tertunggak: Math.max(0, seharusnyaDibayar - sudahDibayar),
+    };
+  },
+});
+
+/**
+ * Admin membayar imbal deposito secara MANUAL.
+ *
+ * Aturan pemilik 2 Jan 2027: imbal deposito tidak lagi dibayar otomatis oleh
+ * cron. Admin menekan "Bayar imbal" untuk satu deposito; yang dibayar adalah
+ * SELISIH antara hak yang sudah jatuh tempo (`keuntunganSeharusnya`) dan yang
+ * sudah dibayar. Aman ditekan berulang: tidak pernah membayar dua kali.
+ */
+export const bayarImbalDeposit = mutation({
+  args: { depositId: v.id("deposits") },
+  handler: async (ctx, { depositId }) => {
+    const { userId: adminId, user: admin } = await requireAdminSession(ctx);
+    await requireBukanPratinjau(ctx);
+
+    const d = await ctx.db.get(depositId);
+    if (d === null) throw new Error("Setoran tidak ditemukan.");
+    if (d.tenorBulan === undefined) {
+      throw new Error("Setoran ini bukan deposito ber-tenor; tidak punya kewajiban imbal.");
+    }
+    if (d.status !== "terverifikasi") {
+      throw new Error("Hanya deposito terverifikasi yang dapat dibayar imbalnya.");
+    }
+
+    const sekarang = Date.now();
+    const n = await bayarSatu(ctx, d, sekarang);
+    if (n.total > 0) {
+      await ctx.scheduler.runAfter(
+        0,
+        internal.notifikasiDeposito.kirimNotifikasiDeposito,
+        {
+          depositId: d._id,
+          peristiwa: "imbal_dibayar" as const,
+          jumlah: n.total,
+        },
+      );
+      await audit(
+        ctx,
+        adminId,
+        admin.email ?? admin.name ?? "admin",
+        "deposit_imbal_dibayar_manual",
+        d.nomorReferensi,
+        `Imbal ${formatRupiah(n.total)} dibayar manual untuk ${d.nomorReferensi} ` +
+          `(kliring ${formatRupiah(n.dariKliring)}, subsidi ${formatRupiah(n.dariSubsidi)}).`,
+      );
+    }
+    return {
+      ok: true as const,
+      dibayar: n.total,
+      dariKliring: n.dariKliring,
+      dariSubsidi: n.dariSubsidi,
     };
   },
 });

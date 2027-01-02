@@ -248,8 +248,13 @@ cek(
   panel.includes("pesanHasilHariAlokasi") &&
     panel.includes("tertunggak") &&
     panel.includes("siklusBerlaku") &&
-    panel.includes("proses harian berikutnya"),
-  "toast menyebut dampak siklus tertunggak yang akan dibayar proses harian",
+    panel.includes('"Bayar imbal"'),
+  "toast menyebut dampak siklus tertunggak yang dapat dibayar manual",
+);
+cek(
+  panel.includes("api.depositoAdmin.bayarImbalDeposit") &&
+    panel.includes("Bayar imbal"),
+  "panel admin menyediakan tombol Bayar imbal manual",
 );
 cek(!panel.includes("—"), "copy panel bebas tanda pisah panjang");
 
