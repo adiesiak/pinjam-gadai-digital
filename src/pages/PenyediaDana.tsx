@@ -60,6 +60,7 @@ import {
   CATATAN_INTERNAL_SINGKAT,
 } from "@/lib/teksRisikoPendanaan";
 import { AjukanPenempatan } from "@/components/penyediaDana/AjukanPenempatan";
+import { PinjamanDidanaiSaya } from "@/components/penyediaDana/PinjamanDidanaiSaya";
 import { BannerStatusSetoran } from "@/components/penyediaDana/BannerStatusSetoran";
 import { DepositoPendana } from "@/components/penyediaDana/DepositoPendana";
 import { PenarikanSaldoPendana } from "@/components/penyediaDana/PenarikanSaldoPendana";
@@ -3488,6 +3489,12 @@ function IsiRuang() {
                   <PortofolioPendanaanSection />
                 </BatasBagian>
               </>
+            )}
+
+            {isPendana && tampilDi("portofolio") && (
+              <BatasBagian nama="pinjaman yang Anda danai">
+                <PinjamanDidanaiSaya />
+              </BatasBagian>
             )}
 
             {tampilDi("portofolio") && rekapPendana.length > 0 && (

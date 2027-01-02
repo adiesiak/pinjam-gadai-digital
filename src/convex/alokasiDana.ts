@@ -40,6 +40,7 @@ import {
   tenorPenempatanSah,
   type CaraCairKeuntungan,
   type JenisPenempatan,
+  type ModeTenor,
   type TenorPenempatan,
 } from "../lib/aturanPenempatan";
 import {
@@ -116,21 +117,27 @@ const alokasiPenempatanArg = v.object({
     v.literal("syariah"),
   ),
   jumlah: v.number(),
-  tenorBulan: v.union(
-    v.literal(1),
-    v.literal(3),
-    v.literal(6),
-    v.literal(9),
-    v.literal(12),
+  tenorBulan: v.optional(
+    v.union(
+      v.literal(1),
+      v.literal(3),
+      v.literal(6),
+      v.literal(9),
+      v.literal(12),
+    ),
   ),
   caraCairKeuntungan: v.union(v.literal("bulanan"), v.literal("akhir")),
+  modeTenor: v.optional(
+    v.union(v.literal("tetap"), v.literal("ikuti_pinjaman")),
+  ),
 });
 
 type AlokasiTervalidasi = {
   jenisPenempatan: JenisPenempatan;
   jumlah: number;
-  tenorBulan: TenorPenempatan;
+  tenorBulan?: TenorPenempatan;
   caraCairKeuntungan: CaraCairKeuntungan;
+  modeTenor?: ModeTenor;
 };
 
 /**
@@ -146,6 +153,7 @@ function susunAlokasiSetoran(args: {
   jenisPenempatan?: JenisPenempatan;
   tenorBulan?: number;
   caraCairKeuntungan?: CaraCairKeuntungan;
+  modeTenor?: ModeTenor;
   alokasi?: AlokasiTervalidasi[];
 }): AlokasiTervalidasi[] {
   if (args.alokasi !== undefined && args.alokasi.length > 0) {
@@ -169,6 +177,26 @@ function susunAlokasiSetoran(args: {
     return hasil;
   }
   const jenis = args.jenisPenempatan ?? "pribadi";
+  if (!(JENIS_PENEMPATAN as readonly string[]).includes(jenis)) {
+    throw new Error("Jenis penempatan tidak dikenal.");
+  }
+  const caraCair = args.caraCairKeuntungan ?? "akhir";
+  const mode = args.modeTenor ?? "tetap";
+  if (mode === "ikuti_pinjaman") {
+    if (jenis === "pribadi") {
+      throw new Error(
+        "Mode ikuti tenor pinjaman hanya untuk Pinjaman Konvensional atau Syariah.",
+      );
+    }
+    return [
+      {
+        jenisPenempatan: jenis,
+        jumlah: args.jumlah,
+        caraCairKeuntungan: caraCair,
+        modeTenor: mode,
+      },
+    ];
+  }
   const tenor = args.tenorBulan ?? 1;
   if (!tenorPenempatanSah(tenor)) {
     if (tenor === 8) {
@@ -178,16 +206,13 @@ function susunAlokasiSetoran(args: {
     }
     throw new Error("Tenor penempatan harus 1, 3, 6, 9, atau 12 bulan.");
   }
-  if (!(JENIS_PENEMPATAN as readonly string[]).includes(jenis)) {
-    throw new Error("Jenis penempatan tidak dikenal.");
-  }
-  const caraCair = args.caraCairKeuntungan ?? "akhir";
   return [
     {
       jenisPenempatan: jenis,
       jumlah: args.jumlah,
       tenorBulan: tenor,
       caraCairKeuntungan: caraCair,
+      modeTenor: "tetap",
     },
   ];
 }
@@ -633,6 +658,13 @@ export const requestDeposit = mutation({
       ),
     ),
     /**
+     * Mode tenor: "tetap" (bawaan) atau "ikuti_pinjaman" — tenor & tarif
+     * mengikuti pinjaman yang disalurkan admin (khusus Konvensional/Syariah).
+     */
+    modeTenor: v.optional(
+      v.union(v.literal("tetap"), v.literal("ikuti_pinjaman")),
+    ),
+    /**
      * Rincian alokasi bila SETORAN DIINDAK ke beberapa jenis/tenor. Bila diisi,
      * `jumlah` adalah total transfer dan harus sama dengan jumlah alokasi.
      * Setiap alokasi menjadi satu baris setoran + satu kontrak sendiri.
@@ -711,6 +743,7 @@ export const requestDeposit = mutation({
       ...(args.caraCairKeuntungan !== undefined
         ? { caraCairKeuntungan: args.caraCairKeuntungan }
         : {}),
+      ...(args.modeTenor !== undefined ? { modeTenor: args.modeTenor } : {}),
       ...(args.alokasi !== undefined ? { alokasi: args.alokasi } : {}),
     });
     const grupSetoran =
@@ -721,28 +754,37 @@ export const requestDeposit = mutation({
       nomorKontrak: string;
       jenisPenempatan: JenisPenempatan;
       jumlah: number;
-      tenorBulan: TenorPenempatan;
-      tarifPersenPerSiklus: number;
+      tenorBulan: TenorPenempatan | null;
+      tarifPersenPerSiklus: number | null;
       caraCairKeuntungan: CaraCairKeuntungan;
-      jatuhTempo: number;
+      jatuhTempo: number | null;
+      modeTenor: ModeTenor;
     }> = [];
     for (const a of alokasi) {
+      const mode = a.modeTenor ?? "tetap";
+      const ikutiPinjaman = mode === "ikuti_pinjaman";
+      // Mode ikuti pinjaman: tenor & tarif ditentukan saat admin menyalurkan
+      // dana ke pinjaman sejenis. Sebelum itu tenor kosong; pokok tetap terkunci.
+      const tenorBulan = ikutiPinjaman ? undefined : a.tenorBulan;
       const nomorReferensi = referenceNumber("DEP");
       const nomorKontrak = referenceNumber("KPT");
-      const tarifPersenPerSiklus = tarifPendanaPersen(
-        a.jenisPenempatan,
-        a.tenorBulan,
-        a.caraCairKeuntungan,
-      );
-      const marjin = marginPenempatanPersen(
-        a.jenisPenempatan,
-        a.tenorBulan,
-      );
+      const tarifPersenPerSiklus =
+        tenorBulan !== undefined
+          ? tarifPendanaPersen(
+              a.jenisPenempatan,
+              tenorBulan,
+              a.caraCairKeuntungan,
+            )
+          : undefined;
+      const marjin =
+        tenorBulan !== undefined
+          ? marginPenempatanPersen(a.jenisPenempatan, tenorBulan)
+          : undefined;
       // Jatuh tempo memakai 30 hari per bulan (konvensi deposito, bukan kalender).
-      const jatuhTempo = tanggalJatuhTempoDeposit(
-        args.tanggalTransfer,
-        a.tenorBulan,
-      );
+      const jatuhTempo =
+        tenorBulan !== undefined
+          ? tanggalJatuhTempoDeposit(args.tanggalTransfer, tenorBulan)
+          : undefined;
       const depositId = await ctx.db.insert("deposits", {
         danaId: userId,
         jumlah: a.jumlah,
@@ -754,15 +796,16 @@ export const requestDeposit = mutation({
         status: "menunggu_verifikasi",
         tenggatVerifikasi: Date.now() + TENGGAT_PROSES_MS,
         nomorReferensi,
-        tenorBulan: a.tenorBulan,
-        jatuhTempo,
+        modeTenor: mode,
+        ...(tenorBulan !== undefined
+          ? { tenorBulan, jatuhTempo, tarifPersenPerSiklus }
+          : {}),
         caraCairKeuntungan: a.caraCairKeuntungan,
         keuntunganDibayarkan: 0,
-        // Tarif & marjin DIJANJIKAN dibekukan di sini: mengubah kebijakan
-        // tarif nanti tidak boleh mengubah hak pendana yang sudah menyetor.
-        tarifPersenPerSiklus,
         jenisPenempatan: a.jenisPenempatan,
-        ...(marjin !== null ? { marginPersenPerSiklus: marjin } : {}),
+        ...(marjin !== undefined && marjin !== null
+          ? { marginPersenPerSiklus: marjin }
+          : {}),
         nomorKontrak,
         ...(grupSetoran !== undefined ? { grupSetoran } : {}),
       });
@@ -772,10 +815,11 @@ export const requestDeposit = mutation({
         nomorKontrak,
         jenisPenempatan: a.jenisPenempatan,
         jumlah: a.jumlah,
-        tenorBulan: a.tenorBulan,
-        tarifPersenPerSiklus,
+        tenorBulan: tenorBulan ?? null,
+        tarifPersenPerSiklus: tarifPersenPerSiklus ?? null,
         caraCairKeuntungan: a.caraCairKeuntungan,
-        jatuhTempo,
+        jatuhTempo: jatuhTempo ?? null,
+        modeTenor: mode,
       });
     }
     const pertama = hasil[0]!;
@@ -844,6 +888,10 @@ export const catatSetoranManual = mutation({
         v.literal("konvensional"),
         v.literal("syariah"),
       ),
+    ),
+    /** Mode tenor: "tetap" (bawaan) atau "ikuti_pinjaman". */
+    modeTenor: v.optional(
+      v.union(v.literal("tetap"), v.literal("ikuti_pinjaman")),
     ),
     /** Rincian alokasi bila setoran dipecah (total = `jumlah`). */
     alokasi: v.optional(v.array(alokasiPenempatanArg)),
@@ -923,6 +971,7 @@ export const catatSetoranManual = mutation({
       ...(args.caraCairKeuntungan !== undefined
         ? { caraCairKeuntungan: args.caraCairKeuntungan }
         : {}),
+      ...(args.modeTenor !== undefined ? { modeTenor: args.modeTenor } : {}),
       ...(args.alokasi !== undefined ? { alokasi: args.alokasi } : {}),
     });
     const grupSetoran =
@@ -949,24 +998,34 @@ export const catatSetoranManual = mutation({
       nomorKontrak: string;
       jenisPenempatan: JenisPenempatan;
       jumlah: number;
-      tenorBulan: TenorPenempatan;
-      tarifPersenPerSiklus: number;
+      tenorBulan: TenorPenempatan | null;
+      tarifPersenPerSiklus: number | null;
       caraCairKeuntungan: CaraCairKeuntungan;
-      jatuhTempo: number;
+      jatuhTempo: number | null;
+      modeTenor: ModeTenor;
     }> = [];
     for (const a of daftarAlokasi) {
+      const mode = a.modeTenor ?? "tetap";
+      const ikutiPinjaman = mode === "ikuti_pinjaman";
+      const tenorBulan = ikutiPinjaman ? undefined : a.tenorBulan;
       const nomorReferensi = referenceNumber("DEP");
       const nomorKontrak = referenceNumber("KPT");
-      const tarifPersenPerSiklus = tarifPendanaPersen(
-        a.jenisPenempatan,
-        a.tenorBulan,
-        a.caraCairKeuntungan,
-      );
-      const marjin = marginPenempatanPersen(
-        a.jenisPenempatan,
-        a.tenorBulan,
-      );
-      const jatuhTempo = tanggalJatuhTempoDeposit(mulai, a.tenorBulan);
+      const tarifPersenPerSiklus =
+        tenorBulan !== undefined
+          ? tarifPendanaPersen(
+              a.jenisPenempatan,
+              tenorBulan,
+              a.caraCairKeuntungan,
+            )
+          : undefined;
+      const marjin =
+        tenorBulan !== undefined
+          ? marginPenempatanPersen(a.jenisPenempatan, tenorBulan)
+          : undefined;
+      const jatuhTempo =
+        tenorBulan !== undefined
+          ? tanggalJatuhTempoDeposit(mulai, tenorBulan)
+          : undefined;
       const depositId = await ctx.db.insert("deposits", {
         danaId: args.danaId,
         jumlah: a.jumlah,
@@ -987,13 +1046,16 @@ export const catatSetoranManual = mutation({
           : {}),
         jurnalGroupId: groupId,
         nomorReferensi,
-        tenorBulan: a.tenorBulan,
-        jatuhTempo,
+        modeTenor: mode,
+        ...(tenorBulan !== undefined
+          ? { tenorBulan, jatuhTempo, tarifPersenPerSiklus }
+          : {}),
         caraCairKeuntungan: a.caraCairKeuntungan,
         keuntunganDibayarkan: 0,
-        tarifPersenPerSiklus,
         jenisPenempatan: a.jenisPenempatan,
-        ...(marjin !== null ? { marginPersenPerSiklus: marjin } : {}),
+        ...(marjin !== undefined && marjin !== null
+          ? { marginPersenPerSiklus: marjin }
+          : {}),
         nomorKontrak,
         ...(grupSetoran !== undefined ? { grupSetoran } : {}),
         ...(catatan !== "" ? { catatanAdmin: catatan } : {}),
@@ -1004,10 +1066,11 @@ export const catatSetoranManual = mutation({
         nomorKontrak,
         jenisPenempatan: a.jenisPenempatan,
         jumlah: a.jumlah,
-        tenorBulan: a.tenorBulan,
-        tarifPersenPerSiklus,
+        tenorBulan: tenorBulan ?? null,
+        tarifPersenPerSiklus: tarifPersenPerSiklus ?? null,
         caraCairKeuntungan: a.caraCairKeuntungan,
-        jatuhTempo,
+        jatuhTempo: jatuhTempo ?? null,
+        modeTenor: mode,
       });
     }
 
@@ -1023,7 +1086,11 @@ export const catatSetoranManual = mutation({
         daftarAlokasi
           .map(
             (a) =>
-              `${a.jenisPenempatan} ${a.tenorBulan} bln ${a.caraCairKeuntungan}`,
+              `${a.jenisPenempatan} ${
+                a.modeTenor === "ikuti_pinjaman"
+                  ? "ikuti pinjaman"
+                  : `${a.tenorBulan} bln`
+              } ${a.caraCairKeuntungan}`,
           )
           .join("; ") +
         `), ref ${reference}. ` +
@@ -1122,14 +1189,18 @@ export const myDeposits = query({
         catatanAdmin: d.catatanAdmin ?? null,
         dikreditkanPada: d.dikreditkanPada ?? null,
         nomorReferensi: d.nomorReferensi,
-        tenorBulan: d.tenorBulan ?? 1,
+        tenorBulan: d.tenorBulan ?? null,
         jatuhTempo:
           d.tenorBulan !== undefined
             ? jatuhTempoDeposit(d)
             : (d.jatuhTempo ?? null),
         caraCairKeuntungan: d.caraCairKeuntungan ?? "akhir",
         keuntunganDibayarkan: d.keuntunganDibayarkan ?? 0,
-        tarifPersenPerSiklus: d.tarifPersenPerSiklus ?? TARIF_PER_SIKLUS[d.tenorBulan ?? 1],
+        tarifPersenPerSiklus:
+          d.tarifPersenPerSiklus ??
+          (d.tenorBulan !== undefined
+            ? TARIF_PER_SIKLUS[d.tenorBulan]
+            : null),
         jenisPenempatan: d.jenisPenempatan ?? "pribadi",
         marginPersenPerSiklus: d.marginPersenPerSiklus ?? null,
         nomorKontrak: d.nomorKontrak ?? null,
@@ -1160,6 +1231,10 @@ export const myDeposits = query({
  */
 type ProyeksiDepositoPendana = {
   adalahDeposito: boolean;
+  /** "ikuti_pinjaman" = tenor & tarif menunggu penyaluran admin. */
+  modeTenor: ModeTenor;
+  /** Terverifikasi tetapi belum disalurkan (pokok terkunci, belum ada tenor). */
+  menungguPenyaluran: boolean;
   tahap: "menunggu" | "berjalan" | "selesai" | "ditolak" | null;
   berjalan: boolean;
   /** Hari alokasi yang ditetapkan admin; null = memakai tanggal kredit. */
@@ -1180,9 +1255,35 @@ function proyeksiDepositoPendana(
   d: Doc<"deposits">,
   sekarang: number,
 ): ProyeksiDepositoPendana {
+  if (d.tenorBulan === undefined && d.modeTenor === "ikuti_pinjaman") {
+    const dikreditkan =
+      d.status === "terverifikasi" && d.dikreditkanPada !== undefined;
+    return {
+      adalahDeposito: true,
+      modeTenor: "ikuti_pinjaman",
+      menungguPenyaluran: dikreditkan,
+      tahap:
+        d.status === "ditolak"
+          ? "ditolak"
+          : d.status === "menunggu_verifikasi"
+            ? "menunggu"
+            : "berjalan",
+      berjalan: dikreditkan,
+      tanggalAlokasi: d.tanggalAlokasi ?? null,
+      mulaiPada: null,
+      sisaHari: 0,
+      proyeksiImbal: 0,
+      imbalDibayarkan: d.keuntunganDibayarkan ?? 0,
+      sisaImbal: 0,
+      imbalSeharusnya: 0,
+      jadwalImbal: [],
+    };
+  }
   if (d.tenorBulan === undefined) {
     return {
       adalahDeposito: false,
+      modeTenor: "tetap",
+      menungguPenyaluran: false,
       tahap: null,
       berjalan: false,
       tanggalAlokasi: d.tanggalAlokasi ?? null,
@@ -1211,6 +1312,8 @@ function proyeksiDepositoPendana(
           : "selesai";
   return {
     adalahDeposito: true,
+    modeTenor: d.modeTenor ?? "tetap",
+    menungguPenyaluran: false,
     tahap,
     berjalan,
     tanggalAlokasi: d.tanggalAlokasi ?? null,
@@ -1245,30 +1348,34 @@ export const depositoSaya = query({
       .withIndex("by_dana", (q) => q.eq("danaId", userId))
       .collect();
     const baris = rows
-      .filter((d) => d.tenorBulan !== undefined)
+      .filter(
+        (d) => d.tenorBulan !== undefined || d.modeTenor === "ikuti_pinjaman",
+      )
       .sort((a, b) => b._creationTime - a._creationTime)
       .map((d) => ({
         _id: d._id,
         nomorReferensi: d.nomorReferensi,
         jumlah: d.jumlah,
-        tenorBulan: d.tenorBulan ?? 1,
-        tarifPersenPerSiklus: tarifTersimpan(d),
+        tenorBulan: d.tenorBulan ?? null,
+        tarifPersenPerSiklus:
+          d.tenorBulan !== undefined ? tarifTersimpan(d) : null,
         caraCairKeuntungan: d.caraCairKeuntungan ?? "akhir",
         jenisPenempatan: d.jenisPenempatan ?? "pribadi",
         marginPersenPerSiklus: d.marginPersenPerSiklus ?? null,
         nomorKontrak: d.nomorKontrak ?? null,
         grupSetoran: d.grupSetoran ?? null,
         dikreditkanPada: d.dikreditkanPada ?? null,
-        jatuhTempo: jatuhTempoDeposit(d),
+        jatuhTempo:
+          d.tenorBulan !== undefined ? jatuhTempoDeposit(d) : (d.jatuhTempo ?? null),
         ...proyeksiDepositoPendana(d, sekarang),
       }));
     const aktif = baris.filter((b) => b.berjalan);
     const terverifikasi = rows.filter((d) => d.status === "terverifikasi");
     const terverifikasiDeposito = terverifikasi.filter(
-      (d) => d.tenorBulan !== undefined,
+      (d) => d.tenorBulan !== undefined || d.modeTenor === "ikuti_pinjaman",
     );
     const terverifikasiNonDeposito = terverifikasi.filter(
-      (d) => d.tenorBulan === undefined,
+      (d) => d.tenorBulan === undefined && d.modeTenor !== "ikuti_pinjaman",
     );
     const menunggu = rows.filter((d) => d.status === "menunggu_verifikasi");
     return {
@@ -1307,10 +1414,12 @@ export const depositoSaya = query({
         /** Pokok + sisa imbal yang akan diterima saat jatuh tempo. */
         totalDiterima: aktif.reduce((n, b) => n + b.jumlah + b.sisaImbal, 0),
         imbalDibayarkan: baris.reduce((n, b) => n + b.imbalDibayarkan, 0),
-        jatuhTempoTerdekat:
-          aktif.length === 0
-            ? null
-            : Math.min(...aktif.map((b) => b.jatuhTempo)),
+        jatuhTempoTerdekat: (() => {
+          const daftar = aktif
+            .map((b) => b.jatuhTempo)
+            .filter((x): x is number => x !== null);
+          return daftar.length === 0 ? null : Math.min(...daftar);
+        })(),
       },
     };
   },

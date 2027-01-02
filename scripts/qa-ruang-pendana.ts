@@ -231,7 +231,7 @@ cek(
   "aturan yang dibuka memasang judulnya tiga kolom",
 );
 cek(
-  aturan.includes("30% flat") && aturan.includes("Tenor pendana 30 hari"),
+    aturan.includes("30% flat") && aturan.includes("Tenor penempatan 1/3/6/9/12"),
   "skema pendana tetap terbaca setelah aturannya dibuka",
 );
 
@@ -668,7 +668,7 @@ cek(
   const aturanPendana = renderToStaticMarkup(
     createElement(AturanPerhitungan, {
       peran: "pendana",
-      bukaAwal: [4],
+      bukaAwal: [5],
     }),
   );
   cek(

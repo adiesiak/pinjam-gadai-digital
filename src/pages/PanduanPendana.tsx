@@ -5,7 +5,7 @@
  * halaman panduan: semua tindakan tetap terjadi di halaman pendaftaran atau
  * ruang pendana setelah akun aktif. Karena itu langkah di sini memakai label
  * yang sama dengan layar sebenarnya, termasuk "Setor dana", "Menunggu
- * pencocokan", dan "Terverifikasi".
+ * verifikasi", dan "Kirim setoran".
  *
  * Batas yang dijaga:
  *  - istilah "deposito pendana" tidak boleh dibaca sebagai deposito perbankan
@@ -32,6 +32,7 @@ import { Link } from "react-router";
 import { InfoFooter, InfoHeader } from "@/components/informasi/InfoShell";
 import { Button } from "@/components/ui/button";
 import { TENOR_DEPOSITO } from "@/lib/depositoPendana";
+import { MIN_ALOKASI_PENEMPATAN } from "@/lib/aturanPenempatan";
 import { urlChatCs } from "@/lib/kontak";
 import { formatRupiah } from "@/lib/money";
 
@@ -52,18 +53,35 @@ const TANYA_JAWAB = [
   {
     tanya: "Apakah formulir minat sudah membuat akun?",
     jawab:
-      "Belum. Formulir hanya mencatat minat. Admin PINDAI memverifikasi data lalu membuat akun dengan email dan nomor WhatsApp yang Anda daftarkan.",
+      "Belum. Formulir hanya mencatat minat. Admin PINDAI memverifikasi data, meminta email Anda, lalu membuat akun dengan email dan nomor WhatsApp yang terdaftar.",
   },
   {
     tanya: "Apakah setoran langsung aktif setelah dikirim?",
     jawab:
-      "Belum. Status awalnya Menunggu verifikasi. Admin mencocokkan bukti dengan mutasi bank. Setelah cocok dan saldo dikreditkan, status berubah menjadi Terverifikasi.",
+      "Belum. Setelah terkirim, layar menampilkan Menunggu verifikasi admin. Admin mencocokkan bukti dengan mutasi bank. Setelah cocok, saldo dikreditkan dan penempatan mulai berjalan.",
   },
   {
     tanya: "Berapa batas setoran?",
     jawab: `Minimal ${formatRupiah(MIN_SETORAN)} dan maksimal ${formatRupiah(
       MAKS_SETORAN,
-    )} per setoran. Rencana nominal di formulir minat boleh berbeda dan bisa diubah.`,
+    )} per setoran. Satu setoran boleh dipecah menjadi beberapa alokasi, dengan minimal ${formatRupiah(
+      MIN_ALOKASI_PENEMPATAN,
+    )} per alokasi. Rencana nominal di formulir minat boleh berbeda dan bisa diubah.`,
+  },
+  {
+    tanya: "Apakah setoran bisa dipecah dan apa itu kontrak per alokasi?",
+    jawab:
+      "Bisa. Satu transfer dapat dipecah menjadi beberapa alokasi dengan jenis, nominal, tenor, dan cara cair masing-masing (maksimal 10 alokasi). Setiap alokasi punya nomor kontrak sendiri (berawalan KPT) yang tampil di layar sukses dan riwayat, dan bisa diunduh sebagai PDF. Kontrak memuat jenis penempatan, nominal, tenor, tarif, jadwal, dan klausul penting.",
+  },
+  {
+    tanya: "Apa itu mode Ikuti tenor pinjaman?",
+    jawab:
+      "Untuk Pinjaman Konvensional dan Pinjaman Syariah, pendana dapat memilih mode ini alih-alih tenor tetap 1/3/6/9/12 bulan. Tenor dan tarif penempatan mengikuti pinjaman yang disalurkan admin ke jenis yang sama; jadwal imbal dimulai saat penyaluran dicatat. Sebelum disalurkan, pokok terkunci dan belum ada imbal.",
+  },
+  {
+    tanya: "Apakah saya bisa melihat pinjaman yang didanai?",
+    jawab:
+      "Bisa. Setelah admin mencatat penyaluran alokasi Anda ke pinjaman, gadai, kredit barang, atau akad syariah sejenis, daftar Pinjaman yang Anda danai muncul di tab Portofolio. Status target yang tampil adalah snapshot saat penyaluran dicatat.",
   },
   {
     tanya: "Apakah deposito pendana dijamin LPS?",
@@ -78,21 +96,21 @@ const TANYA_JAWAB = [
   {
     tanya: "Mengapa tombol Setor dana belum bisa dipakai?",
     jawab:
-      "Periksa apakah pernyataan risiko sudah disetujui dan apakah jalur manual sudah dibuka. Jika belum, jangan transfer dulu; hubungi tim lewat Chat layanan.",
+      "Jika tombol belum membuka formulir, Anda mungkin diarahkan ke bagian Persetujuan risiko. Selesaikan persetujuan itu dan pastikan tertulis Jalur manual aktif. Jika jalur belum dibuka, jangan transfer dulu; hubungi tim lewat Chat layanan.",
   },
   {
-    tanya: "Apakah imbal dibayar otomatis?",
+    tanya: "Kapan penempatan mulai berjalan?",
     jawab:
-      "Tidak. Pembayaran imbal dilakukan manual oleh admin. Jadwal dan angka proyeksi di ruang pendana adalah perkiraan, bukan jaminan.",
+      "Setelah setoran terverifikasi dan saldo dikreditkan, penempatan berjalan sesuai tenor. Hari alokasi, jatuh tempo, jadwal imbal, dan status pembayaran tampil di panel Deposito & proyeksi imbal.",
   },
   {
     tanya: "Bagaimana jika setoran ditolak?",
     jawab:
-      "Baca Catatan admin pada riwayat setoran, lalu hubungi tim dengan nomor referensi. Jangan mengirim ulang sebelum penyebabnya jelas.",
+      "Baca Catatan admin pada riwayat setoran, lalu hubungi tim dengan nomor referensi. Perbaiki penyebabnya sebelum memakai tombol Kirim ulang setoran.",
   },
 ] as const;
 
-/** "1, 3, 6, 8, atau 12" untuk pilihan tenor di formulir. */
+/** "1, 3, 6, 9, atau 12" untuk pilihan tenor di formulir. */
 function daftarAtau(nilai: readonly number[]): string {
   if (nilai.length <= 1) return nilai.join("");
   return `${nilai.slice(0, -1).join(", ")}, atau ${nilai[nilai.length - 1]}`;
@@ -101,10 +119,7 @@ function daftarAtau(nilai: readonly number[]): string {
 function Butir({ children }: { children: ReactNode }) {
   return (
     <li className="flex gap-2.5">
-      <Check
-        className="mt-1 size-4 shrink-0 text-primary"
-        aria-hidden="true"
-      />
+      <Check className="mt-1 size-4 shrink-0 text-primary" aria-hidden="true" />
       <span className="min-w-0">{children}</span>
     </li>
   );
@@ -151,13 +166,7 @@ function Langkah({
   );
 }
 
-function Medan({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) {
+function Medan({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="rounded-xl border border-border bg-muted/30 p-3.5">
       <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-gold-foreground">
@@ -209,9 +218,20 @@ export default function PanduanPendana() {
                     </Link>
                   </Button>
                 </div>
+                <p className="mt-4 max-w-xl text-sm leading-6 text-muted-foreground">
+                  Sudah punya akun dan ingin langsung ke panduan setoran?{" "}
+                  <a
+                    href="#langkah-4"
+                    className="font-medium text-primary underline underline-offset-4 focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    Buka langkah menyetor dana
+                  </a>
+                  .
+                </p>
                 <p className="mt-4 max-w-xl text-xs leading-5 text-muted-foreground">
-                  Sudah punya akun? Masuk dengan Google memakai email terdaftar
-                  atau kode OTP WhatsApp ke nomor terdaftar.
+                  Sudah punya akun? Buka halaman masuk, lalu gunakan kode OTP ke
+                  email terdaftar, kode OTP WhatsApp ke nomor terdaftar, atau
+                  Google bila tersedia.
                 </p>
               </div>
 
@@ -257,7 +277,10 @@ export default function PanduanPendana() {
           </div>
         </section>
 
-        <section aria-labelledby="batas-penting-judul" className="border-b border-border">
+        <section
+          aria-labelledby="batas-penting-judul"
+          className="border-b border-border"
+        >
           <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
             <div className="rounded-2xl border border-amber-300/70 bg-amber-50 px-4 py-4 sm:px-5">
               <div className="flex gap-3">
@@ -294,7 +317,10 @@ export default function PanduanPendana() {
           </div>
         </section>
 
-        <section aria-labelledby="langkah-panduan-judul" className="border-b border-border">
+        <section
+          aria-labelledby="langkah-panduan-judul"
+          className="border-b border-border"
+        >
           <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
             <div className="max-w-3xl">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold-foreground">
@@ -328,9 +354,10 @@ export default function PanduanPendana() {
                     setelah percakapan.
                   </Butir>
                   <Butir>
-                    Sumber informasi dan catatan bersifat opsional. Centang
-                    persetujuan agar tim boleh menghubungi Anda lewat WhatsApp,
-                    lalu pilih <strong>Kirim minat</strong>.
+                    Pilihan sumber informasi dapat dibiarkan pada pilihan
+                    bawaan, sedangkan catatan opsional. Centang persetujuan agar
+                    tim boleh menghubungi Anda lewat WhatsApp, lalu pilih{" "}
+                    <strong>Kirim minat</strong>.
                   </Butir>
                   <Butir>
                     Setelah berhasil, tim PINDAI menghubungi nomor yang Anda isi
@@ -356,18 +383,18 @@ export default function PanduanPendana() {
               >
                 <ul className="space-y-2.5">
                   <Butir>
-                    Admin PINDAI memverifikasi data dan membuatkan akun dengan
-                    email serta nomor WhatsApp Anda.
+                    Admin PINDAI memverifikasi data dan meminta email Anda. Akun
+                    dibuat dengan email serta nomor WhatsApp yang terdaftar.
                   </Butir>
                   <Butir>
-                    Setelah akun aktif, buka halaman masuk. Gunakan Google dengan
-                    email yang terdaftar atau kode OTP WhatsApp ke nomor yang
-                    terdaftar.
+                    Setelah akun aktif, buka halaman masuk. Gunakan kode OTP ke
+                    email terdaftar, kode OTP WhatsApp ke nomor terdaftar, atau
+                    Google bila tersedia.
                   </Butir>
                   <Butir>
-                    Setelah berhasil masuk, Anda diarahkan ke ruang pendana. Jika
-                    akses belum aktif, hubungi tim lewat Chat layanan dan gunakan
-                    data yang sudah didaftarkan.
+                    Setelah berhasil masuk, Anda diarahkan ke ruang pendana.
+                    Jika akses belum aktif, hubungi tim lewat Chat layanan dan
+                    gunakan data yang sudah didaftarkan.
                   </Butir>
                 </ul>
                 <div className="pt-1">
@@ -389,15 +416,16 @@ export default function PanduanPendana() {
                 <ul className="space-y-2.5">
                   <Butir>
                     Di ruang pendana, baca peringatan di bagian atas dan buka
-                    panel <strong>Risiko pendanaan</strong>. Panel ini memuat dua
-                    belas poin, termasuk gagal bayar, keterlambatan, likuiditas,
-                    dan status penjaminan.
+                    panel <strong>Risiko pendanaan</strong>. Panel ini memuat
+                    dua belas poin, termasuk gagal bayar, keterlambatan,
+                    likuiditas, dan status penjaminan.
                   </Butir>
                   <Butir>
-                    Temukan bagian{" "}
-                    <strong>Persetujuan risiko pendanaan</strong>, centang{" "}
+                    Temukan bagian <strong>Persetujuan risiko pendanaan</strong>
+                    , centang{" "}
                     <strong>
-                      Saya sudah membaca dan menyetujui pernyataan risiko di atas.
+                      Saya sudah membaca dan menyetujui pernyataan risiko di
+                      atas.
                     </strong>
                     , lalu pilih <strong>Saya menyetujui</strong>.
                   </Butir>
@@ -422,24 +450,30 @@ export default function PanduanPendana() {
                 id="langkah-4"
                 nomor="04"
                 judul="Pastikan jalur setoran dan rekening tujuan"
-                ringkas="Hanya kirim dana setelah rekening tujuan resmi tampil di ruang pendana."
+                ringkas="Tombol Setor dana ada di puncak ruang pendana dan di tab Setoran. Hanya kirim dana setelah rekening tujuan resmi tampil."
               >
                 <ul className="space-y-2.5">
                   <Butir>
-                    Buka tab Setoran, lalu bagian <strong>Setor dana</strong>. Pastikan di
-                    situ tertulis <strong>Jalur manual aktif</strong> dan tampil
-                    rekening tujuan: Atas nama, Bank, dan Nomor rekening.
+                    Di ruang pendana, pilih <strong>Setor dana</strong>. Jika
+                    belum ada setoran, tombol <strong>Mulai setoran</strong>{" "}
+                    tersedia di kartu mulai penempatan. Anda juga dapat membuka
+                    tab <strong>Setoran</strong>, lalu bagian{" "}
+                    <strong>Setor dana</strong>.
+                  </Butir>
+                  <Butir>
+                    Pastikan tertulis <strong>Jalur manual aktif</strong> dan
+                    tampil rekening tujuan: Atas nama, Bank, dan Nomor rekening.
                   </Butir>
                   <Butir>
                     Hanya transfer bank ke rekening yang tampil di bagian
-                    tersebut. Jangan pernah mengirim dana ke rekening pribadi yang
-                    tidak tampil di ruang pendana.
+                    tersebut. Jangan pernah mengirim dana ke rekening pribadi
+                    yang tidak tampil di ruang pendana.
                   </Butir>
                   <Butir>
                     Jika tertulis{" "}
                     <strong>Jalur manual belum dibuka admin</strong> atau tombol
-                    belum bisa dipakai, jangan transfer dulu. Hubungi tim lewat
-                    Chat layanan untuk arahan.
+                    belum membuka formulir, jangan transfer dulu. Hubungi tim
+                    lewat Chat layanan untuk arahan.
                   </Butir>
                 </ul>
                 <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm leading-6 text-amber-950">
@@ -460,44 +494,65 @@ export default function PanduanPendana() {
                 id="langkah-5"
                 nomor="05"
                 judul="Isi formulir Setor dana"
-                ringkas="Di tab Setoran, klik Setor dana. Formulir terdiri dari dua langkah: nominal dan tenor, lalu transfer dan bukti."
+                ringkas="Formulir terdiri dari dua langkah: jenis, nominal, tenor, lalu transfer dan bukti. Setoran bisa dipecah menjadi beberapa alokasi."
               >
                 <dl className="grid gap-3 sm:grid-cols-2">
                   <Medan label="Nominal setoran">
                     Minimal {formatRupiah(MIN_SETORAN)} dan maksimal{" "}
-                    {formatRupiah(MAKS_SETORAN)} per setoran. Kirim tepat sebesar
-                    nominal yang Anda isi.
+                    {formatRupiah(MAKS_SETORAN)} per setoran, dengan minimal{" "}
+                    {formatRupiah(MIN_ALOKASI_PENEMPATAN)} per alokasi. Kirim
+                    tepat sebesar total nominal yang Anda isi. Boleh dipecah
+                    hingga 10 alokasi; tiap alokasi punya kontrak sendiri.
+                  </Medan>
+                  <Medan label="Jenis penempatan">
+                    Pilih <strong>Pinjaman Pribadi</strong>,{" "}
+                    <strong>Pinjaman Konvensional</strong> (bulanan, gadai,
+                    kredit barang), atau <strong>Pinjaman Syariah</strong>{" "}
+                    (murabahah/rahn). Imbal pendana berbeda untuk tiap jenis;
+                    tarif pinjaman peminjam tidak diubah oleh pilihan ini.
                   </Medan>
                   <Medan label="Tenor deposito">
                     Pilih salah satu tenor yang tersedia di formulir:{" "}
                     {daftarAtau(TENOR_DEPOSITO)} bulan. Satu bulan dihitung 30
-                    hari.
+                    hari. Untuk Pinjaman Konvensional dan Syariah tersedia
+                    mode <strong>Ikuti tenor pinjaman</strong>: tenor dan
+                    tarif mengikuti pinjaman yang disalurkan admin ke jenis
+                    yang sama; jadwal imbal dimulai saat penyaluran dicatat.
                   </Medan>
                   <Medan label="Cara cair imbal hasil">
-                    <strong>Bulanan</strong>: imbal tiap siklus 30 hari, pokok
-                    kembali di akhir tenor. <strong>Di akhir</strong>: pokok dan
-                    seluruh imbal dibayar sekaligus saat jatuh tempo.
-                  </Medan>
-                  <Medan label="Metode">
-                    Transfer bank ke rekening tujuan yang tampil di formulir.
-                  </Medan>
-                  <Medan label="Tanggal transfer">
-                    Tanggal Anda mengirim dana. Tanggal tidak boleh melewati hari
-                    ini.
-                  </Medan>
-                  <Medan label="Bukti transfer">
-                    Unggah JPG, PNG, WebP, atau PDF maksimal 5 MB.
+                    <strong>Bulanan</strong>: imbal mengikuti jadwal siklus,
+                    pokok kembali di akhir tenor. <strong>Di akhir</strong>:
+                    pokok dan seluruh imbal dibayar sekaligus saat jatuh tempo.
+                    Khusus Pinjaman Pribadi: cair penuh di akhir memberi tarif
+                    flat 23,5% per siklus 30 hari untuk semua tenor; bila imbal
+                    diambil tiap 30 hari, tarifnya bertingkat 23,5% sampai 25%
+                    mengikuti tenor.
                   </Medan>
                 </dl>
                 <p>
-                  Periksa ringkasan proyeksi yang tampil: tarif per siklus, imbal
-                  per siklus, total imbal, dan jatuh tempo. Angka ini proyeksi,
-                  bukan jaminan.
+                  Formulir hanya menyediakan transfer bank ke rekening tujuan
+                  yang tampil; tidak ada pilihan QRIS atau tunai.
                 </p>
                 <p>
-                  Nomor referensi transfer tidak perlu diisi. Setelah semua
-                  terisi, pilih <strong>Kirim setoran</strong> dan simpan nomor
-                  referensi berawalan DEP yang muncul di layar sukses.
+                  Periksa ringkasan proyeksi yang tampil: tarif per siklus,
+                  imbal per siklus, total imbal, dan jatuh tempo. Angka ini
+                  proyeksi, bukan jaminan. Pilih{" "}
+                  <strong>Lanjut ke transfer</strong> untuk masuk ke langkah
+                  kedua.
+                </p>
+                <p>
+                  Di langkah kedua, periksa ringkasan setoran dan rekening
+                  tujuan. Lalu isi <strong>Tanggal transfer</strong> dengan
+                  tanggal Anda mengirim dana; tanggal tidak boleh melewati hari
+                  ini. Pada <strong>Bukti transfer</strong>, unggah atau seret
+                  JPG, PNG, WebP, atau PDF maksimal 5 MB. Pastikan Anda
+                  mentransfer tepat sebesar nominal pada ringkasan.
+                </p>
+                <p>
+                  Nomor referensi transfer tidak perlu diisi. Pilih{" "}
+                  <strong>Kirim setoran</strong>. Pada layar{" "}
+                  <strong>Setoran terkirim</strong>, salin dan simpan nomor
+                  referensi berawalan DEP.
                 </p>
               </Langkah>
 
@@ -508,7 +563,11 @@ export default function PanduanPendana() {
                 ringkas="Setoran belum masuk saldo sampai admin mencocokkan bukti dengan mutasi bank."
               >
                 <p>
-                  Setelah dikirim, setoran tampil dengan status{" "}
+                  Layar konfirmasi menampilkan status{" "}
+                  <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-900">
+                    Menunggu verifikasi admin
+                  </span>
+                  . Riwayat setoran menandainya{" "}
                   <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-900">
                     Menunggu verifikasi
                   </span>
@@ -517,15 +576,23 @@ export default function PanduanPendana() {
                 </p>
                 <ul className="space-y-2.5">
                   <Butir>
-                    Admin mencocokkan bukti dengan mutasi bank. Jika cocok, saldo
-                    pendana dikreditkan dan status berubah menjadi{" "}
-                    <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-900">
-                      Terverifikasi
+                    Admin mencocokkan bukti dengan mutasi bank. Jika cocok,
+                    saldo pendana dikreditkan. Setelah berjalan, riwayat
+                    menandainya{" "}
+                    <span className="inline-flex items-center rounded-full border border-success-border bg-success-soft px-2 py-0.5 text-xs font-semibold text-success-foreground">
+                      Aktif
                     </span>
-                    .
+                    , sedangkan panel deposito menandainya{" "}
+                    <span className="inline-flex items-center rounded-full border border-success-border bg-success-soft px-2 py-0.5 text-xs font-semibold text-success-foreground">
+                      Berjalan
+                    </span>
+                    . Anda dapat memantau statusnya di tab{" "}
+                    <strong>Setoran</strong> dan bagian{" "}
+                    <strong>Riwayat setoran</strong>.
                   </Butir>
                   <Butir>
-                    Setelah terverifikasi, buka panel{" "}
+                    Setelah terverifikasi, pindah ke tab{" "}
+                    <strong>Ringkasan</strong> lalu buka panel{" "}
                     <strong>Deposito &amp; proyeksi imbal</strong> untuk melihat
                     pokok berjalan, hari alokasi, jatuh tempo, jadwal imbal, dan
                     angka yang sudah dibayar.
@@ -534,7 +601,8 @@ export default function PanduanPendana() {
                     Jika status <strong>Ditolak</strong>, baca{" "}
                     <strong>Catatan admin</strong> pada riwayat setoran untuk
                     alasannya, lalu hubungi tim dengan nomor referensi. Jangan
-                    mengirim ulang sebelum penyebabnya jelas.
+                    mengirim ulang sebelum penyebabnya jelas. Bila sudah yakin,
+                    gunakan <strong>Kirim ulang setoran</strong>.
                   </Butir>
                   <Butir>
                     Jika status belum berubah, hubungi tim dan sebutkan nomor
@@ -546,7 +614,10 @@ export default function PanduanPendana() {
           </div>
         </section>
 
-        <section aria-labelledby="setelah-terverifikasi-judul" className="border-b border-border">
+        <section
+          aria-labelledby="setelah-terverifikasi-judul"
+          className="border-b border-border"
+        >
           <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
             <div className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
               <div className="flex items-start gap-3">
@@ -564,14 +635,18 @@ export default function PanduanPendana() {
                   <p className="mt-2 text-sm leading-6 text-muted-foreground">
                     Pokok terkunci sampai jatuh tempo. Hari alokasi ditetapkan
                     admin, dan jatuh tempo dihitung dari hari alokasi ditambah
-                    tenor dikali 30 hari, bukan dari tanggal formulir dikirim.
+                    tenor dikali 30 hari. Bila admin belum menetapkan hari
+                    alokasi, perhitungan memakai waktu saldo dikreditkan.
+                    Tanggal transfer saja tidak menentukan hari alokasi.
                   </p>
                   <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                    Imbal dibayar manual oleh admin. Angka proyeksi bukan
-                    jaminan; keuntungan dan pokok dapat berkurang atau tidak
-                    kembali. Setoran tambahan dihitung terpisah dengan tenor dan
-                    tarif masing-masing. Penarikan saldo dompet diproses manual
-                    oleh admin dan saldo terkunci selama masa deposito.
+                    Jadwal imbal dan status pembayaran tampil di panel{" "}
+                    <strong>Deposito &amp; proyeksi imbal</strong>. Angka
+                    proyeksi bukan jaminan; keuntungan dan pokok dapat berkurang
+                    atau tidak kembali. Setoran tambahan dihitung terpisah
+                    dengan tenor dan tarif masing-masing. Pokok deposito aktif
+                    terkunci sampai jatuh tempo. Imbal yang sudah dibayar dapat
+                    diajukan penarikannya, lalu diproses manual oleh admin.
                   </p>
                   <p className="mt-2 text-sm leading-6 text-muted-foreground">
                     Baca ulang panel <strong>Risiko pendanaan</strong> dan{" "}
@@ -583,13 +658,25 @@ export default function PanduanPendana() {
                     </Link>{" "}
                     sebelum menambah setoran.
                   </p>
+                  <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                    Setiap alokasi memiliki nomor kontrak sendiri (berawalan
+                    KPT) yang tampil di layar sukses dan riwayat setoran, dan
+                    dapat diunduh sebagai PDF. Setelah admin mencatat
+                    penyaluran, daftar <strong>Pinjaman yang Anda danai</strong>{" "}
+                    muncul di tab Portofolio. Untuk setoran mode ikuti tenor
+                    pinjaman, tenor, tarif, dan jadwal mulai ditetapkan saat
+                    penyaluran; sebelum itu pokok terkunci dan belum ada imbal.
+                  </p>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        <section aria-labelledby="tanya-jawab-judul" className="border-b border-border bg-muted/25">
+        <section
+          aria-labelledby="tanya-jawab-judul"
+          className="border-b border-border bg-muted/25"
+        >
           <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
             <div className="max-w-3xl">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold-foreground">
@@ -620,7 +707,10 @@ export default function PanduanPendana() {
           </div>
         </section>
 
-        <section aria-labelledby="mulai-panduan-judul" className="border-b border-border">
+        <section
+          aria-labelledby="mulai-panduan-judul"
+          className="border-b border-border"
+        >
           <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
             <div className="rounded-2xl border border-gold/55 bg-card p-5 shadow-[0_20px_45px_-32px_rgba(28,26,21,0.45)] ring-1 ring-gold/25 sm:p-6">
               <div className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">

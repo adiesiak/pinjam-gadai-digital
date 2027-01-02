@@ -234,7 +234,7 @@ describe("depositoSaya — panel Deposito & proyeksi imbal", () => {
       ...dasar({ referensiMutasi: "MUTASI-ATUR-001" }),
     });
     const awal = await dana.sesi.query(api.alokasiDana.depositoSaya, {});
-    const jatuhTempoAwal = awal.baris[0].jatuhTempo;
+    const jatuhTempoAwal = awal.baris[0].jatuhTempo ?? 0;
 
     // Geser hari alokasi 4 hari ke belakang.
     const hariBaru = awalHariWIB(Date.now() - 4 * SEHARI);

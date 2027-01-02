@@ -33,11 +33,13 @@ export type BarisSetoranPendana = {
   catatanAdmin: string | null;
   dikreditkanPada: number | null;
   nomorReferensi: string;
-  tenorBulan: number;
+  tenorBulan: number | null;
   jatuhTempo: number | null;
   caraCairKeuntungan: "bulanan" | "akhir";
   keuntunganDibayarkan: number;
-  tarifPersenPerSiklus: number;
+  tarifPersenPerSiklus: number | null;
+  modeTenor?: "tetap" | "ikuti_pinjaman";
+  menungguPenyaluran?: boolean;
   jenisPenempatan?: "pribadi" | "konvensional" | "syariah";
   nomorKontrak?: string | null;
   grupSetoran?: string | null;
@@ -256,7 +258,11 @@ export function RiwayatSetoranPendana({
                   </p>
                   <p className="mt-1 text-xs leading-5 text-slate-600">
                     {d.adalahDeposito
-                      ? `${LABEL_JENIS_PENEMPATAN[d.jenisPenempatan ?? "pribadi"]} · Tenor ${d.tenorBulan} bulan · ${d.caraCairKeuntungan === "bulanan" ? "imbal tiap siklus 30 hari" : "imbal di akhir"} · `
+                      ? `${LABEL_JENIS_PENEMPATAN[d.jenisPenempatan ?? "pribadi"]} · ${
+                          d.tenorBulan === null
+                            ? "ikuti tenor pinjaman (menunggu penyaluran)"
+                            : `Tenor ${d.tenorBulan} bulan`
+                        } · ${d.caraCairKeuntungan === "bulanan" ? "imbal tiap siklus 30 hari" : "imbal di akhir"} · `
                       : "Setoran lama tanpa tenor · "}
                     {labelMetode(d.metodePembayaran)}
                   </p>

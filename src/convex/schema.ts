@@ -2113,6 +2113,16 @@ const schema = defineSchema(
         ),
       ),
       /**
+       * Mode pemilihan tenor:
+       *  - "tetap" (bawaan): pendana memilih 1/3/6/9/12 bulan;
+       *  - "ikuti_pinjaman": tenor & tarif mengikuti pinjaman yang disalurkan
+       *    admin (khusus Konvensional/Syariah). Sebelum disalurkan, tenorBulan,
+       *    tarif, dan jatuhTempo belum diisi; pokok tetap terkunci.
+       */
+      modeTenor: v.optional(
+        v.union(v.literal("tetap"), v.literal("ikuti_pinjaman")),
+      ),
+      /**
        * Jatuh tempo = hari alokasi (atau tanggal dikreditkan bila belum diatur)
        * + tenor (30 hari per bulan). Dihitung ulang oleh mesin deposito.
        */
@@ -2179,6 +2189,50 @@ const schema = defineSchema(
       .index("by_dana", ["danaId"])
       .index("by_status", ["status"])
       .index("by_grup", ["grupSetoran"]),
+
+    /**
+     * PENYALURAN DANA — tautan satu alokasi pendana (setoran/deposit) ke satu
+     * pinjaman/gadai/kredit barang/akad syariah yang SEJENIS.
+     *
+     * Ini catatan penyaluran, bukan perpindahan uang: uang pendana sudah masuk
+     * dompet + terkunci di setoran; pinjaman memiliki alur pencairannya sendiri.
+     * Fungsinya: (1) menandai ke pinjaman mana dana pendana disalurkan sehingga
+     * pendana bisa melihat data pinjamannya; (2) untuk setoran mode
+     * "ikuti_pinjaman", momen ini yang menetapkan tenor, tarif, dan jatuh tempo
+     * setelah tenor pinjaman diketahui.
+     */
+    penyaluranDana: defineTable({
+      depositId: v.id("deposits"),
+      pendanaId: v.id("users"),
+      jenisPenempatan: v.union(
+        v.literal("pribadi"),
+        v.literal("konvensional"),
+        v.literal("syariah"),
+      ),
+      jumlah: v.number(),
+      targetJenis: v.union(
+        v.literal("pinjaman"),
+        v.literal("gadai"),
+        v.literal("kredit"),
+        v.literal("syariah"),
+      ),
+      /** Id target dalam bentuk string; kolom bertipe di bawah untuk join. */
+      targetId: v.string(),
+      loanId: v.optional(v.id("loans")),
+      pawnId: v.optional(v.id("pawns")),
+      kreditId: v.optional(v.id("kreditBarang")),
+      akadId: v.optional(v.id("akadSyariah")),
+      /** Snapshot ringkas target saat dicatat. */
+      targetReferensi: v.string(),
+      targetNama: v.string(),
+      targetTenorBulan: v.optional(v.number()),
+      targetStatus: v.string(),
+      dicatatPada: v.number(),
+      dicatatOleh: v.id("users"),
+    })
+      .index("by_deposit", ["depositId"])
+      .index("by_pendana", ["pendanaId"])
+      .index("by_target", ["targetJenis", "targetId"]),
 
     /**
      * Angsuran satu pinjaman — dibuat sekali saat pencairan dari jadwal yang

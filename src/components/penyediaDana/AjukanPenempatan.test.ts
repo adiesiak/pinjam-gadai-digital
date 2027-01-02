@@ -165,6 +165,24 @@ cek(
   "layar sukses menampilkan nomor kontrak tiap alokasi",
 );
 cek(
+  komponen.includes("Mode tenor") &&
+    komponen.includes("MODE_TENOR") &&
+    komponen.includes("LABEL_MODE_TENOR") &&
+    komponen.includes("ikuti_pinjaman"),
+  "form punya pilihan mode ikuti tenor pinjaman",
+);
+cek(
+  halaman.includes("PinjamanDidanaiSaya"),
+  "halaman pendana menampilkan daftar pinjaman yang didanai",
+);
+cek(
+  readFileSync(
+    "src/components/admin/AksesPenyediaDanaPanel.tsx",
+    "utf8",
+  ).includes("PenyaluranDanaPanel"),
+  "panel admin punya tab Penyaluran Dana",
+);
+cek(
   komponen.includes("Minimal {formatRupiah(MIN_SETORAN)}") &&
     !komponen.includes("Minimal Rp100.000"),
   "batas minimal di layar sama dengan batas server (Rp1.000.000)",

@@ -60,15 +60,18 @@ import {
   KETERANGAN_JENIS_PENEMPATAN,
   LABEL_CARA_CAIR,
   LABEL_JENIS_PENEMPATAN,
+  LABEL_MODE_TENOR,
   LABEL_TENOR_PENEMPATAN,
   MAKS_ALOKASI_PER_SETORAN,
   MAKS_ALOKASI_PENEMPATAN,
   MIN_ALOKASI_PENEMPATAN,
+  MODE_TENOR,
   TENOR_PENEMPATAN,
   hitungProyeksiPenempatan,
   pesanAlokasiPenempatanTidakValid,
   type CaraCairKeuntungan,
   type JenisPenempatan,
+  type ModeTenor,
   type TenorPenempatan,
 } from "@/lib/aturanPenempatan";
 import { formatRupiah, kelompokkanDigit } from "@/lib/money";
@@ -172,6 +175,8 @@ type BarisAlokasi = {
   jumlah: string;
   tenorBulan: TenorPenempatan;
   caraCair: CaraCairKeuntungan;
+  /** "ikuti_pinjaman" = tenor & tarif mengikuti pinjaman saat disalurkan. */
+  modeTenor: ModeTenor;
 };
 
 function barisAlokasiBaru(kunci: number): BarisAlokasi {
@@ -181,6 +186,7 @@ function barisAlokasiBaru(kunci: number): BarisAlokasi {
     jumlah: "",
     tenorBulan: 1,
     caraCair: "akhir",
+    modeTenor: "tetap",
   };
 }
 
@@ -193,10 +199,11 @@ type AlokasiBerhasil = {
   nomorKontrak: string;
   jenisPenempatan: JenisPenempatan;
   jumlah: number;
-  tenorBulan: TenorPenempatan;
-  tarifPersenPerSiklus: number;
+  tenorBulan: TenorPenempatan | null;
+  tarifPersenPerSiklus: number | null;
   caraCairKeuntungan: CaraCairKeuntungan;
-  jatuhTempo: number;
+  jatuhTempo: number | null;
+  modeTenor: ModeTenor;
 };
 
 type BerhasilSetor = {
@@ -307,7 +314,13 @@ export function AjukanPenempatan({
     perubahan: Partial<Omit<BarisAlokasi, "kunci">>,
   ) {
     setAlokasi((lama) =>
-      lama.map((b, i) => (i === indeks ? { ...b, ...perubahan } : b)),
+      lama.map((b, i) => {
+        if (i !== indeks) return b;
+        const baru = { ...b, ...perubahan };
+        // Pinjaman Pribadi (harian) selalu memakai tenor tetap.
+        if (baru.jenisPenempatan === "pribadi") baru.modeTenor = "tetap";
+        return baru;
+      }),
     );
     setGalat((lama) => ({ ...lama, jumlah: undefined }));
   }
@@ -334,6 +347,7 @@ export function AjukanPenempatan({
         jumlah: barisNominal[i] ?? 0,
         tenorBulan: b.tenorBulan,
         caraCairKeuntungan: b.caraCair,
+        modeTenor: b.modeTenor,
       });
       if (pesan !== null) return `Alokasi ${i + 1}: ${pesan}`;
     }
@@ -404,6 +418,7 @@ export function AjukanPenempatan({
           jumlah: barisNominal[i] ?? 0,
           tenorBulan: b.tenorBulan,
           caraCairKeuntungan: b.caraCair,
+          modeTenor: b.modeTenor,
         })),
         buktiPembayaranId,
       });
@@ -423,6 +438,7 @@ export function AjukanPenempatan({
           tarifPersenPerSiklus: a.tarifPersenPerSiklus,
           caraCairKeuntungan: a.caraCairKeuntungan,
           jatuhTempo: a.jatuhTempo,
+          modeTenor: a.modeTenor,
         })),
       });
     } catch (error) {
@@ -454,6 +470,8 @@ export function AjukanPenempatan({
     Number.isFinite(tanggalMs) && tanggalMs > 0 ? tanggalMs : sekarang;
   const proyeksiBaris = alokasi.map((b, i) => {
     const n = barisNominal[i] ?? 0;
+    // Ikuti tenor pinjaman: tenor & tarif baru diketahui setelah penyaluran.
+    if (b.modeTenor === "ikuti_pinjaman") return null;
     return n > 0
       ? hitungProyeksiPenempatan(
           n,
@@ -673,14 +691,18 @@ export function AjukanPenempatan({
                       </span>
                     </div>
                     <p className="mt-0.5 text-slate-600">
-                      {a.tenorBulan} bulan · tarif {a.tarifPersenPerSiklus}% per
-                      siklus 30 hari ·{" "}
-                      {a.caraCairKeuntungan === "bulanan"
-                        ? "imbal tiap 30 hari"
-                        : "cair penuh di akhir"}
+                      {a.tenorBulan === null
+                        ? `Ikuti tenor pinjaman · ${a.caraCairKeuntungan === "bulanan" ? "imbal tiap 30 hari" : "cair penuh di akhir"} · menunggu penyaluran admin`
+                        : `${a.tenorBulan} bulan · tarif ${a.tarifPersenPerSiklus ?? 0}% per siklus 30 hari · ${
+                            a.caraCairKeuntungan === "bulanan"
+                              ? "imbal tiap 30 hari"
+                              : "cair penuh di akhir"
+                          }`}
                     </p>
                     <p className="mt-0.5 text-slate-600">
-                      Jatuh tempo {tanggalRingkas(a.jatuhTempo)}
+                      {a.jatuhTempo === null
+                        ? "Jatuh tempo mengikuti pinjaman"
+                        : `Jatuh tempo ${tanggalRingkas(a.jatuhTempo)}`}
                     </p>
                     <p className="mt-1 font-mono text-[11px] font-semibold text-emerald-800">
                       Kontrak {a.nomorKontrak}
@@ -822,6 +844,43 @@ export function AjukanPenempatan({
                             </p>
                           </div>
 
+                          {b.jenisPenempatan !== "pribadi" && (
+                            <div className="mt-2">
+                              <Label htmlFor={`setoran-mode-${i}`}>
+                                Mode tenor
+                              </Label>
+                              <Select
+                                value={b.modeTenor}
+                                onValueChange={(nilai) =>
+                                  ubahAlokasi(i, {
+                                    modeTenor: nilai as ModeTenor,
+                                  })
+                                }
+                              >
+                                <SelectTrigger
+                                  id={`setoran-mode-${i}`}
+                                  className="mt-1 min-h-11"
+                                >
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {MODE_TENOR.map((m) => (
+                                    <SelectItem key={m} value={m}>
+                                      {LABEL_MODE_TENOR[m]}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              {b.modeTenor === "ikuti_pinjaman" && (
+                                <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                                  Tenor &amp; tarif mengikuti pinjaman yang
+                                  disalurkan admin ke jenis yang sama. Jadwal
+                                  imbal dimulai saat penyaluran dicatat.
+                                </p>
+                              )}
+                            </div>
+                          )}
+
                           <div className="mt-2">
                             <Label htmlFor={idNominal}>Nominal alokasi</Label>
                             <Input
@@ -841,28 +900,34 @@ export function AjukanPenempatan({
                           </div>
 
                           <div className="mt-2 grid gap-3 sm:grid-cols-2">
-                            <div>
-                              <Label htmlFor={`setoran-tenor-${i}`}>Tenor</Label>
-                              <Select
-                                value={String(b.tenorBulan)}
-                                onValueChange={(nilai) =>
-                                  ubahAlokasi(i, {
-                                    tenorBulan: Number(nilai) as TenorPenempatan,
-                                  })
-                                }
-                              >
-                                <SelectTrigger id={`setoran-tenor-${i}`} className="mt-1 min-h-11">
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {TENOR_PENEMPATAN.map((t) => (
-                                    <SelectItem key={t} value={String(t)}>
-                                      {LABEL_TENOR_PENEMPATAN[t]} ({t} siklus)
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                            </div>
+                            {b.modeTenor === "tetap" ? (
+                              <div>
+                                <Label htmlFor={`setoran-tenor-${i}`}>Tenor</Label>
+                                <Select
+                                  value={String(b.tenorBulan)}
+                                  onValueChange={(nilai) =>
+                                    ubahAlokasi(i, {
+                                      tenorBulan: Number(nilai) as TenorPenempatan,
+                                    })
+                                  }
+                                >
+                                  <SelectTrigger id={`setoran-tenor-${i}`} className="mt-1 min-h-11">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {TENOR_PENEMPATAN.map((t) => (
+                                      <SelectItem key={t} value={String(t)}>
+                                        {LABEL_TENOR_PENEMPATAN[t]} ({t} siklus)
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                            ) : (
+                              <p className="self-end text-xs leading-5 text-muted-foreground">
+                                Tenor mengikuti pinjaman; tidak dipilih di sini.
+                              </p>
+                            )}
                             <div>
                               <Label htmlFor={`setoran-cara-cair-${i}`}>Cara cair imbal</Label>
                               <Select
@@ -1040,7 +1105,9 @@ export function AjukanPenempatan({
                                 {b.caraCair === "bulanan"
                                   ? "Imbal tiap 30 hari, pokok di akhir"
                                   : "Cair penuh di akhir tenor"}
-                                {p !== null
+                                {b.modeTenor === "ikuti_pinjaman"
+                                  ? " · ikuti tenor pinjaman (menunggu penyaluran)"
+                                  : p !== null
                                   ? ` · imbal ${formatRupiah(p.totalKeuntungan)} · jatuh tempo ${tanggalRingkas(p.jatuhTempo)}`
                                   : ""}
                               </p>

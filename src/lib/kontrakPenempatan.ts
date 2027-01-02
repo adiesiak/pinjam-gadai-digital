@@ -26,8 +26,9 @@ export type KontrakPenempatan = {
   namaPendana?: string | null;
   jenisPenempatan: JenisPenempatan;
   jumlah: number;
-  tenorBulan: number;
-  tarifPersenPerSiklus: number;
+  /** null = mode "ikuti pinjaman" yang belum disalurkan. */
+  tenorBulan: number | null;
+  tarifPersenPerSiklus: number | null;
   marginPersenPerSiklus?: number | null;
   caraCairKeuntungan: CaraCairKeuntungan;
   tanggalTransfer: number | null;
@@ -73,6 +74,11 @@ export function susunKontrakPenempatan(data: KontrakPenempatan): DokumenResmiPdf
       "Pinjaman Syariah: marjin 1,60% per bulan dibagi 47 : 13; tanpa bunga. Keterlambatan dikenai ta'zir 1% per hari (7 hari pertama) lalu 2% per hari (hari ke-8 sampai ke-21), dibatasi 100% pokok, dan seluruhnya disumbangkan ke dana sosial.",
     );
   }
+  if (data.tenorBulan === null) {
+    klausul.push(
+      "Tenor dan tarif penempatan ini mengikuti pinjaman yang disalurkan admin PINDAI ke jenis yang sama. Jadwal imbal dimulai saat penyaluran dicatat; sebelum itu pokok terkunci tanpa imbal.",
+    );
+  }
   klausul.push(
     "Kontrak ini adalah kontrak digital yang dicatat server PINDAI; tanda tangan elektronik tersertifikasi (PSrE) menyusul.",
   );
@@ -83,18 +89,29 @@ export function susunKontrakPenempatan(data: KontrakPenempatan): DokumenResmiPdf
     {
       sel: [
         "Tenor",
-        `${data.tenorBulan} bulan (${data.tenorBulan} siklus 30 hari)`,
+        data.tenorBulan === null
+          ? "Mengikuti tenor pinjaman (menunggu penyaluran admin)"
+          : `${data.tenorBulan} bulan (${data.tenorBulan} siklus 30 hari)`,
       ],
     },
     {
       sel: [
         "Tarif imbal",
-        `${persen(data.tarifPersenPerSiklus)} per siklus 30 hari`,
+        data.tarifPersenPerSiklus === null
+          ? "Menunggu penyaluran (mengikuti tenor pinjaman)"
+          : `${persen(data.tarifPersenPerSiklus)} per siklus 30 hari`,
       ],
     },
     { sel: ["Cara cair imbal", LABEL_CARA_CAIR[data.caraCairKeuntungan]] },
     { sel: ["Tanggal transfer", tanggal(data.tanggalTransfer)] },
-    { sel: ["Jatuh tempo", tanggal(data.jatuhTempo)] },
+    {
+      sel: [
+        "Jatuh tempo",
+        data.jatuhTempo === null
+          ? "Menunggu penyaluran"
+          : tanggal(data.jatuhTempo),
+      ],
+    },
     {
       sel: [
         "Proyeksi imbal",

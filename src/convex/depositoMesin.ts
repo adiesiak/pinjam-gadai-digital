@@ -68,6 +68,7 @@ import { audit } from "./system";
 export function tarifTersimpan(
   deposit: Pick<Doc<"deposits">, "tenorBulan" | "tarifPersenPerSiklus">,
 ): number {
+  if (deposit.tenorBulan === undefined) return 0;
   const tenor = (deposit.tenorBulan ?? 1) as TenorDeposito;
   return deposit.tarifPersenPerSiklus ?? TARIF_PER_SIKLUS[tenor];
 }
@@ -80,6 +81,9 @@ export function tarifTersimpan(
  * berselisih.
  */
 export function keuntunganPenuh(deposit: Doc<"deposits">): number {
+  // Setoran "ikuti tenor pinjaman" yang belum disalurkan belum punya tenor,
+  // sehingga belum ada kewajiban imbal (pokok tetap terkunci).
+  if (deposit.tenorBulan === undefined) return 0;
   const tenor = (deposit.tenorBulan ?? 1) as TenorDeposito;
   // Satu rumus dengan proyeksi (`aturanPenempatan.keuntunganPerSiklusSetoran`):
   // baris baru Konvensional/Syariah memakai marjin tersimpan lalu 47:13;
@@ -241,7 +245,7 @@ async function setoranAktif(
     (d) =>
       d.dikreditkanPada !== undefined &&
       d.status === "terverifikasi" &&
-      d.tenorBulan !== undefined,
+      (d.tenorBulan !== undefined || d.modeTenor === "ikuti_pinjaman"),
   );
 }
 
@@ -260,6 +264,12 @@ export async function akunTerkunciDeposito(
   const aktif = await setoranAktif(ctx, danaId);
   let terkunci = 0;
   for (const d of aktif) {
+    // Belum disalurkan: tenor belum ada, pokok tetap ditahan sampai admin
+    // menyalurkannya ke pinjaman (atau membatalkan).
+    if (d.tenorBulan === undefined) {
+      terkunci += d.jumlah;
+      continue;
+    }
     if (sekarang < jatuhTempoDeposit(d)) terkunci += d.jumlah;
   }
   return terkunci;

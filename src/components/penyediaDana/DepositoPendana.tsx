@@ -55,11 +55,13 @@ export type BarisDepositoPendana = {
   _id: string;
   nomorReferensi: string;
   jumlah: number;
-  tenorBulan: number;
-  tarifPersenPerSiklus: number;
+  tenorBulan: number | null;
+  tarifPersenPerSiklus: number | null;
+  modeTenor?: "tetap" | "ikuti_pinjaman";
+  menungguPenyaluran?: boolean;
   caraCairKeuntungan: "bulanan" | "akhir";
   dikreditkanPada: number | null;
-  jatuhTempo: number;
+  jatuhTempo: number | null;
   adalahDeposito: boolean;
   tahap: "menunggu" | "berjalan" | "selesai" | "ditolak" | null;
   berjalan: boolean;
@@ -380,8 +382,10 @@ export function DepositoPendana({
                   </span>
                 </p>
                 <p className="mt-0.5 text-xs leading-5 text-slate-600">
-                  Tenor {b.tenorBulan} bulan · tarif {b.tarifPersenPerSiklus}% per
-                  siklus 30 hari · {labelCaraCair(b.caraCairKeuntungan)}
+                  {b.tenorBulan === null
+                    ? "Menunggu penyaluran · tenor mengikuti pinjaman"
+                    : `Tenor ${b.tenorBulan} bulan · tarif ${b.tarifPersenPerSiklus ?? 0}% per siklus 30 hari`}{" "}
+                  · {labelCaraCair(b.caraCairKeuntungan)}
                 </p>
                 <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs leading-5 text-slate-600">
                   <CalendarClock className="size-3 shrink-0" aria-hidden="true" />
@@ -389,8 +393,10 @@ export function DepositoPendana({
                     <span>Hari alokasi {tanggalRingkas(hariAlokasi)}</span>
                   )}
                   <span>
-                    Jatuh tempo {tanggalRingkas(b.jatuhTempo)}
-                    {b.berjalan && b.sisaHari > 0
+                    {b.jatuhTempo === null
+                      ? "Menunggu penyaluran"
+                      : `Jatuh tempo ${tanggalRingkas(b.jatuhTempo)}`}
+                    {b.jatuhTempo !== null && b.berjalan && b.sisaHari > 0
                       ? ` (${b.sisaHari} hari lagi)`
                       : ""}
                   </span>

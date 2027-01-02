@@ -114,6 +114,7 @@ ada(html, "catatan penyaluran, bukan laba", "dana tersalurkan dibedakan dari lab
 ada(html, "30 hari", "tenor acuan pendana disebut");
 ada(html, "1, 3, 6, 9, dan 12 bulan", "tenor penempatan baru disebut");
 ada(html, "admin menyalurkan ke", "penyaluran ke pinjaman sejenis dijelaskan");
+ada(html, "Ikuti tenor pinjaman", "mode ikuti tenor pinjaman dijelaskan");
 ada(html, "Tenor 8 bulan hanya dibaca untuk kontrak lama", "tenor 8 bulan hanya kontrak lama");
 ada(html, "mengubah nominal, status, maupun tanggal siklus hak pendana", "keterpisahan dinyatakan");
 

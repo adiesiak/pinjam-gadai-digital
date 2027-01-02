@@ -79,6 +79,25 @@ cek(syariah.includes("1,6%"), "marjin syariah 1,6% tercetak");
 cek(syariah.includes("ta'zir") || syariah.includes("ta\u2019zir"), "klausul ta'zir tercetak");
 cek(syariah.includes("disumbangkan"), "ta'zir disumbangkan tercetak");
 
+// Mode ikuti pinjaman: kontrak terbit tanpa tenor; jadwal menyusul saat penyaluran.
+const ikuti = teksPdf(
+  susunPdfResmi(
+    susunKontrakPenempatan({
+      ...dasar,
+      nomorKontrak: "KPT-20270102-IKUTI",
+      jenisPenempatan: "konvensional",
+      tenorBulan: null,
+      tarifPersenPerSiklus: null,
+      marginPersenPerSiklus: null,
+      jatuhTempo: null,
+      proyeksiImbal: 0,
+    }),
+  ),
+);
+cek(ikuti.includes("Mengikuti tenor pinjaman"), "kontrak ikuti pinjaman menyebut tenor mengikuti");
+cek(ikuti.includes("Menunggu penyaluran"), "kontrak ikuti pinjaman menyebut menunggu penyaluran");
+cek(ikuti.includes("KPT-20270102-IKUTI"), "nomor kontrak ikuti pinjaman tercetak");
+
 if (failed > 0) {
   console.error(`\n${failed} gagal, ${passed} lulus`);
   throw new Error(`${failed} tes kontrak penempatan gagal`);

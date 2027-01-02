@@ -45,6 +45,16 @@ export const HARI_PER_SIKLUS_DEPOSITO = 30;
 export const CARA_CAIR = ["bulanan", "akhir"] as const;
 export type CaraCairKeuntungan = (typeof CARA_CAIR)[number];
 
+/** Mode pemilihan tenor. */
+export const MODE_TENOR = ["tetap", "ikuti_pinjaman"] as const;
+export type ModeTenor = (typeof MODE_TENOR)[number];
+
+/** Label mode tenor untuk formulir. */
+export const LABEL_MODE_TENOR: Readonly<Record<ModeTenor, string>> = {
+  tetap: "Tenor tetap (1/3/6/9/12 bulan)",
+  ikuti_pinjaman: "Ikuti tenor pinjaman",
+};
+
 /** Tenor penempatan yang berlaku untuk SEMUA jenis (bulan). */
 export const TENOR_PENEMPATAN = [1, 3, 6, 9, 12] as const;
 export type TenorPenempatan = (typeof TENOR_PENEMPATAN)[number];
@@ -377,9 +387,16 @@ export function rincianSiklusPenempatan(
 export type AlokasiPenempatan = {
   jenisPenempatan: JenisPenempatan;
   jumlah: number;
-  tenorBulan: TenorPenempatan;
+  /** Wajib untuk mode "tetap"; diabaikan untuk "ikuti_pinjaman". */
+  tenorBulan?: TenorPenempatan;
   caraCairKeuntungan: CaraCairKeuntungan;
+  modeTenor?: ModeTenor;
 };
+
+/** Apakah nilai adalah mode tenor yang dikenal. */
+export function modeTenorSah(nilai: string): nilai is ModeTenor {
+  return (MODE_TENOR as readonly string[]).includes(nilai);
+}
 
 /**
  * Validasi satu alokasi. Mengembalikan pesan siap tampil atau `null` bila
@@ -389,8 +406,9 @@ export function pesanAlokasiPenempatanTidakValid(
   alokasi: {
     jenisPenempatan: string;
     jumlah: number;
-    tenorBulan: number;
+    tenorBulan?: number;
     caraCairKeuntungan: string;
+    modeTenor?: string;
   },
 ): string | null {
   if (!jenisPenempatanSah(alokasi.jenisPenempatan)) {
@@ -408,7 +426,15 @@ export function pesanAlokasiPenempatanTidakValid(
   if (alokasi.jumlah > MAKS_ALOKASI_PENEMPATAN) {
     return `Maksimal satu alokasi Rp${MAKS_ALOKASI_PENEMPATAN.toLocaleString("id-ID")}.`;
   }
-  if (!tenorPenempatanSah(alokasi.tenorBulan)) {
+  const mode = alokasi.modeTenor ?? "tetap";
+  if (!modeTenorSah(mode)) {
+    return "Mode tenor tidak dikenal.";
+  }
+  if (mode === "ikuti_pinjaman") {
+    if (alokasi.jenisPenempatan === "pribadi") {
+      return "Mode ikuti tenor pinjaman hanya untuk Pinjaman Konvensional atau Syariah.";
+    }
+  } else if (!tenorPenempatanSah(alokasi.tenorBulan ?? Number.NaN)) {
     return "Tenor penempatan harus 1, 3, 6, 9, atau 12 bulan.";
   }
   if (!caraCairSah(alokasi.caraCairKeuntungan)) {

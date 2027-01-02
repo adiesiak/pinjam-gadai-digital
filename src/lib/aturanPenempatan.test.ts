@@ -13,6 +13,7 @@ import {
   keuntunganPerSiklusSetoran,
   keuntunganSatuSiklus,
   marginPenempatanPersen,
+  modeTenorSah,
   pesanAlokasiPenempatanTidakValid,
   proyeksiSemuaTenorPenempatan,
   rincianSiklusPenempatan,
@@ -150,6 +151,8 @@ eq(tenorPenempatanSah(9), true, "tenor 9 sah");
 eq(tenorPenempatanSah(8), false, "tenor 8 bukan tenor baru");
 eq(tenorDepositoLamaSah(8), true, "tenor 8 dikenali sebagai tenor lama");
 eq(caraCairSah("akhir") && caraCairSah("bulanan"), true, "cara cair dikenal");
+eq(modeTenorSah("tetap") && modeTenorSah("ikuti_pinjaman"), true, "mode tenor dikenal");
+eq(modeTenorSah("lain"), false, "mode tenor asing ditolak");
 eq(JENIS_PENEMPATAN.length, 3, "tiga jenis penempatan");
 eq(MIN_ALOKASI_PENEMPATAN, 1_000_000, "minimal alokasi Rp1.000.000");
 eq(
@@ -201,6 +204,46 @@ eq(
   }) !== null,
   true,
   "nominal berdesimal ditolak",
+);
+eq(
+  pesanAlokasiPenempatanTidakValid({
+    jenisPenempatan: "konvensional",
+    jumlah: 1_000_000,
+    caraCairKeuntungan: "akhir",
+    modeTenor: "ikuti_pinjaman",
+  }),
+  null,
+  "mode ikuti pinjaman sah tanpa tenor untuk Konvensional",
+);
+eq(
+  pesanAlokasiPenempatanTidakValid({
+    jenisPenempatan: "syariah",
+    jumlah: 2_000_000,
+    caraCairKeuntungan: "bulanan",
+    modeTenor: "ikuti_pinjaman",
+  }),
+  null,
+  "mode ikuti pinjaman sah tanpa tenor untuk Syariah",
+);
+eq(
+  pesanAlokasiPenempatanTidakValid({
+    jenisPenempatan: "pribadi",
+    jumlah: 1_000_000,
+    caraCairKeuntungan: "akhir",
+    modeTenor: "ikuti_pinjaman",
+  }),
+  "Mode ikuti tenor pinjaman hanya untuk Pinjaman Konvensional atau Syariah.",
+  "Pribadi tidak boleh ikuti tenor pinjaman",
+);
+eq(
+  pesanAlokasiPenempatanTidakValid({
+    jenisPenempatan: "konvensional",
+    jumlah: 1_000_000,
+    caraCairKeuntungan: "akhir",
+    modeTenor: "lain",
+  }),
+  "Mode tenor tidak dikenal.",
+  "mode tenor asing ditolak validasi",
 );
 
 if (failed > 0) {

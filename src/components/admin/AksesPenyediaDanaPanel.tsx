@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from "convex/react";
 import {
+  ArrowRightLeft,
   Banknote,
   Coins,
   Copy,
@@ -39,6 +40,7 @@ import { RekonsiliasiPendana } from "./RekonsiliasiPendana";
 import { RekonsiliasiSetoranPendana } from "./RekonsiliasiSetoranPendana";
 import { PenarikanPendanaPanel } from "./PenarikanPendanaPanel";
 import { DepositoPendanaPanel } from "./DepositoPendanaPanel";
+import { PenyaluranDanaPanel } from "./PenyaluranDanaPanel";
 
 /**
  * PENDANA — enam tab utama, satu tempat.
@@ -501,6 +503,9 @@ export function AksesPenyediaDanaPanel() {
         <TabsTrigger value="deposito" className="gap-2 text-xs sm:text-sm">
           <Landmark className="size-3.5" /> Deposito Pendana
         </TabsTrigger>
+        <TabsTrigger value="penyaluran" className="gap-2 text-xs sm:text-sm">
+          <ArrowRightLeft className="size-3.5" /> Penyaluran Dana
+        </TabsTrigger>
         <TabsTrigger value="penarikan" className="gap-2 text-xs sm:text-sm">
           <Banknote className="size-3.5" /> Penarikan Pendana
         </TabsTrigger>
@@ -529,6 +534,9 @@ export function AksesPenyediaDanaPanel() {
       </TabsContent>
       <TabsContent value="deposito" className="mt-0">
         <DepositoPendanaPanel />
+      </TabsContent>
+      <TabsContent value="penyaluran" className="mt-0">
+        <PenyaluranDanaPanel />
       </TabsContent>
       <TabsContent value="penarikan" className="mt-0">
         <PenarikanPendanaPanel />

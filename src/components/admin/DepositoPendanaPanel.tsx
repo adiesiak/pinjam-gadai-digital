@@ -631,27 +631,33 @@ export function DepositoPendanaPanel() {
                   const bisaAtur =
                     b.status === "terverifikasi" &&
                     b.dikreditkanPada !== null &&
-                    b.keuntunganDibayar === 0;
+                    b.keuntunganDibayar === 0 &&
+                    b.tenorBulan !== null;
                   const alasanTerkunci =
-                    b.status !== "terverifikasi" || b.dikreditkanPada === null
-                      ? "Hari alokasi hanya untuk deposito terverifikasi yang sudah dikreditkan."
-                      : b.keuntunganDibayar > 0
-                        ? "Imbal sudah dibayar; hari alokasi terkunci."
-                        : null;
+                    b.tenorBulan === null
+                      ? "Tenor mengikuti pinjaman; hari alokasi diatur saat admin menyalurkan dana."
+                      : b.status !== "terverifikasi" || b.dikreditkanPada === null
+                        ? "Hari alokasi hanya untuk deposito terverifikasi yang sudah dikreditkan."
+                        : b.keuntunganDibayar > 0
+                          ? "Imbal sudah dibayar; hari alokasi terkunci."
+                          : null;
                   const tanggalTersimpan = msKeTanggalInput(mulai);
                   const nilaiDraf = drafAlokasi[b._id] ?? tanggalTersimpan;
                   const msDraf = tanggalKeMsWIB(nilaiDraf);
                   const tanggalBerubah =
                     nilaiDraf.trim() !== tanggalTersimpan;
                   const jatuhTempoPratinjau =
-                    tanggalBerubah && msDraf !== null
+                    tanggalBerubah && msDraf !== null && b.tenorBulan !== null
                       ? jatuhTempoDariHariAlokasi(msDraf, b.tenorBulan)
                       : null;
-                  const teksKonfirmasi = teksKonfirmasiHariAlokasi(
-                    mulai,
-                    tanggalBerubah ? msDraf : null,
-                    b.tenorBulan,
-                  );
+                  const teksKonfirmasi =
+                    b.tenorBulan === null
+                      ? null
+                      : teksKonfirmasiHariAlokasi(
+                          mulai,
+                          tanggalBerubah ? msDraf : null,
+                          b.tenorBulan,
+                        );
                   const konfirmasiTerbuka =
                     konfirmasiAlokasi === b._id && teksKonfirmasi !== null;
                   const idPratinjau = `pratinjau-alokasi-${b._id}`;
@@ -683,7 +689,9 @@ export function DepositoPendanaPanel() {
                         {formatRupiah(b.jumlah)}
                       </td>
                       <td className="whitespace-nowrap py-2.5 pr-3 text-slate-600">
-                        {b.tenorBulan} bulan
+                        {b.tenorBulan === null
+                          ? "Ikuti pinjaman"
+                          : `${b.tenorBulan} bulan`}
                         <br />
                         {b.tarifPersenPerSiklus}% / siklus 30 hari
                       </td>
@@ -811,7 +819,9 @@ export function DepositoPendanaPanel() {
                         )}
                       </td>
                       <td className="whitespace-nowrap py-2.5 pr-3 text-slate-600">
-                        {tanggal(b.jatuhTempo)}
+                        {b.jatuhTempo === null
+                          ? "Menunggu penyaluran"
+                          : tanggal(b.jatuhTempo)}
                         <br />
                         <span className="text-xs text-muted-foreground">
                           mulai {tanggal(mulai)}

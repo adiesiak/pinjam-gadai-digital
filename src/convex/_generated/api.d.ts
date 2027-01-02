@@ -105,6 +105,7 @@ import type * as pencairanKonfirmasi from "../pencairanKonfirmasi.js";
 import type * as pendanaKepemilikan from "../pendanaKepemilikan.js";
 import type * as pengingatPendana from "../pengingatPendana.js";
 import type * as pengingatVoucher from "../pengingatVoucher.js";
+import type * as penyaluranDana from "../penyaluranDana.js";
 import type * as penyediaDana from "../penyediaDana.js";
 import type * as perbaikanData from "../perbaikanData.js";
 import type * as perpanjanganPinjaman from "../perpanjanganPinjaman.js";
@@ -243,6 +244,7 @@ declare const fullApi: ApiFromModules<{
   pendanaKepemilikan: typeof pendanaKepemilikan;
   pengingatPendana: typeof pengingatPendana;
   pengingatVoucher: typeof pengingatVoucher;
+  penyaluranDana: typeof penyaluranDana;
   penyediaDana: typeof penyediaDana;
   perbaikanData: typeof perbaikanData;
   perpanjanganPinjaman: typeof perpanjanganPinjaman;

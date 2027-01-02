@@ -60,7 +60,9 @@ export const daftarDeposito = query({
     // Hanya setoran yang MEMILIH tenor yang merupakan deposito. Setoran lama
     // hanya menambah saldo dan tidak punya kewajiban imbal hasil.
     const deposito = semua
-      .filter((d) => d.tenorBulan !== undefined)
+      .filter(
+        (d) => d.tenorBulan !== undefined || d.modeTenor === "ikuti_pinjaman",
+      )
       .filter((d) => (args.hanyaAktif === true ? d.dikreditkanPada !== undefined : true))
       .sort((a, b) => b._creationTime - a._creationTime)
       .slice(0, BATAS_BARIS);
@@ -71,13 +73,20 @@ export const daftarDeposito = query({
       const penuh = keuntunganPenuh(d);
       const sudahDibayar = d.keuntunganDibayarkan ?? 0;
       const seharusnya = keuntunganSeharusnya(d, sekarang);
-      const jatuhTempo = jatuhTempoDeposit(d);
+      const ikutiTertunda =
+        d.tenorBulan === undefined && d.modeTenor === "ikuti_pinjaman";
+      const jatuhTempo =
+        d.tenorBulan !== undefined ? jatuhTempoDeposit(d) : null;
       // `berjalan` = pokok benar-benar terkunci. Setoran yang masih
       // `menunggu_verifikasi` BELUM mengunci apa pun, jadi tidak dihitung
       // berjalan — sebelumnya panel menulis "SELESAI" untuk setoran baru,
       // yang menyesatkan admin menjadi mengira prosesnya sudah tuntas.
       const sudahKredit = d.dikreditkanPada !== undefined && d.status === "terverifikasi";
-      const berjalan = sudahKredit && sekarang < jatuhTempo;
+      // Setoran "ikuti pinjaman" yang belum disalurkan tetap terkunci (pokok
+      // ditahan) walau belum punya tenor.
+      const berjalan =
+        sudahKredit &&
+        (ikutiTertunda || (jatuhTempo !== null && sekarang < jatuhTempo));
 
       baris.push({
         _id: d._id,
@@ -85,8 +94,11 @@ export const daftarDeposito = query({
         emailDana: akun?.email ?? null,
         namaDana: akun?.name ?? null,
         jumlah: d.jumlah,
-        tenorBulan: d.tenorBulan ?? 1,
-        tarifPersenPerSiklus: tarifTersimpan(d),
+        tenorBulan: d.tenorBulan ?? null,
+        modeTenor: d.modeTenor ?? "tetap",
+        menungguPenyaluran: sudahKredit && ikutiTertunda,
+        tarifPersenPerSiklus:
+          d.tenorBulan !== undefined ? tarifTersimpan(d) : null,
         caraCairKeuntungan: d.caraCairKeuntungan ?? "akhir",
         jenisPenempatan: d.jenisPenempatan ?? "pribadi",
         marginPersenPerSiklus: d.marginPersenPerSiklus ?? null,
@@ -110,7 +122,10 @@ export const daftarDeposito = query({
         berjalan,
         jatuhTempo,
         /** Siklus yang sudah lewat (0..tenor). */
-        siklusBerlaku: berjalan ? siklusBerlaku(d, sekarang) : 0,
+        siklusBerlaku:
+          berjalan && d.tenorBulan !== undefined
+            ? siklusBerlaku(d, sekarang)
+            : 0,
         keuntunganPenuh: penuh,
         keuntunganDibayar: sudahDibayar,
         keuntunganSeharusnya: seharusnya,
@@ -200,7 +215,9 @@ export const aturHariAlokasi = mutation({
     if (d === null) throw new Error("Setoran tidak ditemukan.");
     if (d.tenorBulan === undefined) {
       throw new Error(
-        "Setoran ini bukan deposito ber-tenor; hari alokasi tidak berlaku.",
+        d.modeTenor === "ikuti_pinjaman"
+          ? "Setoran mengikuti tenor pinjaman; hari alokasi diatur saat admin menyalurkan dana."
+          : "Setoran ini bukan deposito ber-tenor; hari alokasi tidak berlaku.",
       );
     }
     if (d.status !== "terverifikasi" || d.dikreditkanPada === undefined) {

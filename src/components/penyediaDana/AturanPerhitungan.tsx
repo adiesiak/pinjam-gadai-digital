@@ -290,7 +290,15 @@ export function AturanPerhitungan({
             Penempatan disalurkan ke pinjaman dengan jenis yang sesuai. Untuk
             pinjaman harian, siklus pendana tetap 30 hari; untuk pinjaman
             bulanan, kredit barang, dan akad syariah, admin menyalurkan ke
-            pinjaman dengan tenor yang sesuai pilihan Anda.
+              pinjaman dengan tenor yang sesuai pilihan Anda.
+          </p>
+          <p className="mt-2">
+            Untuk Pinjaman Konvensional dan Syariah tersedia mode{" "}
+            <strong>Ikuti tenor pinjaman</strong>: tenor dan tarif mengikuti
+            pinjaman yang disalurkan admin ke jenis yang sama, dan jadwal imbal
+            dimulai saat penyaluran dicatat. Sebelum disalurkan, pokok tetap
+            terkunci dan belum ada imbal. Setiap alokasi memiliki nomor kontrak
+            sendiri dan dapat diunduh sebagai PDF.
           </p>
           <p className="mt-2">
             Jatuh tempo pinjaman nasabah dipantau sistem untuk penagihan, tetapi
