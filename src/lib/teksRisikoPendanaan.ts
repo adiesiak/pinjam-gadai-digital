@@ -16,16 +16,16 @@
 /**
  * Versi teks risiko yang berlaku sekarang. Naikkan bila isinya berubah.
  *
- * Versi 6 (1 Jan 2027): pendana hanya diberi tahu denda 1% per hari. Rincian
- * tier 1%/hari (7 hari pertama) dan 2%/hari (hari ke-8 sampai ke-21, lalu
- * tetap 2% hingga batas 100%) adalah informasi peminjam dan wajib tampil di
- * pengajuan, kontrak, dan aplikasi sebelum pengajuan dikirim. Aturan lain
- * (tenor deposito 1/3/6/9/12, tarif imbal per jenis pinjaman, cair 30 hari
- * setelah alokasi, cara cair bulanan/akhir, pembayaran manual, 14 hari setelah
- * jatuh tempo, saldo terkunci) tidak berubah dari versi 5. Persetujuan versi
- * lama tidak lagi mewakili teks yang dibaca sekarang.
+ * Versi 7 (2 Jan 2027): pemilik menetapkan tarif imbal deposito **tetap
+ * bertingkat** mengikuti tenor — 23,5% untuk tenor 1 dan 3 bulan, 24% untuk 6
+ * bulan, 24,5% untuk 8 bulan, dan 25% untuk 12 bulan per siklus 30 hari.
+ * Tenor kembali mengikuti formulir: 1, 3, 6, 8, dan 12 bulan. Aturan lain
+ * (denda pendana 1%/hari, cair 30 hari setelah alokasi, cara cair bulanan/akhir,
+ * pembayaran manual, 14 hari setelah jatuh tempo, saldo terkunci) tidak
+ * berubah dari versi 5–6. Persetujuan versi lama tidak lagi mewakili teks yang
+ * dibaca sekarang.
  */
-export const RISK_TEXT_VERSION = 6;
+export const RISK_TEXT_VERSION = 7;
 
 /** Id jangkar panel risiko, dipakai tombol "Baca selengkapnya" di banner. */
 export const ANCHOR_RISIKO_PENDANAAN = "risiko-pendanaan";
@@ -59,12 +59,12 @@ export const POIN_RISIKO_PENDANAAN: readonly PoinRisiko[] = [
   {
     nomor: 3,
     judul: "Keuntungan tidak dijamin",
-    isi: "Tarif imbal deposito 23,5% untuk pinjaman pribadi; pinjaman konvensional mengikuti aturan bunga OJK maksimal, dan pinjaman syariah mengikuti aturan syariah maksimalnya. Imbal cair 30 hari setelah dana dialokasikan, bisa dipilih bulanan atau di akhir tenor. Angka berlabel perkiraan adalah proyeksi, bukan janji.",
+    isi: "Tarif imbal deposito bertingkat mengikuti tenor: 23,5% untuk tenor 1 dan 3 bulan, 24% untuk 6 bulan, 24,5% untuk 8 bulan, dan 25% untuk 12 bulan per siklus 30 hari. Imbal cair 30 hari setelah dana dialokasikan, bisa dipilih bulanan atau di akhir tenor. Angka berlabel perkiraan adalah proyeksi, bukan janji.",
   },
   {
     nomor: 4,
     judul: "Likuiditas dan tenor",
-    isi: "Tenor deposito yang tersedia 1, 3, 6, 9, dan 12 bulan. Pokok terkunci sampai jatuh tempo. Penarikan saldo dompet diproses manual oleh admin; saldo terkunci selama masih dalam masa deposit.",
+    isi: "Tenor deposito yang tersedia 1, 3, 6, 8, dan 12 bulan. Pokok terkunci sampai jatuh tempo. Penarikan saldo dompet diproses manual oleh admin; saldo terkunci selama masih dalam masa deposit.",
   },
   {
     nomor: 5,
@@ -94,7 +94,7 @@ export const POIN_RISIKO_PENDANAAN: readonly PoinRisiko[] = [
   {
     nomor: 10,
     judul: "Risiko hukum dan regulasi",
-    isi: "Aturan yang berlaku bisa berubah, termasuk batas bunga OJK dan ketentuan syariah. Perubahan itu dapat memengaruhi tarif imbal, cara penagihan, penyelesaian pinjaman bermasalah, atau hak Anda sebagai pendana.",
+    isi: "Aturan yang berlaku bisa berubah, termasuk ketentuan tarif dan syariah. Perubahan itu dapat memengaruhi tarif imbal, cara penagihan, penyelesaian pinjaman bermasalah, atau hak Anda sebagai pendana.",
   },
   {
     nomor: 11,

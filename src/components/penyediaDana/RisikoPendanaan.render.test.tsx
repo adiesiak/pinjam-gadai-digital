@@ -44,8 +44,8 @@ const panel = renderToStaticMarkup(
 // Versi 2: istilah biaya 5% berubah dari "potongan admin" menjadi "biaya
 // platform (layanan)", jadi persetujuan versi lama tidak lagi mewakili teksnya.
 cek(
-  "1a versi teks risiko naik ke 6 (pendana cukup tahu denda 1%/hari)",
-  RISK_TEXT_VERSION === 6,
+  "1a versi teks risiko naik ke 7 (tarif bertingkat tetap berlaku)",
+  RISK_TEXT_VERSION === 7,
 );
 cek(
   "1b banner memuat kalimat lengkap yang disetujui pendana",
@@ -92,8 +92,8 @@ cek("2h tanpa undefined", !panel.includes("undefined") && !banner.includes("unde
 
 // Aturan pemilik 1 Jan 2027 yang harus terbaca di panel.
 cek(
-  "2p tenor deposito yang tersedia 1, 3, 6, 9, dan 12 bulan",
-  panel.includes("1, 3, 6, 9, dan 12 bulan"),
+  "2p tenor deposito yang tersedia 1, 3, 6, 8, dan 12 bulan",
+  panel.includes("1, 3, 6, 8, dan 12 bulan"),
 );
 cek(
   "2q imbal cair 30 hari setelah dana dialokasikan",
@@ -110,10 +110,13 @@ cek(
     !panel.includes("denda harian 1% untuk 7 hari pertama"),
 );
 cek(
-  "2t tarif imbal mengikuti jenis pinjaman (pribadi 23,5%, konvensional OJK, syariah)",
-  panel.includes("23,5% untuk pinjaman pribadi") &&
-    panel.includes("aturan bunga OJK maksimal") &&
-    panel.includes("aturan syariah maksimalnya"),
+  "2t tarif imbal deposito bertingkat mengikuti tenor (23,5% / 24% / 24,5% / 25%)",
+  panel.includes("23,5% untuk tenor 1 dan 3 bulan") &&
+    panel.includes("24% untuk 6 bulan") &&
+    panel.includes("24,5% untuk 8 bulan") &&
+    panel.includes("25% untuk 12 bulan") &&
+    !panel.includes("pinjaman pribadi") &&
+    !panel.includes("OJK maksimal"),
 );
 cek(
   "2u pembayaran imbal dilakukan manual oleh admin",
